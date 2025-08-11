@@ -22,7 +22,6 @@ import { compareImages } from '@/app/actions';
 
 type AnalysisResult = {
   score: number;
-  feedback: string;
 };
 
 export default function Home() {
@@ -62,33 +61,19 @@ export default function Home() {
         const { toPng } = await import('html-to-image');
         const templateElement = templateRef.current;
         
-        templateElement.classList.remove('text-transparent');
-        templateElement.classList.add('text-black');
-
+        templateElement.style.setProperty('color', 'black');
+        
         const templateDataUri = await toPng(templateElement, { 
             canvasWidth: 500, 
             canvasHeight: 500,
             backgroundColor: 'white',
-            fontFamily: 'cursive',
         });
-
-        templateElement.classList.add('text-transparent');
-        templateElement.classList.remove('text-black');
+        
+        templateElement.style.setProperty('color', 'transparent');
 
         const { score } = await compareImages(userDrawingDataUrl, templateDataUri);
 
-        let feedback = "Yaxshi harakat! Mashq qilishda davom eting.";
-        if (score > 90) {
-            feedback = "Ajoyib! Siz deyarli mukammal chizdingiz!";
-        } else if (score > 70) {
-            feedback = "Juda yaxshi! Yana bir oz mashq qilsangiz, mukammal bo'ladi.";
-        } else if (score > 50) {
-            feedback = "Yaxshi urinish. Harfning shakliga ko'proq e'tibor bering.";
-        } else {
-            feedback = "Qayta urinib ko'ring. Harf qolipiga diqqat bilan qarang.";
-        }
-
-        setAnalysis({ score, feedback });
+        setAnalysis({ score });
 
     } catch (error) {
         console.error('Error during analysis:', error);
@@ -117,7 +102,7 @@ export default function Home() {
 
         <Card className="w-full shadow-lg">
           <CardHeader>
-             <CardTitle className="text-center text-2xl font-semibold" style={{ fontFamily: 'cursive' }}>"{selectedLetter}" harfini chizing</CardTitle>
+             <CardTitle className="text-center text-2xl font-semibold font-cursive">"{selectedLetter}" harfini chizing</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -148,9 +133,8 @@ export default function Home() {
               >
                   <span
                     ref={templateRef}
-                    style={{ fontFamily: 'cursive' }}
                     className={cn(
-                      'text-[300px] font-bold',
+                      'font-cursive text-[300px] font-bold',
                       'text-transparent bg-clip-text',
                       'bg-repeat bg-[length:12px_12px]',
                       'bg-[radial-gradient(circle_at_center,hsl(var(--border))_2px,transparent_2px)]',
@@ -218,7 +202,7 @@ export default function Home() {
                     <Award className="h-4 w-4" />
                     <AlertTitle>Natija ( {analysis.score} / 100 )</AlertTitle>
                     <AlertDescription>
-                        {analysis.feedback}
+                        {analysis.score > 80 ? 'Ajoyib! Juda o\'xshabdi!' : analysis.score > 60 ? 'Yaxshi, yana ozgina harakat qiling.' : 'Qayta urinib ko\'ring, o\'xshamadi.'}
                     </AlertDescription>
                 </Alert>
             )}
