@@ -1,27 +1,22 @@
 'use client';
 
-import { useState, useRef, useMemo, type RefObject } from 'react';
+import { useState, useRef, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
-import { ALIF_TEMPLATE_SVG } from '@/components/letter-template';
+import { ALIF_TEMPLATE } from '@/components/letter-template';
 import { getSimilarityScore } from '@/app/actions';
 import { Loader2, Eraser, Check, PenLine } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { cn } from '@/lib/utils';
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [similarityScore, setSimilarityScore] = useState<number | null>(null);
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
+  const templateRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
-
-  const templateDataUri = useMemo(() => {
-    if (typeof window !== 'undefined') {
-      return `data:image/svg+xml;base64,${window.btoa(ALIF_TEMPLATE_SVG)}`;
-    }
-    return '';
-  }, []);
 
   const handleClear = () => {
     canvasRef.current?.clearCanvas();
@@ -41,6 +36,31 @@ export default function Home() {
 
     setIsLoading(true);
     setSimilarityScore(null);
+
+    const templateElement = templateRef.current;
+    if (!templateElement) {
+        toast({
+            variant: "destructive",
+            title: "Template Error",
+            description: "Could not find the letter template.",
+        });
+        setIsLoading(false);
+        return;
+    }
+    
+    // Temporarily change style for screenshot
+    templateElement.style.color = 'black';
+
+    const { toPng } = await import('html-to-image');
+    const templateDataUri = await toPng(templateElement, { 
+        canvasWidth: 500, 
+        canvasHeight: 500,
+        backgroundColor: 'white'
+    });
+    
+    // Restore style
+    templateElement.style.color = '';
+
 
     const result = await getSimilarityScore({ drawingDataUri, templateDataUri });
 
@@ -78,12 +98,22 @@ export default function Home() {
               className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
               aria-label="Drawing area"
             >
-              <img
-                src={templateDataUri}
-                alt="Letter template"
-                className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+              <div
+                ref={templateRef}
+                className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
                 aria-hidden="true"
-              />
+              >
+                  <span
+                    className={cn(
+                      'text-[350px] font-bold',
+                      'text-transparent bg-clip-text',
+                      'bg-repeat bg-[length:10px_10px]',
+                      'bg-[radial-gradient(circle_at_center,hsl(var(--border))_1px,transparent_1px)]'
+                    )}
+                  >
+                      {ALIF_TEMPLATE}
+                  </span>
+              </div>
               <DrawingCanvas ref={canvasRef} width={500} height={500} />
             </div>
 
