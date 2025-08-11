@@ -127,11 +127,12 @@ export default function Home() {
                       y="50%"
                       dy=".35em"
                       textAnchor="middle"
-                      className="font-cursive text-[12rem] leading-none"
-                      stroke="#ddd"
-                      strokeWidth="1"
+                      className="font-cursive text-[15rem] leading-none"
                       fill="none"
-                      strokeDasharray="2 4"
+                      stroke="black"
+                      strokeWidth="1"
+                      strokeDasharray="2 2"
+                      strokeLinecap="round"
                     >
                       {selectedLetter}
                     </text>
