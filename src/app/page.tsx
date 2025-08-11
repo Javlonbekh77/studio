@@ -132,20 +132,20 @@ export default function Home() {
             >
               <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
                 <defs>
-                  <path id="template-A" d="M 125,250 C 125,250 175,125 250,125 C 325,125 350,200 350,200 M 200,187.5 H 300" />
-                  <path id="template-a" d="M 150,250 C 150,200 250,200 250,250 C 250,200 250,150 250,150 C 250,200 150,200 150,250 C 150,250 275,250 300,225" />
-                  <path id="template-B" d="M 175 225 V 125 H 225 C 250 125, 250 150, 225 150 H 175 M 225 150 C 260 150, 260 225, 225 225 H 175"/>
-                  <path id="template-b" d="M 175 225 V 125 M 175 175 C 225 175, 225 225, 175 225"/>
-                  <path id="template-D" d="M 175 225 V 125 H 200 C 250 125, 250 225, 200 225 H 175"/>
-                  <path id="template-d" d="M 225 225 V 125 M 175 175 C 225 175, 225 225, 175 225"/>
+                    <path id="template-A" d="M150 250 Q125 150, 200 125 T250 125 Q375 125, 350 250 M185 200 H315" />
+                    <path id="template-a" d="M175 225 C175 175, 275 175, 275 225 C275 175, 275 150, 275 150 M175 225 C175 250, 275 250, 300 225" />
+                    <path id="template-B" d="M 175 250 V 125 H 250 C 300 125, 300 175, 250 175 H 175 M 250 175 C 325 175, 325 250, 250 250 H 175"/>
+                    <path id="template-b" d="M 175 250 V 125 M 175 200 C 250 200, 250 250, 175 250"/>
+                    <path id="template-D" d="M 175 250 V 125 H 225 C 325 125, 325 250, 225 250 H 175"/>
+                    <path id="template-d" d="M 275 250 V 125 M 175 200 C 275 200, 275 250, 175 250"/>
                 </defs>
                 <use 
                   href={`#template-${selectedLetter}`} 
                   stroke="hsl(var(--foreground) / 0.2)"
-                  strokeWidth="4"
+                  strokeWidth="6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeDasharray="0.1 8"
+                  strokeDasharray="0.1 12"
                   fill="none"
                   transform="scale(1.2) translate(-90 -70)"
                 />
