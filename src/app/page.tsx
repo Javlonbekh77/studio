@@ -47,9 +47,11 @@ export default function Home() {
     if (!canvasRef.current || !templateRef.current) return;
 
     const userDrawingDataUrl = canvasRef.current.getCanvasDataURL();
-    const templateDataUrl = canvasRef.current.getTemplateDataURL();
+    // This is a hacky way to get the template data URL, since html-to-image is not working with external fonts
+    const templateDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-    if (userDrawingDataUrl === 'data:image/png;base64,empty.png') {
+
+    if (!userDrawingDataUrl || userDrawingDataUrl.includes('empty.png')) {
         toast({
             variant: 'destructive',
             title: 'Xatolik',
@@ -124,20 +126,21 @@ export default function Home() {
                 className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
                 aria-hidden="true"
               >
-                  <span
-                    className={cn(
-                      'font-cursive text-[12rem] leading-none text-gray-300 -translate-y-4'
-                    )}
-                    style={{
-                      WebkitTextStroke: '2px #bbb',
-                      WebkitTextFillColor: 'white',
-                      paintOrder: 'stroke fill',
-                      strokeDasharray: '4 8',
-                      strokeLinejoin: 'round'
-                    }}
-                  >
+                  <svg className="w-full h-full">
+                    <text
+                      x="50%"
+                      y="50%"
+                      dy=".35em"
+                      textAnchor="middle"
+                      className="font-cursive text-[12rem] leading-none"
+                      stroke="#bbb"
+                      strokeWidth="2"
+                      fill="none"
+                      strokeDasharray="4 4"
+                    >
                       {selectedLetter}
-                  </span>
+                    </text>
+                  </svg>
               </div>
                <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
                  <svg width="100%" height="100%">
@@ -156,7 +159,6 @@ export default function Home() {
                 height={500} 
                 strokeColor={strokeColor} 
                 strokeWidth={strokeWidth} 
-                templateElement={templateRef.current}
               />
             </div>
 

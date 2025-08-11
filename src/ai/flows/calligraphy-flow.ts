@@ -42,14 +42,11 @@ export async function analyzeCalligraphy(
     prompt: `You are a calligraphy expert specializing in teaching Uzbek cursive handwriting.
     Your task is to analyze a user's attempt to draw a letter and provide a score and constructive feedback.
     The user was shown a template of the letter '{{letter}}' and they tried to draw it.
-
-    Here is the template image:
-    {{media url=templateDataUrl}}
-
+    
     Here is the user's drawing:
     {{media url=userDrawingDataUrl}}
 
-    Analyze the user's drawing by comparing it to the template. Consider the following aspects:
+    Analyze the user's drawing. Consider the following aspects:
     1.  **Shape and Form:** Does the user's letter have the correct shape, proportions, and curves?
     2.  **Stroke quality:** Are the lines smooth or shaky? Is the thickness consistent?
     3.  **Alignment:** Is the letter correctly positioned on the baseline?
