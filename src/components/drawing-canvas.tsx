@@ -36,26 +36,32 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
     const [canvasIsEmpty, setCanvasIsEmpty] = useState(true);
-    let lastPoint: Point | null = null;
+    // lastPoint doesn't need to be state, as its re-render is not required.
+    const lastPoint = useRef<Point | null>(null);
 
+    const getContext = () => {
+        const canvas = canvasRef.current;
+        return canvas?.getContext('2d');
+    }
 
     useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
+        const ctx = getContext();
         if (!ctx) return;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
     }, []);
 
     useEffect(() => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
+      const ctx = getContext();
       if (!ctx) return;
       ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = strokeWidth;
-    }, [strokeColor, strokeWidth]);
+    }, [strokeColor]);
+
+    useEffect(() => {
+        const ctx = getContext();
+        if(!ctx) return;
+        ctx.lineWidth = strokeWidth;
+    }, [strokeWidth])
 
     const getCoords = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>): Point | null => {
       const canvas = canvasRef.current;
@@ -66,6 +72,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
 
       if ('touches' in event) {
         if (event.touches.length === 0) return null;
+        event.preventDefault();
         clientX = event.touches[0].clientX;
         clientY = event.touches[0].clientY;
       } else {
@@ -86,38 +93,35 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       const currentPoint = getCoords(event);
       if (!currentPoint) return;
       setIsDrawing(true);
-      lastPoint = currentPoint;
+      lastPoint.current = currentPoint;
       setCanvasIsEmpty(false);
-      if ('preventDefault' in event) event.preventDefault();
     };
 
     const finishDrawing = () => {
       setIsDrawing(false);
-      lastPoint = null;
+      lastPoint.current = null;
     };
 
     const draw = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>) => {
       if (!isDrawing) return;
       const currentPoint = getCoords(event);
-      if (!currentPoint || !lastPoint) return;
+      if (!currentPoint || !lastPoint.current) return;
 
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext('2d');
+      const ctx = getContext();
       if (!ctx) return;
 
       ctx.beginPath();
-      ctx.moveTo(lastPoint.x, lastPoint.y);
+      ctx.moveTo(lastPoint.current.x, lastPoint.current.y);
       ctx.lineTo(currentPoint.x, currentPoint.y);
       ctx.stroke();
 
-      lastPoint = currentPoint;
-      if ('preventDefault' in event) event.preventDefault();
+      lastPoint.current = currentPoint;
     };
 
     useImperativeHandle(ref, () => ({
       clearCanvas() {
         const canvas = canvasRef.current;
-        const context = canvas?.getContext('2d');
+        const context = getContext();
         if (canvas && context) {
           context.clearRect(0, 0, canvas.width, canvas.height);
           setCanvasIsEmpty(true);
