@@ -132,28 +132,22 @@ export default function Home() {
             >
               <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
                 <defs>
-                  <pattern id="lines" width="100%" height="50" patternUnits="userSpaceOnUse">
-                     <path d="M 0 12.5 H 100%" stroke="#a9c9ff" strokeWidth="1"/>
-                     <path d="M 0 25 H 100%" stroke="#a9c9ff" strokeWidth="1.5"/>
-                     <path d="M 0 37.5 H 100%" stroke="#a9c9ff" strokeWidth="1"/>
-                  </pattern>
-                  <path id="template-A" d="M 175 225 C 150 175, 200 125, 225 125 S 275 175, 250 225 L 250 125 M 200 175 H 275"/>
-                  <path id="template-a" d="M 200 175 C 200 150, 225 150, 225 175 L 225 150 V 200 A 25 25 0 0 0 250 175"/>
+                  <path id="template-A" d="M 125,250 C 125,250 175,125 250,125 C 325,125 350,200 350,200 M 200,187.5 H 300" />
+                  <path id="template-a" d="M 150,250 C 150,200 250,200 250,250 C 250,200 250,150 250,150 C 250,200 150,200 150,250 C 150,250 275,250 300,225" />
                   <path id="template-B" d="M 175 225 V 125 H 225 C 250 125, 250 150, 225 150 H 175 M 225 150 C 260 150, 260 225, 225 225 H 175"/>
                   <path id="template-b" d="M 175 225 V 125 M 175 175 C 225 175, 225 225, 175 225"/>
                   <path id="template-D" d="M 175 225 V 125 H 200 C 250 125, 250 225, 200 225 H 175"/>
                   <path id="template-d" d="M 225 225 V 125 M 175 175 C 225 175, 225 225, 175 225"/>
                 </defs>
-                <rect width="100%" height="100%" fill="url(#lines)" />
                 <use 
                   href={`#template-${selectedLetter}`} 
                   stroke="hsl(var(--foreground) / 0.2)"
-                  strokeWidth="6"
+                  strokeWidth="4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeDasharray="0.1 12"
+                  strokeDasharray="0.1 8"
                   fill="none"
-                  transform="scale(1.5) translate(-100 -75)"
+                  transform="scale(1.2) translate(-90 -70)"
                 />
               </svg>
               
@@ -189,7 +183,7 @@ export default function Home() {
                         max={20}
                         step={1}
                         value={[strokeWidth]}
-                        onValueValueChange={(value) => setStrokeWidth(value[0])}
+                        onValueChange={(value) => setStrokeWidth(value[0])}
                     />
                 </div>
             </div>
