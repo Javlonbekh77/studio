@@ -4,7 +4,7 @@ import { useState, useRef, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
-import { UZBEK_ALPHABET } from '@/components/letter-template';
+import { UZBEK_ALPHABET_LOWERCASE } from '@/components/letter-template';
 import { Eraser, PenLine, Sparkles, Award } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -28,7 +28,7 @@ type AnalysisResult = {
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(5);
-  const [selectedLetter, setSelectedLetter] = useState('A');
+  const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
 
@@ -66,17 +66,9 @@ export default function Home() {
             canvasHeight: 500,
             backgroundColor: 'transparent',
             style: {
-              color: 'black', // Ensure the text is rendered for the screenshot
+              color: 'black',
               background: 'transparent'
             },
-            fontEmbedCSS: `
-              @font-face {
-                font-family: 'Dancing Script';
-                font-style: normal;
-                font-weight: 400;
-                src: url(https://fonts.gstatic.com/s/dancingscript/v25/If2cXTr6YS-zF4S-kcSWSVi_sxjsohD9F50Ruu7BMSo3Rep8ltA.woff2) format('woff2');
-              }
-            `
         });
 
         const { score } = await compareImages(userDrawingDataUrl, templateDataUri);
@@ -124,7 +116,7 @@ export default function Home() {
                             <SelectValue placeholder="Harfni tanlang" />
                         </SelectTrigger>
                         <SelectContent>
-                            {UZBEK_ALPHABET.map(letter => (
+                            {UZBEK_ALPHABET_LOWERCASE.map(letter => (
                                 <SelectItem key={letter} value={letter}>{letter}</SelectItem>
                             ))}
                         </SelectContent>
@@ -138,15 +130,11 @@ export default function Home() {
               <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
                  <svg width="100%" height="100%">
                     <defs>
-                      <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse" patternTransform="scale(1)">
-                        <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(200, 200, 200, 0.3)" strokeWidth="1"/>
-                      </pattern>
-                       <pattern id="lines" width="100%" height="100%" patternUnits="userSpaceOnUse">
-                         <path d="M 0 25% L 100% 25% M 0 50% L 100% 50% M 0 75% L 100% 75%" fill="none" stroke="#a9c9ff" strokeWidth="1"/>
-                         <path d="M 0 50% L 100% 50%" fill="none" stroke="#a9c9ff" strokeWidth="2"/>
+                         <pattern id="lines" width="100%" height="100%" patternUnits="userSpaceOnUse">
+                         <path d="M 0 25% L 100% 25% M 0 50% L 100% 50% M 0 75% L 100% 75%" fill="none" stroke="#a9c9ff" strokeWidth="1" strokeDasharray="2 2"/>
+                         <path d="M 0 50% L 100% 50%" fill="none" stroke="#a9c9ff" strokeWidth="1"/>
                       </pattern>
                     </defs>
-                    <rect width="100%" height="100%" fill="url(#grid)" />
                     <rect width="100%" height="100%" fill="url(#lines)" />
                   </svg>
               </div>
@@ -157,10 +145,13 @@ export default function Home() {
               >
                   <span
                     className={cn(
-                      'font-cursive text-[200px] leading-none',
-                      'text-black/20',
-                      'transition-colors duration-200'
+                      'font-cursive text-[180px] leading-none',
+                      'text-black/10',
+                      'transition-colors duration-200 -translate-y-2'
                     )}
+                    style={{
+                      fontVariantLigatures: 'none',
+                    }}
                   >
                       {selectedLetter}
                   </span>

@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type TouchEvent,
 } from 'react';
+import { cn } from '@/lib/utils';
 
 interface Point {
   x: number;
@@ -85,7 +86,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       setIsDrawing(true);
       lastPoint = currentPoint;
       setIsCanvasEmpty(false);
-       if ('preventDefault' in event) event.preventDefault();
+      if ('preventDefault' in event) event.preventDefault();
     };
 
     const finishDrawing = () => {
@@ -122,7 +123,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       },
       getCanvasDataURL() {
         const canvas = canvasRef.current;
-         if (!canvas || isCanvasEmpty) return 'data:image/png;base64,empty.png';
+        if (!canvas || isCanvasEmpty) return 'data:image/png;base64,empty.png';
         
         const tempCanvas = document.createElement('canvas');
         const tempCtx = tempCanvas.getContext('2d');
@@ -142,7 +143,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         ref={canvasRef}
         width={width}
         height={height}
-        className={`absolute inset-0 w-full h-full cursor-crosshair touch-none ${className || ''}`}
+        className={cn('absolute inset-0 w-full h-full cursor-crosshair touch-none', className)}
         onMouseDown={startDrawing}
         onMouseUp={finishDrawing}
         onMouseMove={draw}
