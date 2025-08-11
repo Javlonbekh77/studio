@@ -1,1 +1,4 @@
-export const ALIF_TEMPLATE = 'ا';
+export const UZBEK_ALPHABET = [
+  'A', 'B', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 
+  'Q', 'R', 'S', 'T', 'U', 'V', 'X', 'Y', 'Z', 'Oʻ', 'Gʻ', 'Sh', 'Ch', 'Ng'
+];
