@@ -28,13 +28,14 @@ interface DrawingCanvasProps {
 export interface DrawingCanvasRef {
   clearCanvas: () => void;
   getCanvasDataURL: () => string;
+  isCanvasEmpty: () => boolean;
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
   ({ width, height, className, strokeColor = '#000000', strokeWidth = 5 }, ref) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
-    const [isCanvasEmpty, setIsCanvasEmpty] = useState(true);
+    const [canvasIsEmpty, setCanvasIsEmpty] = useState(true);
     let lastPoint: Point | null = null;
 
 
@@ -86,7 +87,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       if (!currentPoint) return;
       setIsDrawing(true);
       lastPoint = currentPoint;
-      setIsCanvasEmpty(false);
+      setCanvasIsEmpty(false);
       if ('preventDefault' in event) event.preventDefault();
     };
 
@@ -119,13 +120,19 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         const context = canvas?.getContext('2d');
         if (canvas && context) {
           context.clearRect(0, 0, canvas.width, canvas.height);
-          setIsCanvasEmpty(true);
+          setCanvasIsEmpty(true);
         }
       },
       getCanvasDataURL() {
         const canvas = canvasRef.current;
-        if (!canvas || isCanvasEmpty) return 'data:image/png;base64,empty.png';
+        if (!canvas || canvasIsEmpty) {
+          // Return a transparent 1x1 pixel image if empty
+          return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+        }
         return canvas.toDataURL('image/png');
+      },
+      isCanvasEmpty() {
+        return canvasIsEmpty;
       }
     }));
 

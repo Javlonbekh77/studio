@@ -35,6 +35,7 @@ export type AnalyzeCalligraphyOutput = z.infer<typeof AnalyzeCalligraphyOutputSc
 export async function analyzeCalligraphy(
   input: AnalyzeCalligraphyInput
 ): Promise<AnalyzeCalligraphyOutput> {
+
   const prompt = ai.definePrompt({
     name: 'calligraphyAnalysisPrompt',
     input: { schema: AnalyzeCalligraphyInputSchema },
@@ -47,7 +48,7 @@ export async function analyzeCalligraphy(
     {{media url=userDrawingDataUrl}}
 
     Analyze the user's drawing. Consider the following aspects:
-    1.  **Shape and Form:** Does the user's letter have the correct shape, proportions, and curves?
+    1.  **Shape and Form:** Does the user's letter have the correct shape, proportions, and curves compared to the standard Uzbek cursive form of '{{letter}}'?
     2.  **Stroke quality:** Are the lines smooth or shaky? Is the thickness consistent?
     3.  **Alignment:** Is the letter correctly positioned on the baseline?
 
@@ -70,3 +71,4 @@ export async function analyzeCalligraphy(
   const { output } = await prompt(input);
   return output!;
 }
+

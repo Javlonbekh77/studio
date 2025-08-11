@@ -45,9 +45,11 @@ export default function Home() {
     if (!canvasRef.current) return;
 
     const userDrawingDataUrl = canvasRef.current.getCanvasDataURL();
+    // This is a placeholder, as the template is now rendered as SVG text.
+    // The AI will analyze the user's drawing based on the letter provided.
     const templateDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-    if (!userDrawingDataUrl || userDrawingDataUrl.includes('empty.png')) {
+    if (canvasRef.current.isCanvasEmpty()) {
         toast({
             variant: 'destructive',
             title: 'Xatolik',
@@ -65,9 +67,7 @@ export default function Home() {
             templateDataUrl, 
             letter: selectedLetter 
         });
-
         setAnalysis(result);
-
     } catch (error) {
         console.error('Error during analysis:', error);
         toast({
@@ -121,40 +121,31 @@ export default function Home() {
                 className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
                 aria-hidden="true"
               >
-                  <svg className="w-full h-full">
-                    <text
-                      x="50%"
-                      y="50%"
-                      dy=".35em"
-                      textAnchor="middle"
-                      className="font-cursive text-[15rem] leading-none"
-                      fill="none"
-                      stroke="black"
-                      strokeWidth="1"
-                      strokeDasharray="2 2"
-                      strokeLinecap="round"
-                    >
-                      {selectedLetter}
-                    </text>
-                  </svg>
-              </div>
-               <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-                 <svg width="100%" height="100%">
+                 <svg width="100%" height="100%" className="absolute inset-0">
                     <defs>
-                         <pattern id="lines" width="100%" height="100%" patternUnits="userSpaceOnUse">
-                         <path d="M 0 25% L 100% 25% M 0 50% L 100% 50% M 0 75% L 100% 75%" fill="none" stroke="#e0e0e0" strokeWidth="1"/>
+                      <pattern id="lines" width="100%" height="100%" patternUnits="userSpaceOnUse">
+                         <path d="M 0 25% L 100% 25% M 0 75% L 100% 75%" fill="none" stroke="#e0e0e0" strokeWidth="1"/>
                          <path d="M 0 50% L 100% 50%" fill="none" stroke="#a9c9ff" strokeWidth="1.5"/>
                       </pattern>
                     </defs>
                     <rect width="100%" height="100%" fill="url(#lines)" />
                   </svg>
+                  <text
+                    x="50%"
+                    y="50%"
+                    dy=".3em" 
+                    textAnchor="middle"
+                    className="font-cursive text-[15rem] text-gray-300 select-none"
+                  >
+                    {selectedLetter}
+                  </text>
               </div>
               <DrawingCanvas 
                 ref={canvasRef} 
                 width={500} 
-                height={500} 
-                strokeColor={strokeColor} 
-                strokeWidth={strokeWidth} 
+                height={500}
+                strokeColor={strokeColor}
+                strokeWidth={strokeWidth}
               />
             </div>
 
