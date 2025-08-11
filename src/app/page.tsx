@@ -146,8 +146,8 @@ export default function Home() {
               >
                   <span
                     className={cn(
-                      'font-cursive text-[180px] leading-none',
-                      'transition-colors duration-200 -translate-y-2'
+                      'font-cursive text-[240px] leading-none',
+                      'transition-colors duration-200 -translate-y-4'
                     )}
                     style={{
                       fontVariantLigatures: 'none',
