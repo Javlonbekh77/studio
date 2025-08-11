@@ -31,7 +31,7 @@ export interface DrawingCanvasRef {
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
-  ({ width, height, className, strokeColor = 'black', strokeWidth = 5 }, ref) => {
+  ({ width, height, className, strokeColor = '#000000', strokeWidth = 5 }, ref) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
     const [isCanvasEmpty, setIsCanvasEmpty] = useState(true);

@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
 import { UZBEK_ALPHABET_LOWERCASE } from '@/components/letter-template';
 import { Eraser, PenLine, Sparkles, Award } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import {
   Select,
   SelectContent,
@@ -30,7 +29,6 @@ export default function Home() {
   const [analysis, setAnalysis] = useState<AnalyzeCalligraphyOutput | null>(null);
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
-  const templateRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const handleClear = () => {
@@ -44,12 +42,10 @@ export default function Home() {
   }
 
   const handleCheck = async () => {
-    if (!canvasRef.current || !templateRef.current) return;
+    if (!canvasRef.current) return;
 
     const userDrawingDataUrl = canvasRef.current.getCanvasDataURL();
-    // This is a hacky way to get the template data URL, since html-to-image is not working with external fonts
     const templateDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-
 
     if (!userDrawingDataUrl || userDrawingDataUrl.includes('empty.png')) {
         toast({
@@ -122,7 +118,6 @@ export default function Home() {
               aria-label="Drawing area"
             >
               <div
-                ref={templateRef}
                 className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
                 aria-hidden="true"
               >
@@ -133,10 +128,10 @@ export default function Home() {
                       dy=".35em"
                       textAnchor="middle"
                       className="font-cursive text-[12rem] leading-none"
-                      stroke="#bbb"
-                      strokeWidth="2"
+                      stroke="#ddd"
+                      strokeWidth="1"
                       fill="none"
-                      strokeDasharray="4 4"
+                      strokeDasharray="2 4"
                     >
                       {selectedLetter}
                     </text>
