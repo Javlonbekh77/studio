@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, type RefObject } from 'react';
@@ -146,11 +147,15 @@ export default function Home() {
                   <span
                     className={cn(
                       'font-cursive text-[180px] leading-none',
-                      'text-black/10',
                       'transition-colors duration-200 -translate-y-2'
                     )}
                     style={{
                       fontVariantLigatures: 'none',
+                      color: 'transparent',
+                      stroke: '#00000040',
+                      strokeWidth: '1px',
+                      strokeDasharray: '2 3',
+                      paintOrder: 'stroke fill',
                     }}
                   >
                       {selectedLetter}
