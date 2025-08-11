@@ -3,79 +3,30 @@
 import { useState, useRef, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
 import { ALIF_TEMPLATE } from '@/components/letter-template';
-import { getSimilarityScore } from '@/app/actions';
-import { Loader2, Eraser, Check, PenLine } from 'lucide-react';
-import { useToast } from "@/hooks/use-toast";
+import { Eraser, PenLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+
 
 export default function Home() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [similarityScore, setSimilarityScore] = useState<number | null>(null);
+  const [strokeColor, setStrokeColor] = useState('#000000');
+  const [strokeWidth, setStrokeWidth] = useState(5);
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
-  const templateRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
-
+  
   const handleClear = () => {
     canvasRef.current?.clearCanvas();
-    setSimilarityScore(null);
   };
-
-  const handleCheck = async () => {
-    const drawingDataUri = canvasRef.current?.getCanvasDataURL();
-    if (!drawingDataUri || drawingDataUri.endsWith(';,') || drawingDataUri.endsWith('empty.png')) { // check for empty canvas
-      toast({
-        variant: "destructive",
-        title: "Empty Canvas",
-        description: "Please draw on the canvas before checking.",
-      })
-      return;
-    }
-
-    setIsLoading(true);
-    setSimilarityScore(null);
-
-    const templateElement = templateRef.current;
-    if (!templateElement) {
-        toast({
-            variant: "destructive",
-            title: "Template Error",
-            description: "Could not find the letter template.",
-        });
-        setIsLoading(false);
-        return;
-    }
-    
-    // Temporarily change style for screenshot
-    templateElement.style.color = 'black';
-
-    const { toPng } = await import('html-to-image');
-    const templateDataUri = await toPng(templateElement, { 
-        canvasWidth: 500, 
-        canvasHeight: 500,
-        backgroundColor: 'white'
-    });
-    
-    // Restore style
-    templateElement.style.color = '';
-
-
-    const result = await getSimilarityScore({ drawingDataUri, templateDataUri });
-
-    if (result.error) {
-      toast({
-        variant: "destructive",
-        title: "Analysis Error",
-        description: result.error,
-      })
-    } else if(result.score !== null) {
-      setSimilarityScore(result.score);
-    }
-    setIsLoading(false);
-  };
-
+  
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-6 md:p-8">
       <div className="w-full max-w-lg mx-auto">
@@ -85,13 +36,13 @@ export default function Home() {
             XusniXat
           </h1>
           <p className="text-muted-foreground mt-2 text-base sm:text-lg">
-            Trace the letter and see how well you did!
+            Harfni chiroyli qilib chizishni mashq qiling!
           </p>
         </header>
 
         <Card className="w-full shadow-lg">
           <CardHeader>
-            <CardTitle className="text-center text-2xl font-semibold">Practice Canvas</CardTitle>
+             <CardTitle className="text-center text-2xl font-semibold">"Alif" harfini chizing</CardTitle>
           </CardHeader>
           <CardContent>
             <div
@@ -99,7 +50,6 @@ export default function Home() {
               aria-label="Drawing area"
             >
               <div
-                ref={templateRef}
                 className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
                 aria-hidden="true"
               >
@@ -114,41 +64,47 @@ export default function Home() {
                       {ALIF_TEMPLATE}
                   </span>
               </div>
-              <DrawingCanvas ref={canvasRef} width={500} height={500} />
+              <DrawingCanvas ref={canvasRef} width={500} height={500} strokeColor={strokeColor} strokeWidth={strokeWidth} />
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-4">
-              <Button variant="outline" onClick={handleClear} disabled={isLoading}>
+            <div className="mt-6 grid grid-cols-2 gap-4 items-center">
+                <div className="space-y-2">
+                    <Label htmlFor="stroke-color">Rang</Label>
+                    <Select value={strokeColor} onValueChange={setStrokeColor}>
+                        <SelectTrigger id="stroke-color">
+                            <SelectValue placeholder="Select color" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="#000000">Qora</SelectItem>
+                            <SelectItem value="#e53e3e">Qizil</SelectItem>
+                            <SelectItem value="#3182ce">Ko'k</SelectItem>
+                            <SelectItem value="#38a169">Yashil</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="stroke-width">Qalinligi: {strokeWidth}px</Label>
+                    <Slider
+                        id="stroke-width"
+                        min={1}
+                        max={20}
+                        step={1}
+                        value={[strokeWidth]}
+                        onValueChange={(value) => setStrokeWidth(value[0])}
+                    />
+                </div>
+            </div>
+
+            <div className="mt-4">
+              <Button variant="outline" onClick={handleClear} className="w-full">
                 <Eraser className="mr-2 h-4 w-4" />
-                Clear
-              </Button>
-              <Button onClick={handleCheck} disabled={isLoading}>
-                {isLoading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Check className="mr-2 h-4 w-4" />
-                )}
-                Check
+                Tozalash
               </Button>
             </div>
+
           </CardContent>
         </Card>
         
-        <div className="mt-6 w-full h-24 flex items-center justify-center">
-          {isLoading && (
-            <div className="text-center text-muted-foreground animate-pulse">
-              <p>Analyzing your drawing...</p>
-            </div>
-          )}
-          {similarityScore !== null && !isLoading && (
-            <div className="w-full text-center">
-              <p className="text-lg font-medium mb-2">
-                Similarity Score: <span className="font-bold text-primary">{similarityScore}%</span>
-              </p>
-              <Progress value={similarityScore} className="h-3" />
-            </div>
-          )}
-        </div>
       </div>
     </main>
   );
