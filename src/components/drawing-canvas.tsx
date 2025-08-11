@@ -33,7 +33,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
     const [isCanvasEmpty, setIsCanvasEmpty] = useState(true);
-    const [lastPoint, setLastPoint] = useState<Point | null>(null);
+    let lastPoint: Point | null = null;
 
 
     useEffect(() => {
@@ -54,46 +54,60 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       ctx.lineWidth = strokeWidth;
     }, [strokeColor, strokeWidth]);
 
-    const getCoords = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>): Point => {
+    const getCoords = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>): Point | null => {
       const canvas = canvasRef.current;
-      if (!canvas) return { x: 0, y: 0 };
+      if (!canvas) return null;
       const rect = canvas.getBoundingClientRect();
+      
+      let clientX, clientY;
+
       if ('touches' in event) {
-        return {
-          x: event.touches[0].clientX - rect.left,
-          y: event.touches[0].clientY - rect.top,
-        };
+        if (event.touches.length === 0) return null;
+        clientX = event.touches[0].clientX;
+        clientY = event.touches[0].clientY;
+      } else {
+        clientX = event.clientX;
+        clientY = event.clientY;
       }
-      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+
+      return { 
+        x: (clientX - rect.left) * scaleX, 
+        y: (clientY - rect.top) * scaleY
+      };
     }
 
     const startDrawing = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>) => {
       const currentPoint = getCoords(event);
+      if (!currentPoint) return;
       setIsDrawing(true);
-      setLastPoint(currentPoint);
+      lastPoint = currentPoint;
       setIsCanvasEmpty(false);
        if ('preventDefault' in event) event.preventDefault();
     };
 
     const finishDrawing = () => {
       setIsDrawing(false);
-      setLastPoint(null);
+      lastPoint = null;
     };
 
     const draw = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>) => {
-      if (!isDrawing || !lastPoint) return;
+      if (!isDrawing) return;
+      const currentPoint = getCoords(event);
+      if (!currentPoint || !lastPoint) return;
+
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext('2d');
       if (!ctx) return;
 
-      const currentPoint = getCoords(event);
-      
       ctx.beginPath();
       ctx.moveTo(lastPoint.x, lastPoint.y);
       ctx.lineTo(currentPoint.x, currentPoint.y);
       ctx.stroke();
 
-      setLastPoint(currentPoint);
+      lastPoint = currentPoint;
       if ('preventDefault' in event) event.preventDefault();
     };
 
@@ -108,7 +122,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       },
       getCanvasDataURL() {
         const canvas = canvasRef.current;
-        if (!canvas || isCanvasEmpty) return 'data:image/png;base64,empty.png';
+         if (!canvas || isCanvasEmpty) return 'data:image/png;base64,empty.png';
         
         const tempCanvas = document.createElement('canvas');
         const tempCtx = tempCanvas.getContext('2d');
@@ -116,8 +130,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
 
         tempCanvas.width = width;
         tempCanvas.height = height;
-        tempCtx.fillStyle = 'white';
-        tempCtx.fillRect(0, 0, width, height);
+        // Do not set background to white, keep it transparent
         tempCtx.drawImage(canvas, 0, 0);
 
         return tempCanvas.toDataURL('image/png');

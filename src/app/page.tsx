@@ -32,7 +32,7 @@ export default function Home() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
-  const templateRef = useRef<HTMLSpanElement>(null);
+  const templateRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const handleClear = () => {
@@ -61,15 +61,15 @@ export default function Home() {
         const { toPng } = await import('html-to-image');
         const templateElement = templateRef.current;
         
-        templateElement.style.setProperty('color', 'black');
-        
         const templateDataUri = await toPng(templateElement, { 
             canvasWidth: 500, 
             canvasHeight: 500,
-            backgroundColor: 'white',
+            backgroundColor: 'transparent',
+            style: {
+              color: 'black',
+              background: 'transparent'
+            }
         });
-        
-        templateElement.style.setProperty('color', 'transparent');
 
         const { score } = await compareImages(userDrawingDataUrl, templateDataUri);
 
@@ -102,7 +102,7 @@ export default function Home() {
 
         <Card className="w-full shadow-lg">
           <CardHeader>
-             <CardTitle className="text-center text-2xl font-semibold font-cursive">"{selectedLetter}" harfini chizing</CardTitle>
+             <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini chizing</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -127,19 +127,38 @@ export default function Home() {
               className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
               aria-label="Drawing area"
             >
+              <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                 <svg width="100%" height="100%">
+                    <defs>
+                      <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+                        <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(200, 200, 200, 0.3)" strokeWidth="1"/>
+                      </pattern>
+                      <pattern id="lines" width="50" height="50" patternUnits="userSpaceOnUse">
+                         <path d="M 0 12.5 L 50 12.5 M 0 25 L 50 25 M 0 37.5 L 50 37.5" fill="none" stroke="#a9c9ff" strokeWidth="1"/>
+                         <path d="M 0 25 L 50 25" fill="none" stroke="#a9c9ff" strokeWidth="2"/>
+                         <path d="M 10 0 L 0 10 M 20 0 L 0 20 M 30 0 L 0 30 M 40 0 L 0 40 M 50 0 L 0 50 M 50 10 L 10 50 M 50 20 L 20 50 M 50 30 L 30 50 M 50 40 L 40 50" fill="none" stroke="rgba(200, 200, 200, 0.3)" strokeWidth="1" strokeDasharray="2 2" />
+                      </pattern>
+                    </defs>
+                    <rect width="100%" height="100%" fill="url(#grid)" />
+                    <rect width="100%" height="100%" fill="url(#lines)" />
+                  </svg>
+              </div>
               <div
+                ref={templateRef}
                 className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
                 aria-hidden="true"
               >
                   <span
-                    ref={templateRef}
                     className={cn(
-                      'font-cursive text-[300px] font-bold',
-                      'text-transparent bg-clip-text',
+                      'font-cursive text-[200px] leading-none',
+                      'text-black/20',
                       'bg-repeat bg-[length:12px_12px]',
-                      'bg-[radial-gradient(circle_at_center,hsl(var(--border))_2px,transparent_2px)]',
                       'transition-colors duration-200'
                     )}
+                    style={{
+                         backgroundImage: 'radial-gradient(circle at center, hsl(var(--border)) 1px, transparent 1px)',
+                         WebkitTextStroke: '1px transparent', // for Safari
+                    }}
                   >
                       {selectedLetter}
                   </span>
