@@ -5,7 +5,6 @@ import { useState, useRef, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
-import { UZBEK_ALPHABET_LOWERCASE, UZBEK_ALPHABET_UPPERCASE } from '@/components/letter-template';
 import { Eraser, PenLine, Sparkles, Award } from 'lucide-react';
 import {
   Select,
@@ -21,11 +20,14 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { analyzeCalligraphy, type AnalyzeCalligraphyOutput } from '@/ai/flows/calligraphy-flow';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+const UZBEK_ALPHABET_UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ'G'O'SHCHNG".split('');
+const UZBEK_ALPHABET_LOWERCASE = "abcdefghijklmnopqrstuvwxyz'g'o'shchng".split('');
+
 
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
-  const [strokeWidth, setStrokeWidth] = useState(8);
-  const [selectedLetter, setSelectedLetter] = useState('A');
+  const [strokeWidth, setStrokeWidth] = useState(4);
+  const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<AnalyzeCalligraphyOutput | null>(null);
 
@@ -95,7 +97,7 @@ export default function Home() {
              <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini chizing</CardTitle>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="uppercase" className="w-full mb-4">
+            <Tabs defaultValue="lowercase" onValueChange={() => handleLetterChange(selectedLetter === selectedLetter.toLowerCase() ? 'A' : 'a')} className="w-full mb-4">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="uppercase">Bosh harflar</TabsTrigger>
                 <TabsTrigger value="lowercase">Kichik harflar</TabsTrigger>
@@ -131,24 +133,17 @@ export default function Home() {
               aria-label="Drawing area"
             >
               <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
-                <defs>
-                    <path id="template-A" d="M150 250 Q125 150, 200 125 T250 125 Q375 125, 350 250 M185 200 H315" />
-                    <path id="template-a" d="M175 225 C175 175, 275 175, 275 225 C275 175, 275 150, 275 150 M175 225 C175 250, 275 250, 300 225" />
-                    <path id="template-B" d="M 175 250 V 125 H 250 C 300 125, 300 175, 250 175 H 175 M 250 175 C 325 175, 325 250, 250 250 H 175"/>
-                    <path id="template-b" d="M 175 250 V 125 M 175 200 C 250 200, 250 250, 175 250"/>
-                    <path id="template-D" d="M 175 250 V 125 H 225 C 325 125, 325 250, 225 250 H 175"/>
-                    <path id="template-d" d="M 275 250 V 125 M 175 200 C 275 200, 275 250, 175 250"/>
-                </defs>
-                <use 
-                  href={`#template-${selectedLetter}`} 
-                  stroke="hsl(var(--foreground) / 0.2)"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeDasharray="0.1 12"
-                  fill="none"
-                  transform="scale(1.2) translate(-90 -70)"
-                />
+                 <text
+                    x="50%"
+                    y="50%"
+                    dy="0.35em"
+                    textAnchor="middle"
+                    className="font-cursive text-[200px] sm:text-[250px] fill-none stroke-gray-300"
+                    strokeWidth="2"
+                    strokeDasharray="6 4"
+                    >
+                    {selectedLetter}
+                </text>
               </svg>
               
               <DrawingCanvas 
