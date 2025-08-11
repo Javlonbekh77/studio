@@ -3,7 +3,7 @@
 
 import { useState, useRef, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
 import { UZBEK_ALPHABET_LOWERCASE } from '@/components/letter-template';
 import { Eraser, PenLine, Sparkles, Award } from 'lucide-react';
@@ -19,19 +19,16 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { compareImages } from '@/app/actions';
+import { analyzeCalligraphy, AnalyzeCalligraphyOutput } from '@/ai/flows/calligraphy-flow';
 import * as htmlToImage from 'html-to-image';
 
-type AnalysisResult = {
-  score: number;
-};
 
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
-  const [strokeWidth, setStrokeWidth] = useState(5);
+  const [strokeWidth, setStrokeWidth] = useState(8);
   const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [analysis, setAnalysis] = useState<AnalyzeCalligraphyOutput | null>(null);
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const templateRef = useRef<HTMLDivElement>(null);
@@ -41,6 +38,11 @@ export default function Home() {
     canvasRef.current?.clearCanvas();
     setAnalysis(null);
   };
+
+  const handleLetterChange = (value: string) => {
+    setSelectedLetter(value);
+    handleClear();
+  }
 
   const handleCheck = async () => {
     if (!canvasRef.current || !templateRef.current) return;
@@ -62,19 +64,29 @@ export default function Home() {
     try {
         const templateElement = templateRef.current;
         
-        const templateDataUri = await htmlToImage.toPng(templateElement, { 
+        // Temporarily make the template visible for capturing
+        templateElement.style.opacity = '1';
+        
+        const templateDataUrl = await htmlToImage.toPng(templateElement, { 
             canvasWidth: 500, 
             canvasHeight: 500,
             backgroundColor: 'transparent',
-            style: {
-              color: 'black',
-              background: 'transparent'
-            },
+             style: {
+              opacity: '1',
+            }
         });
 
-        const { score } = await compareImages(userDrawingDataUrl, templateDataUri);
+        // Hide it again
+        templateElement.style.opacity = '0.3';
 
-        setAnalysis({ score });
+
+        const result = await analyzeCalligraphy({ 
+            userDrawingDataUrl, 
+            templateDataUrl, 
+            letter: selectedLetter 
+        });
+
+        setAnalysis(result);
 
     } catch (error) {
         console.error('Error during analysis:', error);
@@ -109,10 +121,7 @@ export default function Home() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div className='space-y-2'>
                     <Label htmlFor="letter-select">Harf</Label>
-                     <Select value={selectedLetter} onValueChange={(value) => {
-                        setSelectedLetter(value);
-                        handleClear();
-                     }}>
+                     <Select value={selectedLetter} onValueChange={handleLetterChange}>
                         <SelectTrigger id="letter-select">
                             <SelectValue placeholder="Harfni tanlang" />
                         </SelectTrigger>
@@ -132,8 +141,8 @@ export default function Home() {
                  <svg width="100%" height="100%">
                     <defs>
                          <pattern id="lines" width="100%" height="100%" patternUnits="userSpaceOnUse">
-                         <path d="M 0 25% L 100% 25% M 0 50% L 100% 50% M 0 75% L 100% 75%" fill="none" stroke="#a9c9ff" strokeWidth="1" strokeDasharray="2 2"/>
-                         <path d="M 0 50% L 100% 50%" fill="none" stroke="#a9c9ff" strokeWidth="1"/>
+                         <path d="M 0 25% L 100% 25% M 0 50% L 100% 50% M 0 75% L 100% 75%" fill="none" stroke="#e0e0e0" strokeWidth="1"/>
+                         <path d="M 0 50% L 100% 50%" fill="none" stroke="#a9c9ff" strokeWidth="1.5"/>
                       </pattern>
                     </defs>
                     <rect width="100%" height="100%" fill="url(#lines)" />
@@ -143,19 +152,18 @@ export default function Home() {
                 ref={templateRef}
                 className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
                 aria-hidden="true"
+                style={{ opacity: 0.3 }}
               >
                   <span
                     className={cn(
-                      'font-cursive text-[240px] leading-none',
-                      'transition-colors duration-200 -translate-y-4'
+                      'font-cursive text-[12rem] leading-none text-black -translate-y-4'
                     )}
                     style={{
-                      fontVariantLigatures: 'none',
-                      color: 'transparent',
-                      stroke: '#00000040',
-                      strokeWidth: '1px',
-                      strokeDasharray: '2 3',
-                      paintOrder: 'stroke fill',
+                      strokeDasharray: '4 4',
+                      stroke: 'black',
+                      strokeWidth: '2px',
+                      fill: 'transparent',
+                      paintOrder: 'stroke',
                     }}
                   >
                       {selectedLetter}
@@ -183,7 +191,7 @@ export default function Home() {
                     <Label htmlFor="stroke-width">Qalinligi: {strokeWidth}px</Label>
                     <Slider
                         id="stroke-width"
-                        min={1}
+                        min={2}
                         max={20}
                         step={1}
                         value={[strokeWidth]}
@@ -219,7 +227,7 @@ export default function Home() {
                     <Award className="h-4 w-4" />
                     <AlertTitle>Natija ( {analysis.score} / 100 )</AlertTitle>
                     <AlertDescription>
-                        {analysis.score > 80 ? 'Ajoyib! Juda o\'xshabdi!' : analysis.score > 60 ? 'Yaxshi, yana ozgina harakat qiling.' : 'Qayta urinib ko\'ring, o\'xshamadi.'}
+                        {analysis.feedback}
                     </AlertDescription>
                 </Alert>
             )}

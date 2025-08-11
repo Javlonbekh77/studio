@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { cn } from '@/lib/utils';
 
+
 interface Point {
   x: number;
   y: number;
@@ -125,16 +126,18 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         const canvas = canvasRef.current;
         if (!canvas || isCanvasEmpty) return 'data:image/png;base64,empty.png';
         
-        const tempCanvas = document.createElement('canvas');
-        const tempCtx = tempCanvas.getContext('2d');
-        if (!tempCtx) return '';
+        // Create a new canvas to draw the background and the drawing on top
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = width;
+        exportCanvas.height = height;
+        const exportCtx = exportCanvas.getContext('2d');
 
-        tempCanvas.width = width;
-        tempCanvas.height = height;
-        // Do not set background to white, keep it transparent
-        tempCtx.drawImage(canvas, 0, 0);
+        if (!exportCtx) return '';
 
-        return tempCanvas.toDataURL('image/png');
+        // Draw the original canvas content on the new canvas
+        exportCtx.drawImage(canvas, 0, 0);
+
+        return exportCanvas.toDataURL('image/png');
       },
     }));
 
