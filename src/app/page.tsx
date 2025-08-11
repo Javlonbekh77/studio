@@ -20,7 +20,6 @@ import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { analyzeCalligraphy, AnalyzeCalligraphyOutput } from '@/ai/flows/calligraphy-flow';
-import * as htmlToImage from 'html-to-image';
 
 
 export default function Home() {
@@ -48,6 +47,7 @@ export default function Home() {
     if (!canvasRef.current || !templateRef.current) return;
 
     const userDrawingDataUrl = canvasRef.current.getCanvasDataURL();
+    const templateDataUrl = canvasRef.current.getTemplateDataURL();
 
     if (userDrawingDataUrl === 'data:image/png;base64,empty.png') {
         toast({
@@ -62,24 +62,6 @@ export default function Home() {
     setAnalysis(null);
 
     try {
-        const templateElement = templateRef.current;
-        
-        // Temporarily make the template visible for capturing
-        templateElement.style.opacity = '1';
-        
-        const templateDataUrl = await htmlToImage.toPng(templateElement, { 
-            canvasWidth: 500, 
-            canvasHeight: 500,
-            backgroundColor: 'transparent',
-             style: {
-              opacity: '1',
-            }
-        });
-
-        // Hide it again
-        templateElement.style.opacity = '0.3';
-
-
         const result = await analyzeCalligraphy({ 
             userDrawingDataUrl, 
             templateDataUrl, 
@@ -137,7 +119,27 @@ export default function Home() {
               className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
               aria-label="Drawing area"
             >
-              <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+              <div
+                ref={templateRef}
+                className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
+                aria-hidden="true"
+              >
+                  <span
+                    className={cn(
+                      'font-cursive text-[12rem] leading-none text-gray-300 -translate-y-4'
+                    )}
+                    style={{
+                      WebkitTextStroke: '2px #bbb',
+                      WebkitTextFillColor: 'white',
+                      paintOrder: 'stroke fill',
+                      strokeDasharray: '4 8',
+                      strokeLinejoin: 'round'
+                    }}
+                  >
+                      {selectedLetter}
+                  </span>
+              </div>
+               <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
                  <svg width="100%" height="100%">
                     <defs>
                          <pattern id="lines" width="100%" height="100%" patternUnits="userSpaceOnUse">
@@ -148,28 +150,14 @@ export default function Home() {
                     <rect width="100%" height="100%" fill="url(#lines)" />
                   </svg>
               </div>
-              <div
-                ref={templateRef}
-                className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none"
-                aria-hidden="true"
-                style={{ opacity: 0.3 }}
-              >
-                  <span
-                    className={cn(
-                      'font-cursive text-[12rem] leading-none text-black -translate-y-4'
-                    )}
-                    style={{
-                      strokeDasharray: '4 4',
-                      stroke: 'black',
-                      strokeWidth: '2px',
-                      fill: 'transparent',
-                      paintOrder: 'stroke',
-                    }}
-                  >
-                      {selectedLetter}
-                  </span>
-              </div>
-              <DrawingCanvas ref={canvasRef} width={500} height={500} strokeColor={strokeColor} strokeWidth={strokeWidth} />
+              <DrawingCanvas 
+                ref={canvasRef} 
+                width={500} 
+                height={500} 
+                strokeColor={strokeColor} 
+                strokeWidth={strokeWidth} 
+                templateElement={templateRef.current}
+              />
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-4 items-center">

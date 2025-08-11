@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -10,6 +11,7 @@ import {
   type TouchEvent,
 } from 'react';
 import { cn } from '@/lib/utils';
+import * as htmlToImage from 'html-to-image';
 
 
 interface Point {
@@ -23,15 +25,17 @@ interface DrawingCanvasProps {
   className?: string;
   strokeColor?: string;
   strokeWidth?: number;
+  templateElement: HTMLDivElement | null;
 }
 
 export interface DrawingCanvasRef {
   clearCanvas: () => void;
   getCanvasDataURL: () => string;
+  getTemplateDataURL: () => string;
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
-  ({ width, height, className, strokeColor = 'black', strokeWidth = 5 }, ref) => {
+  ({ width, height, className, strokeColor = 'black', strokeWidth = 5, templateElement }, ref) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
     const [isCanvasEmpty, setIsCanvasEmpty] = useState(true);
@@ -125,20 +129,28 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       getCanvasDataURL() {
         const canvas = canvasRef.current;
         if (!canvas || isCanvasEmpty) return 'data:image/png;base64,empty.png';
-        
-        // Create a new canvas to draw the background and the drawing on top
-        const exportCanvas = document.createElement('canvas');
-        exportCanvas.width = width;
-        exportCanvas.height = height;
-        const exportCtx = exportCanvas.getContext('2d');
-
-        if (!exportCtx) return '';
-
-        // Draw the original canvas content on the new canvas
-        exportCtx.drawImage(canvas, 0, 0);
-
-        return exportCanvas.toDataURL('image/png');
+        return canvas.toDataURL('image/png');
       },
+      getTemplateDataURL() {
+         if (!templateElement) return '';
+          // Temporarily set opacity to 1 for capture
+          const originalOpacity = templateElement.style.opacity;
+          templateElement.style.opacity = '1';
+
+          const dataUrl = htmlToImage.toPng(templateElement, {
+              canvasWidth: 500,
+              canvasHeight: 500,
+              backgroundColor: 'transparent',
+              style: {
+                  opacity: '1',
+              }
+          }).then((data) => {
+              // Restore opacity
+              templateElement.style.opacity = originalOpacity;
+              return data;
+          });
+          return dataUrl;
+      }
     }));
 
     return (
@@ -146,7 +158,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         ref={canvasRef}
         width={width}
         height={height}
-        className={cn('absolute inset-0 w-full h-full cursor-crosshair touch-none', className)}
+        className={cn('absolute inset-0 w-full h-full cursor-crosshair touch-none z-10', className)}
         onMouseDown={startDrawing}
         onMouseUp={finishDrawing}
         onMouseMove={draw}
