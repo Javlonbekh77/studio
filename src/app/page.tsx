@@ -19,6 +19,7 @@ import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { compareImages } from '@/app/actions';
+import * as htmlToImage from 'html-to-image';
 
 type AnalysisResult = {
   score: number;
@@ -58,17 +59,24 @@ export default function Home() {
     setAnalysis(null);
 
     try {
-        const { toPng } = await import('html-to-image');
         const templateElement = templateRef.current;
         
-        const templateDataUri = await toPng(templateElement, { 
+        const templateDataUri = await htmlToImage.toPng(templateElement, { 
             canvasWidth: 500, 
             canvasHeight: 500,
             backgroundColor: 'transparent',
             style: {
-              color: 'black',
+              color: 'black', // Ensure the text is rendered for the screenshot
               background: 'transparent'
-            }
+            },
+            fontEmbedCSS: `
+              @font-face {
+                font-family: 'Dancing Script';
+                font-style: normal;
+                font-weight: 400;
+                src: url(https://fonts.gstatic.com/s/dancingscript/v25/If2cXTr6YS-zF4S-kcSWSVi_sxjsohD9F50Ruu7BMSo3Rep8ltA.woff2) format('woff2');
+              }
+            `
         });
 
         const { score } = await compareImages(userDrawingDataUrl, templateDataUri);
@@ -130,13 +138,12 @@ export default function Home() {
               <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
                  <svg width="100%" height="100%">
                     <defs>
-                      <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+                      <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse" patternTransform="scale(1)">
                         <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(200, 200, 200, 0.3)" strokeWidth="1"/>
                       </pattern>
-                      <pattern id="lines" width="50" height="50" patternUnits="userSpaceOnUse">
-                         <path d="M 0 12.5 L 50 12.5 M 0 25 L 50 25 M 0 37.5 L 50 37.5" fill="none" stroke="#a9c9ff" strokeWidth="1"/>
-                         <path d="M 0 25 L 50 25" fill="none" stroke="#a9c9ff" strokeWidth="2"/>
-                         <path d="M 10 0 L 0 10 M 20 0 L 0 20 M 30 0 L 0 30 M 40 0 L 0 40 M 50 0 L 0 50 M 50 10 L 10 50 M 50 20 L 20 50 M 50 30 L 30 50 M 50 40 L 40 50" fill="none" stroke="rgba(200, 200, 200, 0.3)" strokeWidth="1" strokeDasharray="2 2" />
+                       <pattern id="lines" width="100%" height="100%" patternUnits="userSpaceOnUse">
+                         <path d="M 0 25% L 100% 25% M 0 50% L 100% 50% M 0 75% L 100% 75%" fill="none" stroke="#a9c9ff" strokeWidth="1"/>
+                         <path d="M 0 50% L 100% 50%" fill="none" stroke="#a9c9ff" strokeWidth="2"/>
                       </pattern>
                     </defs>
                     <rect width="100%" height="100%" fill="url(#grid)" />
@@ -152,13 +159,8 @@ export default function Home() {
                     className={cn(
                       'font-cursive text-[200px] leading-none',
                       'text-black/20',
-                      'bg-repeat bg-[length:12px_12px]',
                       'transition-colors duration-200'
                     )}
-                    style={{
-                         backgroundImage: 'radial-gradient(circle at center, hsl(var(--border)) 1px, transparent 1px)',
-                         WebkitTextStroke: '1px transparent', // for Safari
-                    }}
                   >
                       {selectedLetter}
                   </span>
