@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
 import { UZBEK_ALPHABET } from '@/components/letter-template';
-import { Eraser, PenLine, Sparkles } from 'lucide-react';
+import { Eraser, PenLine, Sparkles, Award } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Select,
@@ -16,9 +16,9 @@ import {
 } from "@/components/ui/select";
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { analyzeCalligraphy } from '@/ai/flows/calligraphy-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { compareImages } from '@/app/actions';
 
 type AnalysisResult = {
   score: number;
@@ -62,28 +62,33 @@ export default function Home() {
         const { toPng } = await import('html-to-image');
         const templateElement = templateRef.current;
         
-        // Temporarily make text visible for capture
         templateElement.classList.remove('text-transparent');
         templateElement.classList.add('text-black');
 
         const templateDataUri = await toPng(templateElement, { 
             canvasWidth: 500, 
             canvasHeight: 500,
-            backgroundColor: 'white'
+            backgroundColor: 'white',
+            fontFamily: 'cursive',
         });
 
-        // Restore transparency
         templateElement.classList.add('text-transparent');
         templateElement.classList.remove('text-black');
 
+        const { score } = await compareImages(userDrawingDataUrl, templateDataUri);
 
-        const result = await analyzeCalligraphy({
-            userDrawingDataUrl,
-            templateDataUrl: templateDataUri,
-            letter: selectedLetter,
-        });
+        let feedback = "Yaxshi harakat! Mashq qilishda davom eting.";
+        if (score > 90) {
+            feedback = "Ajoyib! Siz deyarli mukammal chizdingiz!";
+        } else if (score > 70) {
+            feedback = "Juda yaxshi! Yana bir oz mashq qilsangiz, mukammal bo'ladi.";
+        } else if (score > 50) {
+            feedback = "Yaxshi urinish. Harfning shakliga ko'proq e'tibor bering.";
+        } else {
+            feedback = "Qayta urinib ko'ring. Harf qolipiga diqqat bilan qarang.";
+        }
 
-        setAnalysis(result);
+        setAnalysis({ score, feedback });
 
     } catch (error) {
         console.error('Error during analysis:', error);
@@ -106,13 +111,13 @@ export default function Home() {
             XusniXat
           </h1>
           <p className="text-muted-foreground mt-2 text-base sm:text-lg">
-            Harfni chiroyli qilib chizishni mashq qiling!
+            Yozma harflarni chiroyli qilib chizishni mashq qiling!
           </p>
         </header>
 
         <Card className="w-full shadow-lg">
           <CardHeader>
-             <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini chizing</CardTitle>
+             <CardTitle className="text-center text-2xl font-semibold" style={{ fontFamily: 'cursive' }}>"{selectedLetter}" harfini chizing</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -143,8 +148,9 @@ export default function Home() {
               >
                   <span
                     ref={templateRef}
+                    style={{ fontFamily: 'cursive' }}
                     className={cn(
-                      'text-[350px] font-bold',
+                      'text-[300px] font-bold',
                       'text-transparent bg-clip-text',
                       'bg-repeat bg-[length:12px_12px]',
                       'bg-[radial-gradient(circle_at_center,hsl(var(--border))_2px,transparent_2px)]',
@@ -196,7 +202,7 @@ export default function Home() {
                         <span className="animate-spin mr-2">
                             <Sparkles className="h-4 w-4" />
                         </span>
-                        Tahlil qilinmoqda...
+                        Tekshirilmoqda...
                     </>
                 ) : (
                     <>
@@ -209,7 +215,7 @@ export default function Home() {
             
             {analysis && (
                  <Alert className="mt-4">
-                    <Sparkles className="h-4 w-4" />
+                    <Award className="h-4 w-4" />
                     <AlertTitle>Natija ( {analysis.score} / 100 )</AlertTitle>
                     <AlertDescription>
                         {analysis.feedback}
