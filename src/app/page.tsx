@@ -97,7 +97,7 @@ export default function Home() {
              <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini chizing</CardTitle>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="lowercase" onValueChange={() => handleLetterChange(selectedLetter === selectedLetter.toLowerCase() ? 'A' : 'a')} className="w-full mb-4">
+            <Tabs defaultValue={selectedLetter === selectedLetter.toLowerCase() ? 'lowercase' : 'uppercase'} onValueChange={(value) => handleLetterChange(value === 'lowercase' ? 'a' : 'A')} className="w-full mb-4">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="uppercase">Bosh harflar</TabsTrigger>
                 <TabsTrigger value="lowercase">Kichik harflar</TabsTrigger>
