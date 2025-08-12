@@ -108,8 +108,8 @@ export default function Home() {
                         <SelectValue placeholder="Harfni tanlang" />
                     </SelectTrigger>
                     <SelectContent>
-                        {UZBEK_ALPHABET_UPPERCASE.map(letter => (
-                            <SelectItem key={letter} value={letter}>{letter}</SelectItem>
+                        {UZBEK_ALPHABET_UPPERCASE.map((letter, index) => (
+                            <SelectItem key={`upper-${letter}-${index}`} value={letter}>{letter}</SelectItem>
                         ))}
                     </SelectContent>
                 </Select>
@@ -120,8 +120,8 @@ export default function Home() {
                         <SelectValue placeholder="Harfni tanlang" />
                     </SelectTrigger>
                     <SelectContent>
-                        {UZBEK_ALPHABET_LOWERCASE.map(letter => (
-                            <SelectItem key={letter} value={letter}>{letter}</SelectItem>
+                        {UZBEK_ALPHABET_LOWERCASE.map((letter, index) => (
+                            <SelectItem key={`lower-${letter}-${index}`} value={letter}>{letter}</SelectItem>
                         ))}
                     </SelectContent>
                 </Select>
@@ -138,9 +138,10 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[200px] sm:text-[250px] fill-none stroke-gray-300"
+                    className="font-body text-[250px] fill-none stroke-gray-400"
                     strokeWidth="2"
-                    strokeDasharray="6 4"
+                    strokeDasharray="2 8"
+                    strokeLinecap="round"
                     >
                     {selectedLetter}
                 </text>
