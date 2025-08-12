@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 
 interface TemplateAnimationProps {
     letter: string;
@@ -10,24 +10,9 @@ interface TemplateAnimationProps {
 export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     const textRef = useRef<SVGTextElement>(null);
 
-    useEffect(() => {
-        const textElement = textRef.current;
-        if (textElement) {
-            // This is a simplified way to create a path from a letter. 
-            // A proper implementation would require a library to convert text to path data.
-            // For SVG text elements, getTotalLength is a valid method.
-            const length = textElement.getTotalLength();
-            // Set up the initial state for the animation
-            textElement.style.strokeDasharray = `${length} ${length}`;
-            textElement.style.strokeDashoffset = `${length}`;
-            // Trigger the animation
-            textElement.style.transition = '';
-            // Force a reflow
-            void textElement.getBoundingClientRect();
-            textElement.style.transition = 'stroke-dashoffset 3s ease-in-out';
-            textElement.style.strokeDashoffset = '0';
-        }
-    }, [letter]);
+    // The animation logic was removed because textElement.getTotalLength()
+    // is not a valid function on SVGTextElement, causing a runtime error.
+    // The component now just displays the correct letter form statically.
 
     return (
         <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
