@@ -1,7 +1,8 @@
 
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import './template-animation.css';
 
 interface TemplateAnimationProps {
     letter: string;
@@ -9,10 +10,7 @@ interface TemplateAnimationProps {
 
 export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     const textRef = useRef<SVGTextElement>(null);
-
-    // The animation logic was removed because textElement.getTotalLength()
-    // is not a valid function on SVGTextElement, causing a runtime error.
-    // The component now just displays the correct letter form statically.
+    const id = `draw-animation-${letter}`;
 
     return (
         <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
@@ -23,7 +21,7 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-blue-500"
+                    className="font-cursive text-[250px] fill-none stroke-blue-500 animate-draw"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"

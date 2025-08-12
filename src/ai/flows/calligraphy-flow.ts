@@ -32,7 +32,7 @@ const prompt = ai.definePrompt({
   input: { schema: AnalyzeCalligraphyInputSchema },
   output: { schema: AnalyzeCalligraphyOutputSchema },
   prompt: `You are a calligraphy expert specializing in teaching Uzbek cursive handwriting.
-  Your task is to analyze a user's attempt to write a letter. The user was shown a template of the letter '{{letter}}' which they were supposed to fill in. Your main focus is to evaluate how well the user filled the body (the thickness) of the letter, not just how well they traced an outline.
+  Your task is to analyze a user's attempt to write a letter by filling in its shape. The user was shown a template of the letter '{{letter}}' which they were supposed to fill in. Your main focus is to evaluate how well the user filled the body (the thickness) of the letter, not just how well they traced an outline.
 
   Here is the user's drawing:
   {{media url=userDrawingDataUrl}}
