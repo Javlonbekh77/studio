@@ -139,7 +139,7 @@ export default function Home() {
                     dy="0.35em"
                     textAnchor="middle"
                     className="font-cursive text-[250px] fill-none stroke-gray-500"
-                    strokeWidth="2"
+                    strokeWidth="1"
                     strokeDasharray="4 6"
                     strokeLinecap="round"
                     >
