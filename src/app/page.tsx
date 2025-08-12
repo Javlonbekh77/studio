@@ -179,7 +179,7 @@ export default function Home() {
                         max={20}
                         step={1}
                         value={[strokeWidth]}
-                        onValue-change={(value) => setStrokeWidth(value[0])}
+                        onValueChange={(value) => setStrokeWidth(value[0])}
                     />
                 </div>
             </div>
