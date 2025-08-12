@@ -20,8 +20,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { analyzeCalligraphy, type AnalyzeCalligraphyOutput } from '@/ai/flows/calligraphy-flow';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const UZBEK_ALPHABET_UPPERCASE = "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,G',O',S',C'".split(',');
-const UZBEK_ALPHABET_LOWERCASE = "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,g',o',s',c'".split(',');
+const UZBEK_ALPHABET_UPPERCASE = "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,G',O',Sh,Ch".split(',');
+const UZBEK_ALPHABET_LOWERCASE = "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,g',o',sh,ch".split(',');
 
 
 export default function Home() {
@@ -138,7 +138,7 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-body text-[250px] fill-none stroke-gray-500"
+                    className="font-cursive text-[250px] fill-none stroke-gray-500"
                     strokeWidth="2"
                     strokeDasharray="4 6"
                     strokeLinecap="round"
