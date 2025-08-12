@@ -139,7 +139,7 @@ export default function Home() {
                     dy="0.35em"
                     textAnchor="middle"
                     className="font-cursive text-[250px] fill-none stroke-gray-500"
-                    strokeWidth="1"
+                    strokeWidth="2"
                     strokeDasharray="4 6"
                     strokeLinecap="round"
                     >
@@ -179,7 +179,7 @@ export default function Home() {
                         max={20}
                         step={1}
                         value={[strokeWidth]}
-                        onValueChange={(value) => setStrokeWidth(value[0])}
+                        onValue-change={(value) => setStrokeWidth(value[0])}
                     />
                 </div>
             </div>

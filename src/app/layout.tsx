@@ -11,6 +11,7 @@ const inter = Inter({
 const dancingScript = Dancing_Script({
   subsets: ['latin'],
   variable: '--font-cursive',
+  weight: '400',
 });
 
 export const metadata: Metadata = {
