@@ -32,30 +32,29 @@ const prompt = ai.definePrompt({
   input: { schema: AnalyzeCalligraphyInputSchema },
   output: { schema: AnalyzeCalligraphyOutputSchema },
   prompt: `You are a calligraphy expert specializing in teaching Uzbek cursive handwriting.
-  Your task is to analyze a user's attempt to draw a letter and provide a score and constructive feedback.
-  The user was shown a template of the letter '{{letter}}' and they tried to draw it.
-  
+  Your task is to analyze a user's attempt to write a letter. The user was shown a template of the letter '{{letter}}' which they were supposed to fill in. Your main focus is to evaluate how well the user filled the body (the thickness) of the letter, not just how well they traced an outline.
+
   Here is the user's drawing:
   {{media url=userDrawingDataUrl}}
 
-  Analyze the user's drawing. Consider the following aspects:
-  1.  **Shape and Form:** Does the user's letter have the correct shape, proportions, and curves compared to the standard Uzbek cursive form of '{{letter}}'?
-  2.  **Stroke quality:** Are the lines smooth or shaky? Is the thickness consistent?
-  3.  **Alignment:** Is the letter correctly positioned on the baseline?
+  Analyze the user's drawing by focusing on these aspects:
+  1.  **Fill Quality:** How smoothly and completely did the user fill in the letter's body? Are there gaps, or did they go outside the intended shape? The fill should be consistent and even.
+  2.  **Shape and Form:** Does the user's filled letter maintain the correct overall shape, proportions, and curves of the standard Uzbek cursive form of '{{letter}}'?
+  3.  **Steadiness:** Are the edges of the filled shape smooth or shaky?
 
   Based on your analysis, provide a score from 0 to 100.
-  - 90-100: Excellent, almost perfect.
-  - 70-89: Good, but with some minor mistakes.
-  - 50-69: Fair, there are noticeable errors in shape or stroke.
-  - 0-49: Needs improvement, the letter is hard to recognize or significantly flawed.
+  - 90-100: Excellent. The letter body is filled smoothly, evenly, and has a perfect shape.
+  - 70-89: Good. The fill is mostly consistent, with minor imperfections in shape or evenness.
+  - 50-69: Fair. There are noticeable gaps, shakiness, or the shape is somewhat distorted.
+  - 0-49: Needs improvement. The letter is poorly filled, very messy, or the shape is hard to recognize.
 
-  After the score, provide short, encouraging, and constructive feedback in the Uzbek language. The feedback should point out one or two key areas for improvement.
+  After the score, provide short, encouraging, and constructive feedback in the Uzbek language. The feedback should focus on achieving a smoother and more consistent fill.
 
   Example feedback (in Uzbek):
-  - "Ajoyib! Harf shakli deyarli mukammal." (Excellent! The letter shape is almost perfect.)
-  - "Yaxshi urinish! Chiziqlarni silliqroq chizishga harakat qiling." (Good try! Try to draw smoother lines.)
-  - "Harfning balandligiga e'tibor bering, u pastki chiziqqa tegishi kerak." (Pay attention to the height of the letter, it should touch the baseline.)
-  - "Yana bir bor urinib ko'ring. Harfning umumiy shakliga ko'proq e'tibor bering." (Try one more time. Pay more attention to the overall shape of the letter.)
+  - "Ajoyib! Harfning ichi juda silliq va tekis to'ldirilgan." (Excellent! The inside of the letter is filled very smoothly and evenly.)
+  - "Yaxshi urinish! Harf 'gavdasini' bir tekisda to'ldirishga harakat qiling, bo'sh joylar qolmasin." (Good try! Try to fill the letter's 'body' evenly, leaving no gaps.)
+  - "Harfning chetlaridan chiqib ketmaslikka e'tibor bering. Silliqroq chizishga harakat qiling." (Pay attention not to go outside the letter's borders. Try to draw more smoothly.)
+  - "Yana bir bor urinib ko'ring. Harfning butun tanasini to'ldirishga ko'proq e'tibor bering." (Try one more time. Pay more attention to filling the entire body of the letter.)
   `,
 });
 
