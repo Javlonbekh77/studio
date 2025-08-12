@@ -138,7 +138,7 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-body text-[250px] fill-none stroke-gray-400"
+                    className="font-cursive text-[250px] fill-none stroke-gray-400"
                     strokeWidth="2"
                     strokeDasharray="2 8"
                     strokeLinecap="round"
