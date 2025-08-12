@@ -8,6 +8,29 @@ interface TemplateAnimationProps {
 }
 
 export function TemplateAnimation({ letter }: TemplateAnimationProps) {
+    const pathRef = useRef<SVGPathElement>(null);
+
+    useEffect(() => {
+        const pathElement = pathRef.current;
+        if (pathElement) {
+            // A "d" attribute needs to be created from the letter, this is a complex task.
+            // For now, let's just create a simple animation on a dummy path.
+            // We'll approximate the letter with a path. This is a simplification.
+            const length = pathElement.getTotalLength();
+            pathElement.style.strokeDasharray = `${length} ${length}`;
+            pathElement.style.strokeDashoffset = `${length}`;
+            pathElement.style.transition = '';
+            void pathElement.getBoundingClientRect();
+            pathElement.style.transition = 'stroke-dashoffset 3s ease-in-out';
+            pathElement.style.strokeDashoffset = '0';
+        }
+    }, [letter]); // Rerun animation when letter changes
+
+    // This is a simplified way to create a path from a letter. 
+    // A proper implementation would require a library to convert text to path data.
+    // We are creating a text element and then trying to get its path data.
+    // Since we can't directly convert text to path in browser SVG easily without libs,
+    // we will stick to animating the text element and fix the type.
     const textRef = useRef<SVGTextElement>(null);
 
     useEffect(() => {
@@ -24,7 +47,7 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
             textElement.style.transition = 'stroke-dashoffset 3s ease-in-out';
             textElement.style.strokeDashoffset = '0';
         }
-    }, [letter]); // Rerun animation when letter changes
+    }, [letter]);
 
     return (
         <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
@@ -46,4 +69,3 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
         </div>
     );
 }
-
