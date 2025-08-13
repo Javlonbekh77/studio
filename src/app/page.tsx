@@ -86,7 +86,7 @@ export default function Home() {
               <style>
                   .cursive { font-family: var(--font-cursive); font-size: 250px; }
               </style>
-              <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="15" fill="black" stroke-linejoin="round">
+              <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="20" fill="black" stroke-linejoin="round" stroke-linecap="round">
                   ${selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
               </text>
           </svg>`;
