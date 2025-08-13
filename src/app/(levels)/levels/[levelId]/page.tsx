@@ -169,6 +169,7 @@ export default function LevelPage() {
   const { toast } = useToast();
   const router = useRouter();
   const params = useParams();
+  const levelId = params.levelId as string;
   
   const { 
     currentLevelId, 
@@ -178,28 +179,38 @@ export default function LevelPage() {
     completeTask,
     getBestScoreForTask,
     goToTask,
+    setCurrentLevelId,
   } = useGameState();
 
   useEffect(() => {
     setIsClient(true);
+    // Sync URL with game state on initial load
+    if (levelId && levelId !== currentLevelId) {
+        setCurrentLevelId(levelId);
+    }
   }, []);
 
   useEffect(() => {
     if (!isClient) return;
-    if (params.levelId !== currentLevelId) {
+    if (levelId !== currentLevelId) {
       router.replace(`/levels/${currentLevelId}`);
     }
     handleClear();
-  }, [currentLevelId, currentTaskIndex, params.levelId, router, isClient]);
+  }, [currentLevelId, currentTaskIndex, levelId, router, isClient]);
 
   if (!isClient) {
-    return null;
+    // Render a loading state or skeleton screen on the server
+    return <div>Yuklanmoqda...</div>;
   }
 
   const currentTask = getCurrentTask();
   const currentLevel = getCurrentLevel();
 
   if (!currentTask || !currentLevel) {
+    // This can happen if the levelId from URL is invalid
+    // or game state is not initialized yet.
+    // Redirect to dashboard or show an error.
+    router.push('/dashboard');
     return null;
   }
 
@@ -321,8 +332,9 @@ export default function LevelPage() {
         
         setAnalysis({ score, feedback });
         
+        // Let the user see the feedback, then automatically handle completion.
         setTimeout(() => {
-            completeTask(score);
+            completeTask(score); // This will handle moving to the next task/level
             setIsLoading(false);
         }, 2000);
 

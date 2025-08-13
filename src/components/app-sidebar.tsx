@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { LayoutDashboard, PencilRuler, Medal } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { LayoutDashboard, PencilRuler, Medal, User, BarChart4, LogOut, Settings } from 'lucide-react';
 
 import {
   Sidebar,
@@ -11,14 +11,25 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarTrigger,
+  SidebarContent,
+  SidebarFooter,
+  SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { useGameState } from '@/hooks/use-game-state';
+import { ThemeSwitcher } from './theme-switcher';
 
 
 export default function AppSidebar() {
   const pathname = usePathname();
   const { currentLevelId } = useGameState();
-  const levelPath = `/levels/${currentLevelId}`;
+  const router = useRouter();
+
+  const menuItems = [
+      { href: '/dashboard', label: 'Boshqaruv Paneli', icon: LayoutDashboard },
+      { href: `/levels/${currentLevelId}`, label: "Mashg'ulot", icon: Medal },
+      { href: '/statistics', label: 'Statistika', icon: BarChart4 },
+      { href: '/profile', label: 'Profil', icon: User },
+  ];
 
   return (
     <Sidebar>
@@ -29,32 +40,49 @@ export default function AppSidebar() {
         </div>
         <SidebarTrigger />
       </SidebarHeader>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            asChild
-            isActive={pathname === '/dashboard'}
-            tooltip={{ children: 'Boshqaruv Paneli' }}
-          >
-            <Link href="/dashboard">
-              <LayoutDashboard />
-              <span>Boshqaruv Paneli</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-           <SidebarMenuButton
-            asChild
-            isActive={pathname === levelPath}
-            tooltip={{ children: 'Mashg\'ulot' }}
-          >
-            <Link href={levelPath}>
-              <Medal />
-              <span>Mashg'ulot</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
+      <SidebarContent>
+        <SidebarMenu>
+            {menuItems.map(item => (
+                 <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                        asChild
+                        isActive={pathname === item.href}
+                        tooltip={{ children: item.label }}
+                    >
+                        <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            ))}
+        </SidebarMenu>
+      </SidebarContent>
+       <SidebarFooter>
+        <SidebarSeparator />
+        <SidebarMenu>
+          <SidebarMenuItem>
+             <SidebarMenuButton
+              tooltip={{ children: "Sozlamalar" }}
+             >
+                <Settings />
+                <span>Sozlamalar</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+             <SidebarMenuButton
+                onClick={() => router.push('/')}
+                tooltip={{ children: "Chiqish" }}
+             >
+                <LogOut />
+                <span>Chiqish</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+                <ThemeSwitcher />
+            </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   );
 }

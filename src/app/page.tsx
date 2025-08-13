@@ -1,13 +1,105 @@
 'use client';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { motion } from 'framer-motion';
+import { ArrowRight, Feather, Star } from 'lucide-react';
+import Link from 'next/link';
 
 export default function HomePage() {
-  const router = useRouter();
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2,
+      },
+    },
+  };
 
-  useEffect(() => {
-    router.replace('/dashboard');
-  }, [router]);
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        type: 'spring',
+        stiffness: 100,
+      },
+    },
+  };
 
-  return null;
+  return (
+    <div className="flex flex-col min-h-screen bg-background">
+      <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+        <div className="flex items-center gap-2">
+            <Feather className="w-8 h-8 text-primary" />
+            <h1 className="text-2xl font-bold text-primary-foreground/90">XusniXat</h1>
+        </div>
+        <nav className="flex items-center gap-2 sm:gap-4">
+            <Button variant="ghost" asChild>
+                <Link href="/login">Kirish</Link>
+            </Button>
+            <Button asChild>
+                <Link href="/signup">Ro'yxatdan o'tish</Link>
+            </Button>
+        </nav>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center">
+        <motion.div
+          className="container mx-auto px-4 sm:px-6 lg:px-8 text-center"
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+        >
+          <motion.h1
+            className="text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight text-primary-foreground/90"
+            variants={itemVariants}
+          >
+            <span className="text-primary">XusniXat</span> yordamida yozishni
+            <br />
+            o'yin bilan o'rganing
+          </motion.h1>
+          <motion.p
+            className="mt-4 max-w-2xl mx-auto text-lg sm:text-xl text-muted-foreground"
+            variants={itemVariants}
+          >
+            Farzandingiz uchun interaktiv va qiziqarli o'quv platformasi. Har bir harfni chizishdan zavqlaning va o'z yutuqlaringizni kuzatib boring!
+          </motion.p>
+          <motion.div className="mt-8 flex justify-center" variants={itemVariants}>
+            <Button size="lg" asChild className="text-lg">
+              <Link href="/dashboard">
+                Mashg'ulotni boshlash <ArrowRight className="ml-2 h-5 w-5" />
+              </Link>
+            </Button>
+          </motion.div>
+          <motion.div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-8" variants={containerVariants}>
+            <motion.div className="p-6 bg-card rounded-lg shadow-sm" variants={itemVariants}>
+                <div className="flex items-center justify-center h-12 w-12 rounded-md bg-primary text-primary-foreground mx-auto mb-4">
+                    <Feather className="h-6 w-6" />
+                </div>
+                <h3 className="text-xl font-bold">Interaktiv Mashqlar</h3>
+                <p className="mt-2 text-muted-foreground">Harflarni to'g'ri chizishni o'rgatuvchi qoliplar.</p>
+            </motion.div>
+             <motion.div className="p-6 bg-card rounded-lg shadow-sm" variants={itemVariants}>
+                <div className="flex items-center justify-center h-12 w-12 rounded-md bg-primary text-primary-foreground mx-auto mb-4">
+                    <Star className="h-6 w-6" />
+                </div>
+                <h3 className="text-xl font-bold">O'yinlashtirilgan Tizim</h3>
+                <p className="mt-2 text-muted-foreground">Ballar, yutuqlar va yangi bosqichlar bilan motivatsiya.</p>
+            </motion.div>
+             <motion.div className="p-6 bg-card rounded-lg shadow-sm" variants={itemVariants}>
+                <div className="flex items-center justify-center h-12 w-12 rounded-md bg-primary text-primary-foreground mx-auto mb-4">
+                    <ArrowRight className="h-6 w-6" />
+                </div>
+                <h3 className="text-xl font-bold">Doimiy Rivojlanish</h3>
+                <p className="mt-2 text-muted-foreground">Yutuqlaringizni kuzatib boring va o'sishni his qiling.</p>
+            </motion.div>
+          </motion.div>
+        </motion.div>
+      </main>
+       <footer className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-muted-foreground">
+        © {new Date().getFullYear()} XusniXat. Barcha huquqlar himoyalangan.
+      </footer>
+    </div>
+  );
 }

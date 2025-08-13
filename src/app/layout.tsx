@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { Inter, Dancing_Script } from 'next/font/google';
 import { Toaster } from "@/components/ui/toaster";
-import { SidebarProvider } from '@/components/ui/sidebar';
-import AppSidebar from '@/components/app-sidebar';
 import './globals.css';
+import { ThemeProvider } from '@/components/theme-provider';
+
 
 const inter = Inter({
   subsets: ['latin'],
@@ -28,14 +28,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`light ${inter.variable} ${dancingScript.variable}`}>
+    <html lang="en" className={`light ${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
       <body>
-        <SidebarProvider>
-          <AppSidebar />
-          <main className="flex-1">
-             {children}
-          </main>
-        </SidebarProvider>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            {children}
+          </ThemeProvider>
         <Toaster />
       </body>
     </html>

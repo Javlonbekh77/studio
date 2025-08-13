@@ -20,12 +20,14 @@ export default function DashboardPage() {
     }
 
     const passedLevels = levels.filter(level => getBestScoreForLevel(level.id) >= LEVEL_PASS_THRESHOLD).length;
+    const nextUnpassedLevel = levels.find(level => getBestScoreForLevel(level.id) < LEVEL_PASS_THRESHOLD);
+
 
     return (
-        <div className="container mx-auto p-4 md:p-8">
+        <div className="container mx-auto p-4 md:p-8 flex-1">
             <header className="mb-8">
-                <h1 className="text-4xl font-bold text-center text-primary-foreground/90">Boshqaruv Paneli</h1>
-                <p className="text-muted-foreground text-center mt-2 text-lg">Yutuqlaringizni kuzatib boring va yangi bosqichlarni oching!</p>
+                <h1 className="text-4xl font-bold text-primary-foreground/90">Boshqaruv Paneli</h1>
+                <p className="text-muted-foreground mt-2 text-lg">Yutuqlaringizni kuzatib boring va yangi bosqichlarni oching!</p>
             </header>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
@@ -58,10 +60,17 @@ export default function DashboardPage() {
                         <CardTitle>Keyingi Bosqich</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p>Keyingi vazifalarni bajarish uchun hozirgi mashg'ulotni davom ettiring.</p>
-                         <Button onClick={() => router.push(`/levels/${useGameState.getState().currentLevelId}`)} className="mt-4 w-full">
-                            Mashg'ulotga o'tish
-                        </Button>
+                        {nextUnpassedLevel ? (
+                            <>
+                                <p>Keyingi vazifa: "{nextUnpassedLevel.title}" bosqichini yakunlang.</p>
+                                <Button onClick={() => router.push(`/levels/${nextUnpassedLevel.id}`)} className="mt-4 w-full">
+                                    Mashg'ulotga o'tish
+                                </Button>
+                            </>
+                        ) : (
+                             <p>Tabriklaymiz! Siz barcha bosqichlarni yakunladingiz!</p>
+                        )}
+                        
                     </CardContent>
                 </Card>
             </div>

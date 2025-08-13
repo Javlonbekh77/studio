@@ -1,0 +1,175 @@
+'use client';
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useGameState } from "@/hooks/use-game-state";
+import { levels, LEVEL_PASS_THRESHOLD, Task } from "@/lib/levels";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { Check, Star, TrendingUp, X } from "lucide-react";
+
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
+
+export default function StatisticsPage() {
+    const { getBestScoreForLevel, getBestScoreForTask, totalScore } = useGameState();
+
+    const levelPerformanceData = levels.map(level => ({
+        name: level.title.replace('Harf: ', '').replace('Soʻz: ', ''),
+        score: getBestScoreForLevel(level.id),
+        passed: getBestScoreForLevel(level.id) >= LEVEL_PASS_THRESHOLD,
+    }));
+
+    const allTasks: (Task & {levelId: string})[] = levels.flatMap(level => level.tasks.map(task => ({ ...task, levelId: level.id })));
+    const hardestTasks = allTasks
+        .map(task => ({
+            name: task.content,
+            score: getBestScoreForTask(task.levelId, task.id),
+        }))
+        .filter(task => task.score > 0 && task.score < LEVEL_PASS_THRESHOLD)
+        .sort((a, b) => a.score - b.score)
+        .slice(0, 5);
+
+    const bestTasks = allTasks
+        .map(task => ({
+            name: task.content,
+            score: getBestScoreForTask(task.levelId, task.id),
+        }))
+        .filter(task => task.score >= 95)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+        
+    const passedCount = levelPerformanceData.filter(l => l.passed).length;
+    const failedCount = levels.length - passedCount;
+
+    const passRateData = [
+        { name: "O'tilgan", value: passedCount, fill: '#22c55e' },
+        { name: "O'tilmagan", value: failedCount, fill: '#ef4444' },
+    ];
+
+
+    return (
+        <div className="container mx-auto p-4 md:p-8">
+            <header className="mb-8">
+                <h1 className="text-4xl font-bold text-primary-foreground/90">Statistika</h1>
+                <p className="text-muted-foreground mt-2 text-lg">Yutuqlaringiz tahlili va o'sish dinamikasi.</p>
+            </header>
+
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Star className="text-yellow-400" />
+                             Umumiy Ball
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-4xl font-bold">{Math.round(totalScore)}</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Check className="text-green-500" />
+                            O'tilgan Bosqichlar
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-4xl font-bold">{passedCount} / {levels.length}</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <TrendingUp className="text-blue-500" />
+                            O'tish Foizi
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-4xl font-bold">{((passedCount / levels.length) * 100).toFixed(1)}%</p>
+                    </CardContent>
+                </Card>
+            </div>
+            
+            <div className="grid gap-6 lg:grid-cols-5 mb-8">
+                <Card className="lg:col-span-3">
+                    <CardHeader>
+                        <CardTitle>Bosqichlar Bo'yicha Natijalar</CardTitle>
+                        <CardDescription>Har bir bosqich uchun eng yaxshi natijangiz.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <ResponsiveContainer width="100%" height={300}>
+                            <BarChart data={levelPerformanceData}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="name" fontSize={12} />
+                                <YAxis />
+                                <Tooltip />
+                                <Legend />
+                                <Bar dataKey="score" name="Ball" fill="#8884d8" />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </CardContent>
+                </Card>
+                <Card className="lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle>Umumiy O'zlashtirish</CardTitle>
+                         <CardDescription>O'tilgan va o'tilmagan bosqichlar nisbati.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ResponsiveContainer width="100%" height={300}>
+                           <PieChart>
+                                <Pie
+                                    data={passRateData}
+                                    cx="50%"
+                                    cy="50%"
+                                    labelLine={false}
+                                    outerRadius={100}
+                                    dataKey="value"
+                                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                >
+                                    {passRateData.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                                    ))}
+                                </Pie>
+                                <Tooltip />
+                                <Legend />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Eng Yaxshi Natijalar (95% dan yuqori)</CardTitle>
+                        <CardDescription>Siz mukammal bajargan vazifalar.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                       <ul className="space-y-2">
+                           {bestTasks.length > 0 ? bestTasks.map((task, index) => (
+                               <li key={index} className="flex justify-between items-center p-2 rounded-md bg-green-500/10">
+                                   <span className="font-bold text-lg text-green-800">{task.name}</span>
+                                   <span className="font-mono text-green-800">{task.score}%</span>
+                               </li>
+                           )) : <p className="text-muted-foreground">Hozircha mukammal bajarilgan vazifalar yo'q.</p>}
+                       </ul>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Ko'proq Mashq Talab Etiladi</CardTitle>
+                        <CardDescription>Qayta ishlash tavsiya etiladigan vazifalar.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ul className="space-y-2">
+                           {hardestTasks.length > 0 ? hardestTasks.map((task, index) => (
+                               <li key={index} className="flex justify-between items-center p-2 rounded-md bg-destructive/10">
+                                   <span className="font-bold text-lg text-destructive">{task.name}</span>
+                                   <span className="font-mono text-destructive">{task.score}%</span>
+                               </li>
+                           )) : <p className="text-muted-foreground">Barcha vazifalar a'lo darajada bajarilgan!</p>}
+                       </ul>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    );
+}
