@@ -4,12 +4,12 @@ import { CheckCircle2, Lock, Star } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
-import { LEVEL_PASS_THRESHOLD } from "@/lib/levels";
+import { levels, LEVEL_PASS_THRESHOLD } from "@/lib/levels";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 export default function DashboardPage() {
-    const { levels, totalScore, isLevelUnlocked, getBestScoreForLevel, goToLevel } = useGameState();
+    const { totalScore, isLevelUnlocked, getBestScoreForLevel, goToLevel } = useGameState();
     const router = useRouter();
 
     const handleLevelSelect = (levelId: string) => {
