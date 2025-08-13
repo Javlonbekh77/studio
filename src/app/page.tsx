@@ -103,8 +103,9 @@ export default function Home() {
         const userData = userCtx.getImageData(0, 0, width, height).data;
 
         let correctPixels = 0;
-        let penaltyPixels = 0;
+        let penaltyPixels = 0; // Pixels outside the template
         let totalTemplatePixels = 0;
+        let uncoveredTemplatePixels = 0; // Template pixels not drawn by the user
 
         for (let i = 0; i < templateData.length; i += 4) {
           const isTemplatePixel = templateData[i + 3] > 0;
@@ -114,6 +115,8 @@ export default function Home() {
             totalTemplatePixels++;
             if (isUserPixel) {
               correctPixels++;
+            } else {
+              uncoveredTemplatePixels++;
             }
           } else if (isUserPixel) {
             penaltyPixels++;
@@ -125,11 +128,11 @@ export default function Home() {
             return;
         }
 
-        const coverage = correctPixels / totalTemplatePixels;
-        const overdraw = penaltyPixels / totalTemplatePixels;
+        const coverageBonus = (correctPixels / totalTemplatePixels);
+        const overdrawPenalty = (penaltyPixels / totalTemplatePixels) * 1.5; // Heavier penalty
+        const uncoveredPenalty = (uncoveredTemplatePixels / totalTemplatePixels) * 0.5; // Lighter penalty
         
-        // Calculate score: Reward coverage, heavily penalize overdraw
-        let score = Math.round((coverage * 100) - (overdraw * 150));
+        let score = Math.round((coverageBonus - overdrawPenalty - uncoveredPenalty) * 100);
         
         // Ensure score is within 0-100 range
         score = Math.max(0, Math.min(100, score));
