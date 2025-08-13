@@ -3,7 +3,7 @@
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
 import { Eraser, PenLine, Sparkles, Award, PlayCircle, Undo2, CheckCircle, XCircle } from 'lucide-react';
 import {
