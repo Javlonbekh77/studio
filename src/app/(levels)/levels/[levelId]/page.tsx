@@ -34,6 +34,8 @@ export default function LevelPage() {
   const [strokeWidth, setStrokeWidth] = useState(20);
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [isClient, setIsClient] = useState(false);
+
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const templateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
@@ -52,17 +54,32 @@ export default function LevelPage() {
   } = useGameState();
 
   useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isClient) return;
     // Redirect if the levelId from URL doesn't match the game state
     if (params.levelId !== currentLevelId) {
       router.replace(`/levels/${currentLevelId}`);
     }
     // Clear canvas whenever the task changes
     handleClear();
-  }, [currentLevelId, currentTaskIndex, params.levelId, router]);
+  }, [currentLevelId, currentTaskIndex, params.levelId, router, isClient]);
 
+  if (!isClient) {
+    // Render nothing or a loading spinner on the server
+    return null;
+  }
 
   const currentTask = getCurrentTask();
   const currentLevel = getCurrentLevel();
+
+  // This can happen if the state is not fully synced yet
+  if (!currentTask || !currentLevel) {
+    return null; // Or a loading indicator
+  }
+
   const displayContent = currentTask.content;
   const isWord = currentTask.type === 'word';
 
@@ -325,5 +342,3 @@ export default function LevelPage() {
     </div>
   );
 }
-
-    
