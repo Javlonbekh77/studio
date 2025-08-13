@@ -19,7 +19,7 @@ const dancingScript = Dancing_Script({
 
 export const metadata: Metadata = {
   title: 'XusniXat',
-  description: 'Practice your calligraphy with AI-powered feedback.',
+  description: "Bolalar uchun interaktiv xattotlik platformasi",
 };
 
 export default function RootLayout({
@@ -28,11 +28,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`light ${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
+    <html lang="uz" className={`light ${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
       <body>
           <ThemeProvider
             attribute="class"
-            defaultTheme="system"
+            defaultTheme="light"
             enableSystem
             disableTransitionOnChange
           >

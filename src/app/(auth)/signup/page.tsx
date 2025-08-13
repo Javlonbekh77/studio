@@ -5,18 +5,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Feather } from "lucide-react";
 import Link from "next/link";
+import { motion } from "framer-motion";
+
 
 export default function SignupPage() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-sm mx-auto">
-         <CardHeader className="text-center">
-            <Link href="/" className="flex justify-center items-center gap-2 mb-4">
+     <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      className="flex items-center justify-center min-h-screen bg-background p-4"
+    >
+      <Card className="w-full max-w-sm mx-auto shadow-xl">
+         <CardHeader className="text-center space-y-4">
+            <Link href="/" className="flex justify-center items-center gap-2 text-primary-foreground/90 hover:text-primary transition-colors">
                 <Feather className="w-8 h-8 text-primary" />
-                <h1 className="text-2xl font-bold">XusniXat</h1>
+                <h1 className="text-3xl font-bold">XusniXat</h1>
             </Link>
-            <CardTitle>Hisob yaratish</CardTitle>
-            <CardDescription>O'rganishni boshlash uchun ro'yxatdan o'ting</CardDescription>
+            <div className="space-y-1">
+                <CardTitle className="text-2xl">Hisob yaratish</CardTitle>
+                <CardDescription>O'rganishni boshlash uchun ro'yxatdan o'ting</CardDescription>
+            </div>
         </CardHeader>
         <CardContent>
           <form className="space-y-4">
@@ -48,12 +57,12 @@ export default function SignupPage() {
           </form>
            <div className="mt-4 text-center text-sm">
             Hisobingiz bormi?{" "}
-            <Link href="/login" className="underline">
+            <Link href="/login" className="underline hover:text-primary">
               Kirish
             </Link>
           </div>
         </CardContent>
       </Card>
-    </div>
+    </motion.div>
   );
 }
