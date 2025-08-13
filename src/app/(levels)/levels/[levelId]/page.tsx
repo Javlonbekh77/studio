@@ -59,7 +59,7 @@ const getCenterOfMass = (points: {x: number, y: number}[]) => {
 // Creates a radial histogram based on distance and angle from the center of mass
 const createRadialHistogram = (points: {x: number, y: number}[], center: {x: number, y: number}, bins = 12, range = 250) => {
     const histogram = new Array(bins).fill(0);
-    const maxDist = range; // Use a fixed range for normalization
+    const maxDist = range; 
 
     for (const point of points) {
         const dx = point.x - center.x;
@@ -121,25 +121,21 @@ export default function LevelPage() {
 
   useEffect(() => {
     if (!isClient) return;
-    // Redirect if the levelId from URL doesn't match the game state
     if (params.levelId !== currentLevelId) {
       router.replace(`/levels/${currentLevelId}`);
     }
-    // Clear canvas whenever the task changes
     handleClear();
   }, [currentLevelId, currentTaskIndex, params.levelId, router, isClient]);
 
   if (!isClient) {
-    // Render nothing or a loading spinner on the server
     return null;
   }
 
   const currentTask = getCurrentTask();
   const currentLevel = getCurrentLevel();
 
-  // This can happen if the state is not fully synced yet
   if (!currentTask || !currentLevel) {
-    return null; // Or a loading indicator
+    return null;
   }
 
   const displayContent = currentTask.content;
@@ -162,9 +158,8 @@ export default function LevelPage() {
             return resolve(0);
         }
         
-        const BINS = 16; // Number of bins for histogram
+        const BINS = 16; 
 
-        // --- Step 1: Draw and Normalize Template ---
         templateCtx.clearRect(0, 0, width, height);
         const fontSize = isWord ? '150px' : '250px';
         const svgText = `
@@ -195,7 +190,6 @@ export default function LevelPage() {
             templateCtx.drawImage(img, 0, 0);
             URL.revokeObjectURL(url);
             
-            // --- Step 2: Get Points and Features ---
             const templateData = getPixelData(templateCanvasRef.current!);
             const userData = getPixelData(userCanvas);
 
@@ -208,7 +202,6 @@ export default function LevelPage() {
                 return resolve(0);
             }
 
-            // --- Step 3: Calculate Histograms for Shape Comparison ---
             const templateCenter = getCenterOfMass(templatePoints);
             const userCenter = getCenterOfMass(userPoints);
             
@@ -217,11 +210,10 @@ export default function LevelPage() {
 
             const shapeSimilarity = compareHistograms(templateHist, userHist);
 
-            // --- Step 4: Add Bonuses for size and density ---
             const sizeRatio = Math.min(userPoints.length, templatePoints.length) / Math.max(userPoints.length, templatePoints.length);
-            const sizeBonus = Math.pow(sizeRatio, 2); // Heavily penalize large size differences
+            const sizeBonus = Math.pow(sizeRatio, 2); 
 
-            const finalScore = shapeSimilarity * (0.8 + sizeBonus * 0.2); // Shape is 80%, size bonus is 20%
+            const finalScore = shapeSimilarity * (0.8 + sizeBonus * 0.2); 
             
             resolve(Math.min(Math.round(finalScore * 100), 100));
         };
@@ -269,7 +261,6 @@ export default function LevelPage() {
         
         setAnalysis({ score, feedback });
         
-        // Add a delay before completing the task to show feedback
         setTimeout(() => {
             completeTask(score);
             setIsLoading(false);
@@ -441,3 +432,5 @@ export default function LevelPage() {
     </div>
   );
 }
+
+    
