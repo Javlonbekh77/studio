@@ -85,7 +85,7 @@ export const useGameState = create<GameState>()(
                     }
                 }));
 
-                // Recalculate average score for the level
+                // Recalculate average score for the level AFTER updating the current task's score
                 const levelTasks = currentLevel.tasks;
                 const bestScoresForLevelTasks = levelTasks.map(task => get().getBestScoreForTask(currentLevel.id, task.id));
                 const totalScoreForLevel = bestScoresForLevelTasks.reduce((a, b) => a + b, 0);
@@ -95,7 +95,8 @@ export const useGameState = create<GameState>()(
                 set(prevState => {
                     const oldLevelScore = prevState.levelScores[currentLevel.id] || 0;
                     const scoreDifference = averageLevelScore - oldLevelScore;
-                    const newTotalScore = prevState.totalScore + scoreDifference * levelTasks.length; // Approximate adjustment
+                    // This is an approximation. A more accurate way would be to sum all level scores.
+                    const newTotalScore = prevState.totalScore + scoreDifference;
                     return {
                         levelScores: { ...prevState.levelScores, [currentLevel.id]: averageLevelScore },
                         totalScore: newTotalScore
@@ -105,11 +106,20 @@ export const useGameState = create<GameState>()(
 
                 // Check if can proceed to next task or level
                 if (state.currentTaskIndex < currentLevel.tasks.length - 1) {
-                    set({ currentTaskIndex: state.currentTaskIndex + 1 });
+                    // Timeout to allow the user to see the result before moving to the next task
+                    setTimeout(() => {
+                        set({ currentTaskIndex: state.currentTaskIndex + 1 });
+                    }, 1500);
                 } else {
                     // Level completed, check for unlock
                     const levelIndex = levels.findIndex(l => l.id === currentLevel.id);
-                    if (averageLevelScore >= LEVEL_PASS_THRESHOLD && levelIndex < levels.length - 1) {
+                    
+                    // NEW LOGIC: Check if ALL tasks in the current level are passed
+                    const allTasksPassed = bestScoresForLevelTasks.every(
+                        taskScore => taskScore >= LEVEL_PASS_THRESHOLD
+                    );
+
+                    if (allTasksPassed && levelIndex < levels.length - 1) {
                         const nextLevel = levels[levelIndex + 1];
                         if (!state.unlockedLevels.includes(nextLevel.id)) {
                              set(prevState => ({
@@ -117,11 +127,13 @@ export const useGameState = create<GameState>()(
                             }));
                         }
                     }
-                     // Move to the next level if unlocked, otherwise stay
-                    const nextLevelIndex = levelIndex + 1;
-                    if (nextLevelIndex < levels.length && get().isLevelUnlocked(levels[nextLevelIndex].id)) {
-                        set({ currentLevelId: levels[nextLevelIndex].id, currentTaskIndex: 0 });
-                    }
+                     // Move to the next level if it's unlocked, after a short delay
+                    setTimeout(() => {
+                        const nextLevelIndex = levelIndex + 1;
+                        if (nextLevelIndex < levels.length && get().isLevelUnlocked(levels[nextLevelIndex].id)) {
+                            set({ currentLevelId: levels[nextLevelIndex].id, currentTaskIndex: 0 });
+                        }
+                    }, 1500);
                 }
             },
             
