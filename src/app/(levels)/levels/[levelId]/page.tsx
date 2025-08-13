@@ -101,12 +101,7 @@ export default function LevelPage() {
             return resolve(0);
         }
 
-        // Apply a blur filter for more lenient comparison
-        const applyBlur = (ctx: CanvasRenderingContext2D) => {
-            ctx.filter = 'blur(2px)';
-        };
-        
-        // --- Draw Template Letter ---
+        // --- Step 1: Draw and Normalize Template ---
         templateCtx.clearRect(0, 0, width, height);
         const fontSize = isWord ? '150px' : '250px';
         const svgText = `
@@ -134,50 +129,39 @@ export default function LevelPage() {
         const url = URL.createObjectURL(svgBlob);
 
         img.onload = () => {
-            // Draw blurred template
-            applyBlur(templateCtx);
             templateCtx.drawImage(img, 0, 0);
             URL.revokeObjectURL(url);
+            
             const templateData = templateCtx.getImageData(0, 0, width, height).data;
+            const userData = userCanvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height).data;
 
-            // Draw blurred user drawing
-            const userCtx = userCanvas.getContext('2d', { willReadFrequently: true })!;
-            const tempUserCanvas = document.createElement('canvas');
-            tempUserCanvas.width = width;
-            tempUserCanvas.height = height;
-            const tempUserCtx = tempUserCanvas.getContext('2d')!;
-            applyBlur(tempUserCtx);
-            tempUserCtx.drawImage(userCanvas, 0, 0);
-            const userData = tempUserCtx.getImageData(0, 0, width, height).data;
-
-            // --- Comparison Logic ---
-            let intersectionPixels = 0;
+            // --- Step 2: Calculate Metrics (IoU and Coverage) ---
+            let intersection = 0;
+            let union = 0;
             let userPixels = 0;
             let templatePixels = 0;
 
             for (let i = 0; i < templateData.length; i += 4) {
-                // Check alpha channel for pixel presence
                 const isTemplatePixel = templateData[i + 3] > 128;
                 const isUserPixel = userData[i + 3] > 128;
 
-                if (isUserPixel) userPixels++;
                 if (isTemplatePixel) templatePixels++;
-                if (isTemplatePixel && isUserPixel) intersectionPixels++;
+                if (isUserPixel) userPixels++;
+                if (isTemplatePixel && isUserPixel) intersection++;
+                if (isTemplatePixel || isUserPixel) union++;
             }
 
-            if (userPixels === 0 || templatePixels === 0) {
+            if (union === 0 || templatePixels === 0 || userPixels === 0) {
                 return resolve(0);
             }
 
-            // Precision: How much of the user's drawing is correct?
-            const precision = intersectionPixels / userPixels;
-            // Recall (Coverage): How much of the template did the user cover?
-            const recall = intersectionPixels / templatePixels;
+            const iou = intersection / union;
+            const coverage = intersection / templatePixels;
+
+            // --- Step 3: Final Score Calculation ---
+            const finalScore = 0.7 * iou + 0.3 * coverage;
             
-            // F1 Score: A balanced measure of precision and recall.
-            const f1Score = (precision + recall > 0) ? (2 * (precision * recall) / (precision + recall)) : 0;
-            
-            resolve(Math.min(Math.round(f1Score * 100), 100));
+            resolve(Math.min(Math.round(finalScore * 100), 100));
         };
 
         img.onerror = () => resolve(0);
