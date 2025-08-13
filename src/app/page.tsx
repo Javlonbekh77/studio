@@ -22,8 +22,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, 
 import { TemplateAnimation } from '@/components/template-animation';
 
 const UZBEK_ALPHABET = {
-    uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,G',O',Sh,Ch".split(','),
-    lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,g',o',sh,ch".split(','),
+    uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,Ğ,Õ,Sh,Ch".split(','),
+    lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,ğ,õ,sh,ch".split(','),
 };
 
 interface CalligraphyAnalysisOutput {
