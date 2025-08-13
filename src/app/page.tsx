@@ -96,7 +96,7 @@ export default function Home() {
   }
 
   const handleCheck = async () => {
-    if (canvasRef.current?.isCanvasEmpty()) {
+    if (!canvasRef.current || canvasRef.current.isCanvasEmpty()) {
         toast({
             variant: 'destructive',
             title: 'Xatolik',
@@ -121,18 +121,8 @@ export default function Home() {
             templateDataUrl,
             letter: selectedLetter,
         });
-
-        let feedback = "";
-        const score = Math.round(result.score);
-         if (score >= 80) {
-            feedback = "Barakalla! Mukammal chizdingiz!";
-        } else if (score >= 60) {
-            feedback = "Yaxshi natija! Yana bir oz mashq qilsangiz, mukammal bo'ladi.";
-        } else {
-            feedback = "Mashq qilishda davom eting. Harf shakliga va chiziqdan chiqmaslikka ko'proq e'tibor bering.";
-        }
-
-        setAnalysis({ ...result, score, feedback });
+        
+        setAnalysis(result);
 
     } catch (error) {
         console.error('Error during analysis:', error);
