@@ -3,9 +3,9 @@
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
-import { Eraser, PenLine, Sparkles, Award, PlayCircle, Undo2 } from 'lucide-react';
+import { Eraser, PenLine, Sparkles, Award, PlayCircle, Undo2, CheckCircle, XCircle } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -50,7 +50,7 @@ export default function LevelPage() {
     getCurrentTask, 
     getCurrentLevel, 
     completeTask,
-    getBestScoreForLevel
+    getBestScoreForTask,
   } = useGameState();
 
   useEffect(() => {
@@ -229,7 +229,7 @@ export default function LevelPage() {
     }
   };
   
-  const levelProgress = ((currentTaskIndex + 1) / currentLevel.tasks.length) * 100;
+  const levelProgress = ((currentTaskIndex) / currentLevel.tasks.length) * 100;
   
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-6 md:p-8">
@@ -336,6 +336,38 @@ export default function LevelPage() {
                     </Alert>
                 </div>
             )}
+             
+            <Card className="mt-6">
+                <CardHeader>
+                    <CardTitle className="text-lg">Bosqich Vazifalari</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {currentLevel.tasks.map((task, index) => {
+                        const score = getBestScoreForTask(currentLevel.id, task.id);
+                        const passed = score >= LEVEL_PASS_THRESHOLD;
+                        const isCurrent = index === currentTaskIndex;
+                        const taskName = task.content.length > 1 ? `So'z: ${task.content}` : (index === 0 ? "Katta harf: " : "Kichik harf: ") + task.content;
+
+                        return (
+                             <div key={task.id} className={`p-3 rounded-md ${isCurrent ? 'bg-primary/10 border border-primary' : 'bg-muted/50'}`}>
+                                <div className="flex justify-between items-center">
+                                    <p className={`font-semibold ${isCurrent ? 'text-primary-foreground' : ''}`}>{taskName}</p>
+                                    {score > 0 && (
+                                        <div className={`flex items-center gap-2 font-bold ${passed ? 'text-green-600' : 'text-destructive'}`}>
+                                            {passed ? <CheckCircle className="w-5 h-5"/> : <XCircle className="w-5 h-5"/>}
+                                            {score}%
+                                        </div>
+                                    )}
+                                </div>
+                                {score > 0 && !passed && (
+                                    <p className="text-xs text-muted-foreground mt-1">O'tish uchun minimal talab: {LEVEL_PASS_THRESHOLD}%</p>
+                                )}
+                             </div>
+                        )
+                    })}
+                </CardContent>
+            </Card>
+
           </CardContent>
         </Card>
       </div>

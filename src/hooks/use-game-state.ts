@@ -16,6 +16,7 @@ interface GameState {
     getCurrentTask: () => Task;
     isLevelUnlocked: (levelId: string) => boolean;
     getBestScoreForLevel: (levelId: string) => number;
+    getBestScoreForTask: (levelId: string, taskId: string) => number;
     resetProgress: () => void;
     goToLevel: (levelId: string) => void;
 }
@@ -51,6 +52,10 @@ export const useGameState = create<GameState>()(
             getBestScoreForLevel: (levelId: string) => {
                 return get().levelScores[levelId] || 0;
             },
+            
+            getBestScoreForTask: (levelId: string, taskId: string) => {
+                return get().levelScores[`${levelId}-${taskId}`] || 0;
+            },
 
             goToLevel: (levelId) => {
                 if (get().isLevelUnlocked(levelId)) {
@@ -76,7 +81,7 @@ export const useGameState = create<GameState>()(
                 }));
 
                 const levelTasks = currentLevel.tasks;
-                const bestScoresForLevelTasks = levelTasks.map(task => get().levelScores[`${currentLevel.id}-${task.id}`] || 0);
+                const bestScoresForLevelTasks = levelTasks.map(task => get().getBestScoreForTask(currentLevel.id, task.id));
                 const averageLevelScore = bestScoresForLevelTasks.reduce((a, b) => a + b, 0) / levelTasks.length;
                 
                 if (averageLevelScore > oldBestScore) {
