@@ -29,7 +29,7 @@ const UZBEK_ALPHABET_LOWERCASE = "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,
 
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
-  const [strokeWidth, setStrokeWidth] = useState(4);
+  const [strokeWidth, setStrokeWidth] = useState(15);
   const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<AnalyzeCalligraphyOutput | null>(null);
@@ -141,10 +141,10 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-gray-500"
-                    strokeWidth="2"
+                    className="font-cursive text-[250px] fill-gray-300"
                     strokeDasharray="4 6"
                     strokeLinecap="round"
+                    strokeWidth="1"
                     >
                     {selectedLetter}
                 </text>
@@ -178,8 +178,8 @@ export default function Home() {
                     <Label htmlFor="stroke-width">Qalinligi: {strokeWidth}px</Label>
                     <Slider
                         id="stroke-width"
-                        min={2}
-                        max={20}
+                        min={10}
+                        max={30}
                         step={1}
                         value={[strokeWidth]}
                         onValueChange={(value) => setStrokeWidth(value[0])}

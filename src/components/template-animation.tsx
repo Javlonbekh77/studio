@@ -10,7 +10,17 @@ interface TemplateAnimationProps {
 
 export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     const textRef = useRef<SVGTextElement>(null);
-    const id = `draw-animation-${letter}`;
+
+    useEffect(() => {
+        const textElement = textRef.current;
+        if (textElement) {
+             // The animation is now handled purely by CSS.
+             // We just need to trigger a reflow to restart the animation.
+            textElement.classList.remove('animate-draw');
+            void textElement.offsetWidth; // Trigger reflow
+            textElement.classList.add('animate-draw');
+        }
+    }, [letter]);
 
     return (
         <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
@@ -21,8 +31,8 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-blue-500 animate-draw"
-                    strokeWidth="3"
+                    className="font-cursive text-[250px] fill-none stroke-blue-500"
+                    strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 >

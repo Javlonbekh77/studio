@@ -1,15 +1,16 @@
 
+
 @keyframes draw {
   from {
-    stroke-dasharray: 1000;
     stroke-dashoffset: 1000;
   }
   to {
-    stroke-dasharray: 1000;
     stroke-dashoffset: 0;
   }
 }
 
 .animate-draw {
+  stroke-dasharray: 1000;
   animation: draw 2s ease-in-out forwards;
 }
+
