@@ -29,6 +29,7 @@ export interface DrawingCanvasRef {
   clearCanvas: () => void;
   getCanvasDataURL: () => string;
   isCanvasEmpty: () => boolean;
+  undoLastStroke: () => void;
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
@@ -36,12 +37,36 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
     const [canvasIsEmpty, setCanvasIsEmpty] = useState(true);
-    // lastPoint doesn't need to be state, as its re-render is not required.
+    
+    // Store history of canvas states for undo functionality
+    const history = useRef<ImageData[]>([]);
     const lastPoint = useRef<Point | null>(null);
 
     const getContext = () => {
         const canvas = canvasRef.current;
-        return canvas?.getContext('2d');
+        return canvas?.getContext('2d', { willReadFrequently: true });
+    }
+
+    const saveState = () => {
+        const ctx = getContext();
+        if (!ctx || !canvasRef.current) return;
+        history.current.push(ctx.getImageData(0, 0, canvasRef.current.width, canvasRef.current.height));
+    }
+
+    const restoreState = () => {
+        const ctx = getContext();
+        if (!ctx || history.current.length === 0) return;
+        
+        // Remove the last state to go back to the previous one
+        history.current.pop();
+
+        if (history.current.length > 0) {
+            ctx.putImageData(history.current[history.current.length - 1], 0, 0);
+        } else {
+            // If history is empty, clear the canvas
+            ctx.clearRect(0, 0, width, height);
+            setCanvasIsEmpty(true);
+        }
     }
 
     useEffect(() => {
@@ -49,6 +74,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         if (!ctx) return;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        saveState(); // Save initial blank state
     }, []);
 
     useEffect(() => {
@@ -92,14 +118,24 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
     const startDrawing = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>) => {
       const currentPoint = getCoords(event);
       if (!currentPoint) return;
+
+      const ctx = getContext();
+      if (!ctx) return;
+      
       setIsDrawing(true);
       lastPoint.current = currentPoint;
       setCanvasIsEmpty(false);
+
+      ctx.beginPath();
+      ctx.moveTo(currentPoint.x, currentPoint.y);
     };
 
     const finishDrawing = () => {
+      if (!isDrawing) return;
       setIsDrawing(false);
       lastPoint.current = null;
+      getContext()?.closePath();
+      saveState();
     };
 
     const draw = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>) => {
@@ -109,9 +145,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
 
       const ctx = getContext();
       if (!ctx) return;
-
-      ctx.beginPath();
-      ctx.moveTo(lastPoint.current.x, lastPoint.current.y);
+      
       ctx.lineTo(currentPoint.x, currentPoint.y);
       ctx.stroke();
 
@@ -124,6 +158,8 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         const context = getContext();
         if (canvas && context) {
           context.clearRect(0, 0, canvas.width, canvas.height);
+          history.current = []; // Clear history
+          saveState(); // Save the blank state as the new initial state
           setCanvasIsEmpty(true);
         }
       },
@@ -137,6 +173,9 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       },
       isCanvasEmpty() {
         return canvasIsEmpty;
+      },
+      undoLastStroke() {
+        restoreState();
       }
     }));
 

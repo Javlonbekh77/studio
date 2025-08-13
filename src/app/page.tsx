@@ -5,7 +5,7 @@ import { useState, useRef, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
-import { Eraser, PenLine, Sparkles, Award, PlayCircle } from 'lucide-react';
+import { Eraser, PenLine, Sparkles, Award, PlayCircle, Undo2 } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -18,7 +18,7 @@ import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { TemplateAnimation } from '@/components/template-animation';
 
 const UZBEK_ALPHABET = {
@@ -141,6 +141,10 @@ export default function Home() {
     canvasRef.current?.clearCanvas();
     setAnalysis(null);
   };
+  
+  const handleUndo = () => {
+    canvasRef.current?.undoLastStroke();
+  };
 
   const handleLetterChange = (value: string) => {
     setSelectedLetter(value);
@@ -238,7 +242,7 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-gray-300"
+                    className="font-cursive text-[250px] fill-none stroke-gray-300 [stroke-width:2] [stroke-linecap:round] [stroke-linejoin:round] [stroke-dasharray:8]"
                     >
                     {selectedLetter}
                   </text>
@@ -281,18 +285,22 @@ export default function Home() {
                 </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <Button variant="outline" onClick={handleUndo}>
+                <Undo2 className="mr-2 h-4 w-4" />
+                Ortga
+              </Button>
               <Button variant="outline" onClick={handleClear}>
                 <Eraser className="mr-2 h-4 w-4" />
                 Tozalash
               </Button>
-               <Button onClick={handleCheck} disabled={isLoading}>
+               <Button onClick={handleCheck} disabled={isLoading} className="col-span-1">
                 {isLoading ? (
                     <>
                         <span className="animate-spin mr-2">
                             <Sparkles className="h-4 w-4" />
                         </span>
-                        Tekshirilmoqda...
+                        ...
                     </>
                 ) : (
                     <>
@@ -325,6 +333,9 @@ export default function Home() {
                                 <AlertDialogTitle>Namuna: "{selectedLetter}" harfini chizish</AlertDialogTitle>
                             </AlertDialogHeader>
                             <TemplateAnimation letter={selectedLetter} />
+                            <AlertDialogFooter>
+                                <AlertDialogAction>Yopish</AlertDialogAction>
+                            </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
                 </div>

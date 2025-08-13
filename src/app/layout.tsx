@@ -1,14 +1,14 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import { Inter, Raleway_Dots } from 'next/font/google';
+import { Inter, Dancing_Script } from 'next/font/google';
 
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
 });
 
-const ralewayDots = Raleway_Dots({
+const dancingScript = Dancing_Script({
   subsets: ['latin'],
   variable: '--font-cursive',
   weight: '400',
@@ -25,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`light ${inter.variable} ${ralewayDots.variable}`}>
+    <html lang="en" className={`light ${inter.variable} ${dancingScript.variable}`}>
       <head>
       </head>
       <body className="font-body antialiased">
