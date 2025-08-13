@@ -24,7 +24,7 @@ import { TemplateAnimation } from '@/components/template-animation';
 
 const UZBEK_ALPHABET = {
     uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,Gʻ,Oʻ,Sh,Ch".split(','),
-    lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,gʻ,oʻ,sh,ch".split(','),
+    lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,q,r,s,t,u,v,x,y,z,gʻ,oʻ,sh,ch".split(','),
 };
 
 interface AnalysisResult {
@@ -99,58 +99,43 @@ export default function Home() {
         templateCtx.drawImage(img, 0, 0);
         URL.revokeObjectURL(url);
         
-        // 2. Compare the user's canvas with the perfect template
+        // 2. Compare the user's canvas with the perfect template using IoU (Intersection over Union)
         const templateData = templateCtx.getImageData(0, 0, width, height).data;
         const userData = userCtx.getImageData(0, 0, width, height).data;
 
-        let correctPixels = 0;
-        let penaltyPixels = 0; // User pixels outside the template
-        let totalTemplatePixels = 0;
-        let uncoveredTemplatePixels = 0; // Template pixels not drawn by the user
+        let intersectionPixels = 0;
+        let unionPixels = 0;
 
         for (let i = 0; i < templateData.length; i += 4) {
           const isTemplatePixel = templateData[i + 3] > 0;
           const isUserPixel = userData[i + 3] > 0;
 
-          if (isTemplatePixel) {
-            totalTemplatePixels++;
-            if (isUserPixel) {
-              correctPixels++;
-            } else {
-              uncoveredTemplatePixels++;
-            }
-          } else if (isUserPixel) {
-            penaltyPixels++;
+          if (isTemplatePixel && isUserPixel) {
+            intersectionPixels++;
+          }
+          if (isTemplatePixel || isUserPixel) {
+            unionPixels++;
           }
         }
         
-        if (totalTemplatePixels === 0) {
-            resolve({ score: 0, feedback: "Namuna yozuvi topilmadi. Tekshirish imkonsiz." });
+        if (unionPixels === 0) {
+            resolve({ score: 0, feedback: "Siz hech narsa chizmadingiz yoki namuna topilmadi." });
             return;
         }
 
-        // 3. Calculate score based on a more robust formula
-        const coverageRatio = correctPixels / totalTemplatePixels;
-        // Penalize overdrawing more heavily
-        const overdrawPenaltyRatio = penaltyPixels / totalTemplatePixels; 
-        // Penalize not covering the letter, but less
-        const uncoveredPenaltyRatio = uncoveredTemplatePixels / totalTemplatePixels;
-
-        let score = (coverageRatio - (overdrawPenaltyRatio * 1.5) - (uncoveredPenaltyRatio * 0.5)) * 100;
-        
-        // Ensure score is within the 0-100 range
-        score = Math.max(0, Math.min(100, Math.round(score)));
+        // 3. Calculate score based on IoU
+        const iou = intersectionPixels / unionPixels;
+        const score = Math.round(iou * 100);
 
         let feedback = "";
         if (score >= 80) {
-          feedback = "Barakalla! Mukammal chizdingiz!";
+          feedback = "Barakalla! Mukammal o'xshashlik!";
         } else if (score >= 60) {
-          feedback = "Yaxshi natija! Yana bir oz mashq qilsangiz, mukammal bo'ladi.";
+          feedback = "Yaxshi natija! Umumiy shakl o'xshash, yana bir oz mashq qiling.";
         } else if (score >= 40) {
-          feedback = "Yomon emas! Chiziqdan chiqmaslikka va harf shaklini to'liq to'ldirishga e'tibor bering.";
-        }
-        else {
-          feedback = "Mashq qilishda davom eting. Harf shakliga va chiziqdan chiqmaslikka ko'proq e'tibor bering.";
+          feedback = "Yomon emas! Harfning umumiy shakliga ko'proq e'tibor bering.";
+        } else {
+          feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
         }
 
         resolve({ score, feedback });
