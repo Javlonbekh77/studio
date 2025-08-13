@@ -233,15 +233,18 @@ export default function Home() {
               aria-label="Drawing area"
             >
                <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
-                 <text
+                  <text
                     x="50%"
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-gray-200"
+                    className="font-cursive text-[250px] fill-none stroke-gray-200"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
                     >
                     {selectedLetter}
-                </text>
+                  </text>
               </svg>
               
               <DrawingCanvas 
