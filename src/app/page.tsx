@@ -47,8 +47,10 @@ const checkCalligraphyLocally = (
     if (!userCtx) return { score: 0, feedback: "Canvas context is not available." };
     
     const userImg = new Image();
+    userImg.onload = () => {
+        userCtx.drawImage(userImg, 0, 0);
+    };
     userImg.src = userDrawingDataUrl;
-    userCtx.drawImage(userImg, 0, 0);
     const userData = userCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
 
     const templateCanvas = document.createElement('canvas');
@@ -275,7 +277,7 @@ export default function Home() {
                         max={30}
                         step={1}
                         value={[strokeWidth]}
-                        onValue-change={(value) => setStrokeWidth(value[0])}
+                        onValueChange={(value) => setStrokeWidth(value[0])}
                     />
                 </div>
             </div>
