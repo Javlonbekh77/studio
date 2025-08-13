@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useRef, useId } from 'react';
+import { useEffect, useRef } from 'react';
 import './template-animation.css';
 
 interface TemplateAnimationProps {
@@ -10,7 +10,6 @@ interface TemplateAnimationProps {
 
 export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     const animationRef = useRef<HTMLDivElement>(null);
-    const clipId = useId();
 
     useEffect(() => {
         const container = animationRef.current;
@@ -27,38 +26,40 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     return (
         <div ref={animationRef} className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
             <svg width="80%" height="80%" viewBox="0 0 400 400">
-                 {/* The clipping path that will be animated */}
-                <clipPath id={clipId}>
-                     <text
-                        x="50%"
-                        y="50%"
-                        dy="0.35em"
-                        textAnchor="middle"
-                        className="font-cursive text-[250px] clip-path-source"
-                    >
-                        {displayLetter}
-                    </text>
-                </clipPath>
-                
-                 {/* Gray background template */}
+                {/* Gray background template */}
                 <text
                     x="50%"
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-gray-300"
+                    className="font-cursive text-[250px] fill-none stroke-gray-300"
+                    strokeWidth="2"
+                    strokeDasharray="5 5"
                 >
                     {displayLetter}
                 </text>
 
-                {/* Final filled letter shape, revealed by the clipPath */}
+                {/* Layer 2: The fill animation */}
                 <text
                     x="50%"
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-black"
-                    clipPath={`url(#${clipId})`}
+                    className="font-cursive text-[250px] fill-black draw-fill"
+                >
+                    {displayLetter}
+                </text>
+
+                {/* Layer 1: The stroke animation */}
+                <text
+                    x="50%"
+                    y="50%"
+                    dy="0.35em"
+                    textAnchor="middle"
+                    className="font-cursive text-[250px] fill-none stroke-black draw-stroke"
+                    strokeWidth="20"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                 >
                     {displayLetter}
                 </text>
