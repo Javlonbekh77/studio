@@ -17,7 +17,6 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { analyzeCalligraphy, type AnalyzeCalligraphyOutput } from '@/ai/flows/calligraphy-flow';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { TemplateAnimation } from '@/components/template-animation';
@@ -27,12 +26,97 @@ const UZBEK_ALPHABET = {
     lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,g',o',sh,ch".split(','),
 };
 
+interface AnalysisResult {
+    score: number;
+    feedback: string;
+}
+
+// This function now runs entirely on the client-side
+const checkCalligraphyLocally = (
+    userDrawingDataUrl: string,
+    letter: string,
+    canvasWidth: number,
+    canvasHeight: number,
+    font: string
+): AnalysisResult => {
+
+    const userCanvas = document.createElement('canvas');
+    userCanvas.width = canvasWidth;
+    userCanvas.height = canvasHeight;
+    const userCtx = userCanvas.getContext('2d')!;
+    const userImg = new Image();
+    userImg.src = userDrawingDataUrl;
+    userCtx.drawImage(userImg, 0, 0);
+    const userData = userCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
+
+    const templateCanvas = document.createElement('canvas');
+    templateCanvas.width = canvasWidth;
+    templateCanvas.height = canvasHeight;
+    const templateCtx = templateCanvas.getContext('2d')!;
+    templateCtx.fillStyle = '#000'; // The color we expect the user to draw with
+    templateCtx.font = font;
+    templateCtx.textBaseline = 'middle';
+    templateCtx.textAlign = 'center';
+    templateCtx.fillText(letter, canvasWidth / 2, canvasHeight / 2);
+    const templateData = templateCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
+
+    let correctPixels = 0;
+    let overflowPixels = 0; 
+    let templatePixelCount = 0;
+    
+    for (let i = 0; i < userData.length; i += 4) {
+        const isUserPixel = userData[i + 3] > 0;
+        const isTemplatePixel = templateData[i + 3] > 0;
+
+        if (isTemplatePixel) {
+            templatePixelCount++;
+            if (isUserPixel) {
+                correctPixels++;
+            }
+        } else if (isUserPixel) {
+            overflowPixels++;
+        }
+    }
+    
+    const totalPixelsInWorkspace = canvasWidth * canvasHeight;
+
+    const accuracy = templatePixelCount === 0 ? 1 : correctPixels / templatePixelCount;
+    const overflow = overflowPixels / totalPixelsInWorkspace; 
+    const missing = 1 - accuracy;
+
+    // Scoring logic: high accuracy is rewarded, overflow is heavily penalized.
+    let score = Math.round(accuracy * 100 - overflow * 100 * 5); // Overflow is 5x more punishing
+    score = Math.max(0, Math.min(100, score)); // Clamp score between 0 and 100
+
+    let feedback = "";
+    if (score >= 95) {
+        feedback = "Barakalla! Harfning ichini juda chiroyli, bo'sh joy qoldirmasdan va chiziqdan chiqmasdan to'ldirdingiz.";
+    } else if (score >= 80) {
+        feedback = "Yaxshi harakat! Harfning ichida kichik bo'sh joylar qolib ketibdi va biroz chetga chiqilibdi. Keyingi safar to'liqroq to'ldirishga harakat qiling.";
+    } else if (score >= 50) {
+        feedback = "Qo'lingizni qaltiratmay, silliqroq to'ldirishga harakat qiling. Chegaradan chiqib ketmaslikka ko'proq e'tibor bering.";
+    } else {
+        feedback = "Yana bir bor urinib ko'ring. Harfning ichini to'liq bo'yashga va chiziqlardan chiqmaslikka harakat qiling.";
+    }
+    
+    // Add specific feedback
+    if (overflow > 0.001) { // if more than 0.1% of canvas is overflow
+       feedback += " Chiziqdan tashqariga chiqib ketdingiz."
+    }
+    if (missing > 0.3) { // if more than 30% of the letter is missing
+       feedback += " Harfning ichida ko'p bo'sh joy qolib ketibdi."
+    }
+
+    return { score, feedback: feedback.trim() };
+}
+
+
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(15);
   const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<AnalyzeCalligraphyOutput | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const { toast } = useToast();
@@ -63,12 +147,21 @@ export default function Home() {
 
     setIsLoading(true);
     setAnalysis(null);
+    
+    // Use a short timeout to allow the UI to update to the loading state
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     try {
-        const result = await analyzeCalligraphy({ 
+        const canvasElement = document.createElement('canvas');
+        const font = `250px var(--font-cursive)`;
+        
+        const result = checkCalligraphyLocally(
             userDrawingDataUrl, 
-            letter: selectedLetter 
-        });
+            selectedLetter,
+            500, // canvas width
+            500, // canvas height
+            font
+        );
         setAnalysis(result);
     } catch (error) {
         console.error('Error during analysis:', error);
