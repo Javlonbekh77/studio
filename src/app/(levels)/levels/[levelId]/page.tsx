@@ -29,65 +29,130 @@ interface AnalysisResult {
   feedback: string;
 }
 
-// Helper function to extract pixel data from a canvas
-const getPixelData = (canvas: HTMLCanvasElement) => {
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return null;
-    return ctx.getImageData(0, 0, canvas.width, canvas.height);
-};
+// --- Start of New Scoring Logic ---
 
-// Helper function to get a list of points from image data
-const getPointsFromImageData = (imageData: ImageData) => {
-    const points = [];
-    for (let i = 0; i < imageData.data.length; i += 4) {
-        if (imageData.data[i + 3] > 128) { // Check alpha channel
-            const x = (i / 4) % imageData.width;
-            const y = Math.floor((i / 4) / imageData.width);
-            points.push({ x, y });
-        }
-    }
-    return points;
-};
-
-// Calculates the center of mass of a set of points
-const getCenterOfMass = (points: {x: number, y: number}[]) => {
-    if (points.length === 0) return { x: 0, y: 0 };
-    const sum = points.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
-    return { x: sum.x / points.length, y: sum.y / points.length };
-};
-
-// Creates a radial histogram based on distance and angle from the center of mass
-const createRadialHistogram = (points: {x: number, y: number}[], center: {x: number, y: number}, bins = 12, range = 250) => {
-    const histogram = new Array(bins).fill(0);
-    const maxDist = range; 
-
-    for (const point of points) {
-        const dx = point.x - center.x;
-        const dy = point.y - center.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        
-        if (dist > 0) {
-            const binIndex = Math.floor((dist / maxDist) * bins);
-            if (binIndex < bins) {
-                histogram[binIndex]++;
+// Helper to get image data as a binary matrix (0 or 1)
+const getBinaryMatrix = (imageData: ImageData): number[][] => {
+    const matrix: number[][] = Array(imageData.height).fill(0).map(() => Array(imageData.width).fill(0));
+    for (let y = 0; y < imageData.height; y++) {
+        for (let x = 0; x < imageData.width; x++) {
+            const i = (y * imageData.width + x) * 4;
+            if (imageData.data[i + 3] > 128) { // Check alpha channel
+                matrix[y][x] = 1;
             }
         }
     }
-    return histogram;
+    return matrix;
 };
 
-// Compares two histograms and returns a similarity score (0-1)
-const compareHistograms = (h1: number[], h2: number[]) => {
-    const total1 = h1.reduce((a, b) => a + b, 0);
-    const total2 = h2.reduce((a, b) => a + b, 0);
-    if (total1 === 0 || total2 === 0) return 0;
+// Zhang-Suen Thinning Algorithm to get the "skeleton" of the shape
+const thinning = (matrix: number[][]): number[][] => {
+    let tempMatrix = matrix.map(row => row.slice());
+    let hasChanged = true;
 
-    let intersection = 0;
-    for (let i = 0; i < h1.length; i++) {
-        intersection += Math.min(h1[i] / total1, h2[i] / total2);
+    const at = (y: number, x: number) => (y >= 0 && y < tempMatrix.length && x >= 0 && x < tempMatrix[0].length) ? tempMatrix[y][x] : 0;
+
+    while (hasChanged) {
+        hasChanged = false;
+        
+        // --- Pass 1 ---
+        let pointsToErase: {y: number, x: number}[] = [];
+        for (let y = 1; y < tempMatrix.length - 1; y++) {
+            for (let x = 1; x < tempMatrix[0].length - 1; x++) {
+                if (at(y,x) !== 1) continue;
+
+                const p2 = at(y - 1, x), p3 = at(y - 1, x + 1), p4 = at(y, x + 1), 
+                      p5 = at(y + 1, x + 1), p6 = at(y + 1, x), p7 = at(y + 1, x - 1),
+                      p8 = at(y, x - 1), p9 = at(y - 1, x - 1);
+
+                const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+                if (B < 2 || B > 6) continue;
+
+                const A = (p2 === 0 && p3 === 1) + (p3 === 0 && p4 === 1) + (p4 === 0 && p5 === 1) + 
+                          (p5 === 0 && p6 === 1) + (p6 === 0 && p7 === 1) + (p7 === 0 && p8 === 1) +
+                          (p8 === 0 && p9 === 1) + (p9 === 0 && p2 === 1);
+                if (A !== 1) continue;
+
+                if (p2 * p4 * p6 !== 0) continue;
+                if (p4 * p6 * p8 !== 0) continue;
+
+                pointsToErase.push({ y, x });
+            }
+        }
+        pointsToErase.forEach(({ y, x }) => {
+            if(tempMatrix[y][x] === 1) {
+                tempMatrix[y][x] = 0;
+                hasChanged = true;
+            }
+        });
+
+        // --- Pass 2 ---
+        pointsToErase = [];
+        for (let y = 1; y < tempMatrix.length - 1; y++) {
+            for (let x = 1; x < tempMatrix[0].length - 1; x++) {
+                if (at(y,x) !== 1) continue;
+                
+                const p2 = at(y - 1, x), p3 = at(y - 1, x + 1), p4 = at(y, x + 1), 
+                      p5 = at(y + 1, x + 1), p6 = at(y + 1, x), p7 = at(y + 1, x - 1),
+                      p8 = at(y, x - 1), p9 = at(y - 1, x - 1);
+
+                const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+                if (B < 2 || B > 6) continue;
+                
+                const A = (p2 === 0 && p3 === 1) + (p3 === 0 && p4 === 1) + (p4 === 0 && p5 === 1) + 
+                          (p5 === 0 && p6 === 1) + (p6 === 0 && p7 === 1) + (p7 === 0 && p8 === 1) +
+                          (p8 === 0 && p9 === 1) + (p9 === 0 && p2 === 1);
+                if (A !== 1) continue;
+
+                if (p2 * p4 * p8 !== 0) continue;
+                if (p2 * p6 * p8 !== 0) continue;
+
+                pointsToErase.push({ y, x });
+            }
+        }
+        pointsToErase.forEach(({ y, x }) => {
+            if(tempMatrix[y][x] === 1) {
+                tempMatrix[y][x] = 0;
+                hasChanged = true;
+            }
+        });
     }
-    return intersection;
+
+    return tempMatrix;
 };
+
+// Extracts points from a binary matrix
+const getPointsFromMatrix = (matrix: number[][]): {x: number, y: number}[] => {
+    const points: {x: number, y: number}[] = [];
+    for (let y = 0; y < matrix.length; y++) {
+        for (let x = 0; x < matrix[0].length; x++) {
+            if (matrix[y][x] === 1) {
+                points.push({ x, y });
+            }
+        }
+    }
+    return points;
+}
+
+// Calculates the directed Hausdorff distance from set A to set B
+const directedHausdorff = (setA: {x:number, y:number}[], setB: {x:number, y:number}[]): number => {
+    let maxDist = 0;
+    for (const pointA of setA) {
+        let minDist = Infinity;
+        for (const pointB of setB) {
+            const dist = Math.hypot(pointA.x - pointB.x, pointA.y - pointB.y);
+            if (dist < minDist) {
+                minDist = dist;
+            }
+        }
+        if (minDist > maxDist) {
+            maxDist = minDist;
+        }
+    }
+    return maxDist;
+};
+
+// --- End of New Scoring Logic ---
 
 
 export default function LevelPage() {
@@ -143,23 +208,16 @@ export default function LevelPage() {
 
   const checkCalligraphyLocally = async (): Promise<number> => {
     return new Promise(async (resolve) => {
-        if (!canvasRef.current || !templateCanvasRef.current) {
-            return resolve(0);
-        }
-
+        if (!canvasRef.current || !templateCanvasRef.current) return resolve(0);
+        
         const userCanvas = canvasRef.current.getCanvasElement();
-        if (!userCanvas) {
-            return resolve(0);
-        }
+        if (!userCanvas) return resolve(0);
 
         const { width, height } = userCanvas;
         const templateCtx = templateCanvasRef.current.getContext('2d', { willReadFrequently: true });
-        if (!templateCtx) {
-            return resolve(0);
-        }
-        
-        const BINS = 16; 
+        if (!templateCtx) return resolve(0);
 
+        // Render the template image
         templateCtx.clearRect(0, 0, width, height);
         const fontSize = isWord ? '150px' : '250px';
         const svgText = `
@@ -175,7 +233,7 @@ export default function LevelPage() {
             class="cursive"
             stroke="black"
             fill="black"
-            stroke-width="20"
+            stroke-width="1"
             stroke-linejoin="round"
             stroke-linecap="round"
             >
@@ -190,32 +248,34 @@ export default function LevelPage() {
             templateCtx.drawImage(img, 0, 0);
             URL.revokeObjectURL(url);
             
-            const templateData = getPixelData(templateCanvasRef.current!);
-            const userData = getPixelData(userCanvas);
+            // Get image data for both canvases
+            const templateImageData = templateCtx.getImageData(0, 0, width, height);
+            const userImageData = userCanvas.getContext('2d')!.getImageData(0, 0, width, height);
 
-            if (!templateData || !userData) return resolve(0);
+            // Get binary matrices and then "skeletons"
+            const templateMatrix = getBinaryMatrix(templateImageData);
+            const userMatrix = getBinaryMatrix(userImageData);
 
-            const templatePoints = getPointsFromImageData(templateData);
-            const userPoints = getPointsFromImageData(userData);
+            const templateSkeleton = thinning(templateMatrix);
+            const userSkeleton = thinning(userMatrix);
 
-            if (templatePoints.length === 0 || userPoints.length === 0) {
-                return resolve(0);
-            }
-
-            const templateCenter = getCenterOfMass(templatePoints);
-            const userCenter = getCenterOfMass(userPoints);
+            const templatePoints = getPointsFromMatrix(templateSkeleton);
+            const userPoints = getPointsFromMatrix(userSkeleton);
             
-            const templateHist = createRadialHistogram(templatePoints, templateCenter, BINS, width / 2);
-            const userHist = createRadialHistogram(userPoints, userCenter, BINS, width / 2);
+            if (userPoints.length < 20) return resolve(0); // Not enough points to be a letter
 
-            const shapeSimilarity = compareHistograms(templateHist, userHist);
-
-            const sizeRatio = Math.min(userPoints.length, templatePoints.length) / Math.max(userPoints.length, templatePoints.length);
-            const sizeBonus = Math.pow(sizeRatio, 2); 
-
-            const finalScore = shapeSimilarity * (0.8 + sizeBonus * 0.2); 
+            // Calculate Hausdorff distance
+            const hausdorffDist = Math.max(directedHausdorff(userPoints, templatePoints), directedHausdorff(templatePoints, userPoints));
             
-            resolve(Math.min(Math.round(finalScore * 100), 100));
+            // Convert distance to a similarity score (0-100)
+            // This is an empirical formula, can be tuned.
+            // A smaller distance means a higher score.
+            const maxPossibleDist = Math.hypot(width, height) / 4; // A reasonable max distance for a bad match
+            const similarity = Math.max(0, 1 - (hausdorffDist / maxPossibleDist));
+            
+            const score = Math.round(similarity * 100);
+
+            resolve(score);
         };
 
         img.onerror = () => resolve(0);
@@ -432,5 +492,3 @@ export default function LevelPage() {
     </div>
   );
 }
-
-    
