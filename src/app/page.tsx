@@ -50,7 +50,7 @@ const checkCalligraphyLocally = async (
     const userCanvas = document.createElement('canvas');
     userCanvas.width = canvasWidth;
     userCanvas.height = canvasHeight;
-    const userCtx = userCanvas.getContext('2d');
+    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
     if (!userCtx) return { score: 0, feedback: "Canvas context is not available." };
 
     try {
@@ -66,7 +66,7 @@ const checkCalligraphyLocally = async (
     const templateCanvas = document.createElement('canvas');
     templateCanvas.width = canvasWidth;
     templateCanvas.height = canvasHeight;
-    const templateCtx = templateCanvas.getContext('2d');
+    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
     if (!templateCtx) return { score: 0, feedback: "Canvas context is not available." };
 
     templateCtx.fillStyle = '#000'; // The color we expect the user to draw with
@@ -96,11 +96,12 @@ const checkCalligraphyLocally = async (
 
     const totalPixelsInWorkspace = canvasWidth * canvasHeight;
     const accuracy = templatePixelCount === 0 ? 1 : correctPixels / templatePixelCount;
-    const overflow = overflowPixels / totalPixelsInWorkspace;
-    const missing = 1 - accuracy;
+    // Penalize overflow more heavily
+    const overflowPenalty = overflowPixels / totalPixelsInWorkspace;
 
-    let score = Math.round(accuracy * 100 - overflow * 100 * 5);
-    score = Math.max(0, Math.min(100, score));
+    // The score is primarily based on accuracy, with a penalty for going outside the lines.
+    let score = Math.round(accuracy * 100 - overflowPenalty * 100 * 2); // Penalty multiplier
+    score = Math.max(0, Math.min(100, score)); // Clamp score between 0 and 100
 
     let feedback = "";
     if (score >= 95) {
@@ -112,11 +113,12 @@ const checkCalligraphyLocally = async (
     } else {
         feedback = "Yana bir bor urinib ko'ring. Harfning ichini to'liq bo'yashga va chiziqlardan chiqmaslikka harakat qiling.";
     }
-
-    if (overflow > 0.001) {
+    
+    const missingPercentage = 1 - accuracy;
+    if (overflowPenalty > 0.001) { // 0.1% of overflow is noticeable
         feedback += " Chiziqdan tashqariga chiqib ketdingiz."
     }
-    if (missing > 0.3) {
+    if (missingPercentage > 0.3) { // 30% of the letter is missing
         feedback += " Harfning ichida ko'p bo'sh joy qolib ketibdi."
     }
 
@@ -161,6 +163,7 @@ export default function Home() {
     setIsLoading(true);
     setAnalysis(null);
     
+    // Give the UI a moment to update
     await new Promise(resolve => setTimeout(resolve, 50));
 
     try {
