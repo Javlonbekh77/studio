@@ -132,7 +132,8 @@ export default function Home() {
         
         let score = 0;
         if (precision + coverage > 0) {
-           score = Math.round(2 * (precision * coverage) / (precision + coverage) * 100);
+           const similarity = 2 * (precision * coverage) / (precision + coverage);
+           score = Math.round((similarity * 0.7 + coverage * 0.3) * 100);
         }
        
         let feedback = "";
