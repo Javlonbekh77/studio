@@ -5,25 +5,8 @@
   }
 }
 
-@keyframes draw-fill {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-    stroke-dashoffset: 0;
-  }
-}
-
 .draw-stroke {
   stroke-dasharray: 1000;
   stroke-dashoffset: 1000;
   animation: draw-stroke 2s ease-in-out forwards;
-}
-
-.draw-fill {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  opacity: 0;
-  animation: draw-fill 2s ease-in-out forwards;
 }

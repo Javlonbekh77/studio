@@ -2,14 +2,14 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import { Inter, Comforter } from 'next/font/google';
+import { Inter, Dancing_Script } from 'next/font/google';
 
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
 });
 
-const comforter = Comforter({
+const dancingScript = Dancing_Script({
   subsets: ['latin'],
   variable: '--font-cursive',
   weight: '400',
@@ -26,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`light ${inter.variable} ${comforter.variable}`}>
+    <html lang="en" className={`light ${inter.variable} ${dancingScript.variable}`}>
       <head>
       </head>
       <body className="font-body antialiased">
