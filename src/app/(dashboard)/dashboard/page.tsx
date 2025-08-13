@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/lib/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { UserList } from "@/components/user-list";
 
 export default function DashboardPage() {
     const { totalScore, isLevelUnlocked, getBestScoreForLevel, goToLevel } = useGameState();
@@ -118,6 +119,11 @@ export default function DashboardPage() {
                         
                     </CardContent>
                 </Card>
+            </div>
+            
+            <div className="mb-8">
+                 <h2 className="text-3xl font-bold mb-4">Ro'yxatdan o'tgan foydalanuvchilar</h2>
+                 <UserList />
             </div>
 
             <div>
