@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
 import { Eraser, PenLine, Sparkles, Award, PlayCircle, Undo2 } from 'lucide-react';
 import {
@@ -324,3 +325,5 @@ export default function LevelPage() {
     </div>
   );
 }
+
+    
