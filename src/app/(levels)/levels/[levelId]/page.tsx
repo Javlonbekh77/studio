@@ -51,6 +51,7 @@ export default function LevelPage() {
     getCurrentLevel, 
     completeTask,
     getBestScoreForTask,
+    goToTask,
   } = useGameState();
 
   useEffect(() => {
@@ -229,6 +230,11 @@ export default function LevelPage() {
     }
   };
   
+  const handleTaskSelect = (taskIndex: number) => {
+    if (isLoading) return;
+    goToTask(taskIndex);
+  };
+
   const levelProgress = ((currentTaskIndex) / currentLevel.tasks.length) * 100;
   
   return (
@@ -341,7 +347,7 @@ export default function LevelPage() {
                 <CardHeader>
                     <CardTitle className="text-lg">Bosqich Vazifalari</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-2">
                     {currentLevel.tasks.map((task, index) => {
                         const score = getBestScoreForTask(currentLevel.id, task.id);
                         const passed = score >= LEVEL_PASS_THRESHOLD;
@@ -349,7 +355,11 @@ export default function LevelPage() {
                         const taskName = task.content.length > 1 ? `So'z: ${task.content}` : (index === 0 ? "Katta harf: " : "Kichik harf: ") + task.content;
 
                         return (
-                             <div key={task.id} className={`p-3 rounded-md ${isCurrent ? 'bg-primary/10 border border-primary' : 'bg-muted/50'}`}>
+                             <div 
+                                key={task.id} 
+                                className={`p-3 rounded-md transition-all cursor-pointer hover:bg-primary/20 ${isCurrent ? 'bg-primary/10 border border-primary' : 'bg-muted/50'}`}
+                                onClick={() => handleTaskSelect(index)}
+                              >
                                 <div className="flex justify-between items-center">
                                     <p className={`font-semibold ${isCurrent ? 'text-primary-foreground' : ''}`}>{taskName}</p>
                                     {score > 0 && (
