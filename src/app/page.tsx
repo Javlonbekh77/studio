@@ -43,7 +43,9 @@ const checkCalligraphyLocally = (
     const userCanvas = document.createElement('canvas');
     userCanvas.width = canvasWidth;
     userCanvas.height = canvasHeight;
-    const userCtx = userCanvas.getContext('2d')!;
+    const userCtx = userCanvas.getContext('2d');
+    if (!userCtx) return { score: 0, feedback: "Canvas context is not available." };
+    
     const userImg = new Image();
     userImg.src = userDrawingDataUrl;
     userCtx.drawImage(userImg, 0, 0);
@@ -52,7 +54,9 @@ const checkCalligraphyLocally = (
     const templateCanvas = document.createElement('canvas');
     templateCanvas.width = canvasWidth;
     templateCanvas.height = canvasHeight;
-    const templateCtx = templateCanvas.getContext('2d')!;
+    const templateCtx = templateCanvas.getContext('2d');
+    if (!templateCtx) return { score: 0, feedback: "Canvas context is not available." };
+
     templateCtx.fillStyle = '#000'; // The color we expect the user to draw with
     templateCtx.font = font;
     templateCtx.textBaseline = 'middle';
@@ -152,7 +156,6 @@ export default function Home() {
     await new Promise(resolve => setTimeout(resolve, 50));
 
     try {
-        const canvasElement = document.createElement('canvas');
         const font = `250px var(--font-cursive)`;
         
         const result = checkCalligraphyLocally(
@@ -272,7 +275,7 @@ export default function Home() {
                         max={30}
                         step={1}
                         value={[strokeWidth]}
-                        onValueChange={(value) => setStrokeWidth(value[0])}
+                        onValue-change={(value) => setStrokeWidth(value[0])}
                     />
                 </div>
             </div>
@@ -332,3 +335,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
