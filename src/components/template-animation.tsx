@@ -39,18 +39,7 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
                     {displayLetter}
                 </text>
 
-                {/* Layer 2: The fill animation */}
-                <text
-                    x="50%"
-                    y="50%"
-                    dy="0.35em"
-                    textAnchor="middle"
-                    className="font-cursive text-[250px] fill-black draw-fill"
-                >
-                    {displayLetter}
-                </text>
-
-                {/* Layer 1: The stroke animation */}
+                {/* The stroke animation */}
                 <text
                     x="50%"
                     y="50%"

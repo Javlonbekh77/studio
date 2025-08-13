@@ -105,10 +105,11 @@ export default function Home() {
               let correctPixels = 0;
               let templatePixels = 0;
               let penaltyPixels = 0;
+              let userPixelsInTemplate = 0;
 
               for (let i = 0; i < userData.length; i += 4) {
-                  const isUserPixel = userData[i + 3] > 0; // User drew here
-                  const isTemplatePixel = templateData[i + 3] > 0; // Template has a line here
+                  const isUserPixel = userData[i + 3] > 0;
+                  const isTemplatePixel = templateData[i + 3] > 0;
 
                   if (isTemplatePixel) {
                       templatePixels++;
@@ -125,11 +126,18 @@ export default function Home() {
                   return;
               }
 
-              const coverage = (correctPixels / templatePixels) * 100;
-              const penalty = (penaltyPixels / templatePixels) * 20; // Penalty for going outside
-              let score = Math.max(0, coverage - penalty);
-              
-              if (score > 95) score = 100;
+              const coverage = correctPixels / templatePixels; // How much of the template is covered
+              const overdraw = penaltyPixels / templatePixels; // How much is drawn outside
+              const incompleteness = 1 - coverage;
+
+              // Scoring logic:
+              // - Start with 100 points for perfect coverage.
+              // - Penalize heavily for drawing outside the lines.
+              // - Penalize for not covering the template.
+              let score = 100 * coverage - 150 * overdraw - 50 * incompleteness;
+              score = Math.max(0, Math.round(score));
+
+              if (score > 98) score = 100;
 
               let feedback = "";
               if (score === 100) {
