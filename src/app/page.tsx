@@ -20,23 +20,20 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { TemplateAnimation } from '@/components/template-animation';
+import { analyzeCalligraphy, AnalyzeCalligraphyOutput } from '@/ai/flows/calligraphy-flow';
+
 
 const UZBEK_ALPHABET = {
     uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,Gʻ,Oʻ,Sh,Ch".split(','),
     lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,gʻ,oʻ,sh,ch".split(','),
 };
 
-interface AnalysisResult {
-  score: number;
-  feedback: string;
-}
-
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(25);
   const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [analysis, setAnalysis] = useState<AnalyzeCalligraphyOutput | null>(null);
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const templateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
@@ -57,100 +54,43 @@ export default function Home() {
     handleClear();
   }
 
-  const checkCalligraphyLocally = (): Promise<AnalysisResult> => {
-      if (!canvasRef.current || !templateCanvasRef.current) {
-          return Promise.resolve({ score: 0, feedback: "Xatolik: chizma yoki andoza topilmadi." });
-      }
+  const getTemplateDataUrl = (): Promise<string> => {
+      return new Promise((resolve) => {
+          if (!templateCanvasRef.current) {
+              resolve('');
+              return;
+          }
+          const templateCanvas = templateCanvasRef.current;
+          const { width, height } = templateCanvas;
+          const templateCtx = templateCanvas.getContext('2d');
 
-      const userCanvas = canvasRef.current.getCanvasElement();
-      if (!userCanvas) {
-          return Promise.resolve({ score: 0, feedback: "Xatolik: chizma topilmadi." });
-      }
-      
-      const templateCanvas = templateCanvasRef.current;
-      
-      const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
-      const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
+          if (!templateCtx) {
+              resolve('');
+              return;
+          }
 
-      if (!userCtx || !templateCtx) {
-          return Promise.resolve({ score: 0, feedback: "Xatolik: Kontekst yuklanmadi." });
-      }
-
-      const { width, height } = userCanvas;
-      
-      templateCtx.clearRect(0, 0, width, height);
-      // This SVG creates the template to compare against.
-      // It renders a filled, thick letter, matching the final state of the animation.
-      const svgText = `
-          <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-              <style>
-                  .cursive { font-family: var(--font-cursive); font-size: 250px; }
-              </style>
-              <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="20" fill="black" stroke-linejoin="round" stroke-linecap="round">
-                  ${selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
-              </text>
-          </svg>`;
-      const img = new Image();
-      const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(svgBlob);
-      
-      return new Promise<AnalysisResult>((resolve) => {
+          templateCtx.clearRect(0, 0, width, height);
+          const svgText = `
+              <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+                  <style>
+                      .cursive { font-family: var(--font-cursive); font-size: 250px; }
+                  </style>
+                  <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="20" fill="black" stroke-linejoin="round" stroke-linecap="round">
+                      ${selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
+                  </text>
+              </svg>`;
+          const img = new Image();
+          const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+          
           img.onload = () => {
               templateCtx.drawImage(img, 0, 0);
               URL.revokeObjectURL(url);
-          
-              const userData = userCtx.getImageData(0, 0, width, height).data;
-              const templateData = templateCtx.getImageData(0, 0, width, height).data;
-
-              let correctPixels = 0;
-              let templatePixels = 0;
-              let penaltyPixels = 0;
-
-              for (let i = 0; i < userData.length; i += 4) {
-                  const isUserPixel = userData[i + 3] > 0;
-                  const isTemplatePixel = templateData[i + 3] > 0;
-
-                  if (isTemplatePixel) {
-                      templatePixels++;
-                      if (isUserPixel) {
-                          correctPixels++;
-                      }
-                  } else if (isUserPixel) {
-                      penaltyPixels++;
-                  }
-              }
-              
-              if (templatePixels === 0) {
-                  resolve({ score: 0, feedback: "Namuna harf boʻsh. Boshqa harf tanlang."});
-                  return;
-              }
-
-              const coverage = correctPixels / templatePixels; // How much of the template is covered
-              const overdraw = penaltyPixels / templatePixels; // How much is drawn outside
-              
-              // Scoring logic:
-              // - Start with 100 points for perfect coverage.
-              // - Penalize heavily for drawing outside the lines.
-              let score = 100 * coverage - 150 * overdraw;
-              score = Math.max(0, Math.round(score));
-
-              if (score > 98) score = 100;
-
-              let feedback = "";
-              if (score === 100) {
-                  feedback = "Barakalla! Mukammal chizdingiz!";
-              } else if (score > 80) {
-                  feedback = "Juda yaxshi! Deyarli mukammal. Yana bir oz mashq qiling.";
-              } else if (score > 50) {
-                  feedback = "Yaxshi natija! Harf shakliga e'tibor bering va chiziqdan chiqmaslikka harakat qiling.";
-              } else if (score > 20) {
-                  feedback = "Qoniqarli. Harfning umumiy shaklini to'g'ri chizishga ko'proq e'tibor bering.";
-              } else {
-                  feedback = "Urinib ko'ring! Namuna chiziqlari ustidan to'liq yurishga harakat qiling.";
-              }
-              
-              resolve({ score: Math.round(score), feedback });
+              resolve(templateCanvas.toDataURL());
           };
+          img.onerror = () => {
+              resolve('');
+          }
           img.src = url;
       });
   }
@@ -169,8 +109,31 @@ export default function Home() {
     setAnalysis(null);
 
     try {
-        const result = await checkCalligraphyLocally();
-        setAnalysis(result);
+        const userDrawingDataUrl = canvasRef.current.getCanvasDataURL();
+        const templateDataUrl = await getTemplateDataUrl();
+        
+        if (!templateDataUrl) {
+            throw new Error("Namuna yaratib bo'lmadi.");
+        }
+        
+        const result = await analyzeCalligraphy({
+            userDrawingDataUrl,
+            templateDataUrl,
+            letter: selectedLetter,
+        });
+
+        let feedback = "";
+        const score = Math.round(result.score);
+         if (score >= 80) {
+            feedback = "Barakalla! Mukammal chizdingiz!";
+        } else if (score >= 60) {
+            feedback = "Yaxshi natija! Yana bir oz mashq qilsangiz, mukammal bo'ladi.";
+        } else {
+            feedback = "Mashq qilishda davom eting. Harf shakliga va chiziqdan chiqmaslikka ko'proq e'tibor bering.";
+        }
+
+        setAnalysis({ ...result, score, feedback });
+
     } catch (error) {
         console.error('Error during analysis:', error);
         toast({
