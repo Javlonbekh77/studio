@@ -34,7 +34,7 @@ interface AnalysisResult {
 
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
-  const [strokeWidth, setStrokeWidth] = useState(25);
+  const [strokeWidth, setStrokeWidth] = useState(20);
   const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
@@ -109,11 +109,11 @@ export default function Home() {
             }
             
             blurredUserCtx.clearRect(0, 0, width, height);
-            blurredUserCtx.filter = 'blur(4px)';
+            blurredUserCtx.filter = 'blur(5px)';
             blurredUserCtx.drawImage(userCanvas, 0, 0);
 
             blurredTemplateCtx.clearRect(0, 0, width, height);
-            blurredTemplateCtx.filter = 'blur(4px)';
+            blurredTemplateCtx.filter = 'blur(5px)';
             blurredTemplateCtx.drawImage(templateCanvasRef.current!, 0, 0);
 
             // 3. Compare the blurred canvases
@@ -231,7 +231,7 @@ export default function Home() {
 
         <Card className="w-full shadow-lg">
           <CardHeader>
-             <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini chizing</CardTitle>
+             <CardTitle className="text-center text-xl sm:text-2xl font-semibold">"{selectedLetter}" harfini chizing</CardTitle>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue={selectedLetter === selectedLetter.toLowerCase() ? 'lowercase' : 'uppercase'} onValueChange={(value) => handleLetterChange(value === 'lowercase' ? 'a' : 'A')} className="w-full mb-4">
@@ -278,7 +278,7 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-gray-300"
+                    className="font-cursive text-[180px] sm:text-[220px] md:text-[250px] fill-none stroke-gray-300"
                     strokeWidth="2"
                     strokeDasharray="5 5"
                     >

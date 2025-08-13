@@ -32,7 +32,7 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-gray-300"
+                    className="font-cursive text-[180px] sm:text-[220px] md:text-[250px] fill-none stroke-gray-300"
                     strokeWidth="2"
                     strokeDasharray="5 5"
                 >
@@ -45,7 +45,7 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-black draw-stroke"
+                    className="font-cursive text-[180px] sm:text-[220px] md:text-[250px] fill-none stroke-black draw-stroke"
                     strokeWidth="20"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -56,3 +56,5 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
         </div>
     );
 }
+
+    
