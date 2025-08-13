@@ -79,12 +79,14 @@ export default function Home() {
       const { width, height } = userCanvas;
       
       templateCtx.clearRect(0, 0, width, height);
+      // This SVG creates the template to compare against.
+      // It renders a filled, thick letter, matching the final state of the animation.
       const svgText = `
           <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
               <style>
                   .cursive { font-family: var(--font-cursive); font-size: 250px; }
               </style>
-              <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="20" fill="none">
+              <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="15" fill="black" stroke-linejoin="round">
                   ${selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
               </text>
           </svg>`;
