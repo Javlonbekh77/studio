@@ -20,15 +20,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { TemplateAnimation } from '@/components/template-animation';
-import { analyzeCalligraphy } from '@/ai/flows/calligraphy-flow';
-
 
 const UZBEK_ALPHABET = {
     uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,Gʻ,Oʻ,Sh,Ch".split(','),
     lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,gʻ,oʻ,sh,ch".split(','),
 };
 
-interface CalligraphyAnalysisOutput {
+interface AnalysisResult {
   score: number;
   feedback: string;
 }
@@ -38,9 +36,11 @@ export default function Home() {
   const [strokeWidth, setStrokeWidth] = useState(25);
   const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<CalligraphyAnalysisOutput | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
+  const templateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
+
   const { toast } = useToast();
 
   const handleClear = () => {
@@ -57,12 +57,96 @@ export default function Home() {
     handleClear();
   }
 
-  const handleCheck = async () => {
-    if (!canvasRef.current) return;
+  const checkCalligraphyLocally = (): AnalysisResult => {
+      if (!canvasRef.current || !templateCanvasRef.current) {
+          return { score: 0, feedback: "Xatolik: chizma yoki andoza topilmadi." };
+      }
 
-    const userDrawingDataUrl = canvasRef.current.getCanvasDataURL();
-    
-    if (canvasRef.current.isCanvasEmpty()) {
+      const userCanvas = canvasRef.current.getCanvasElement();
+      const templateCanvas = templateCanvasRef.current;
+      
+      const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
+      const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
+
+      if (!userCtx || !templateCtx) {
+          return { score: 0, feedback: "Xatolik: Kontekst yuklanmadi." };
+      }
+
+      const { width, height } = userCanvas;
+      
+      // Draw template on its canvas to get pixel data
+      templateCtx.clearRect(0, 0, width, height);
+      const svgText = `
+          <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+              <style>
+                  .cursive { font-family: var(--font-cursive); font-size: 250px; }
+              </style>
+              <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="20" fill="none">
+                  ${selectedLetter}
+              </text>
+          </svg>`;
+      const img = new Image();
+      const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      
+      return new Promise<AnalysisResult>((resolve) => {
+          img.onload = () => {
+              templateCtx.drawImage(img, 0, 0);
+              URL.revokeObjectURL(url);
+          
+              const userData = userCtx.getImageData(0, 0, width, height).data;
+              const templateData = templateCtx.getImageData(0, 0, width, height).data;
+
+              let correctPixels = 0;
+              let templatePixels = 0;
+              let penaltyPixels = 0;
+
+              for (let i = 0; i < userData.length; i += 4) {
+                  const isUserPixel = userData[i + 3] > 0; // User drew here
+                  const isTemplatePixel = templateData[i + 3] > 0; // Template has a line here
+
+                  if (isTemplatePixel) {
+                      templatePixels++;
+                      if (isUserPixel) {
+                          correctPixels++;
+                      }
+                  } else if (isUserPixel) {
+                      penaltyPixels++;
+                  }
+              }
+              
+              if (templatePixels === 0) {
+                  resolve({ score: 0, feedback: "Namuna harf boʻsh. Boshqa harf tanlang."});
+                  return;
+              }
+
+              const coverage = (correctPixels / templatePixels) * 100;
+              const penalty = (penaltyPixels / templatePixels) * 20; // Penalty for going outside
+              let score = Math.max(0, coverage - penalty);
+              
+              if (score > 95) score = 100;
+
+              let feedback = "";
+              if (score === 100) {
+                  feedback = "Barakalla! Mukammal chizdingiz!";
+              } else if (score > 80) {
+                  feedback = "Juda yaxshi! Deyarli mukammal. Yana bir oz mashq qiling.";
+              } else if (score > 50) {
+                  feedback = "Yaxshi natija! Harf shakliga e'tibor bering va chiziqdan chiqmaslikka harakat qiling.";
+              } else if (score > 20) {
+                  feedback = "Qoniqarli. Harfning umumiy shaklini to'g'ri chizishga ko'proq e'tibor bering.";
+              } else {
+                  feedback = "Urinib ko'ring! Namuna chiziqlari ustidan to'liq yurishga harakat qiling.";
+              }
+              
+              resolve({ score: Math.round(score), feedback });
+          };
+          img.src = url;
+      });
+  }
+
+  const handleCheck = async () => {
+    if (canvasRef.current?.isCanvasEmpty()) {
         toast({
             variant: 'destructive',
             title: 'Xatolik',
@@ -75,10 +159,7 @@ export default function Home() {
     setAnalysis(null);
 
     try {
-        const result = await analyzeCalligraphy({
-            userDrawing: userDrawingDataUrl,
-            letter: selectedLetter,
-        });
+        const result = await checkCalligraphyLocally();
         setAnalysis(result);
     } catch (error) {
         console.error('Error during analysis:', error);
@@ -145,15 +226,18 @@ export default function Home() {
               className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
               aria-label="Drawing area"
             >
+               <canvas ref={templateCanvasRef} width={500} height={500} className="absolute inset-0 pointer-events-none opacity-0" />
                <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
                   <text
                     x="50%"
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-gray-200"
+                    className="font-cursive text-[250px] fill-none stroke-gray-300"
+                    strokeWidth="2"
+                    strokeDasharray="5 5"
                     >
-                    {selectedLetter}
+                    {selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
                   </text>
               </svg>
               
