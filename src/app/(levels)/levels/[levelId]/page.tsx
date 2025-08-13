@@ -92,7 +92,7 @@ const compareHistograms = (h1: number[], h2: number[]) => {
 
 export default function LevelPage() {
   const [strokeColor, setStrokeColor] = useState('#000000');
-  const [strokeWidth, setStrokeWidth] = useState(20);
+  const [strokeWidth, setStrokeWidth] = useState(5);
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [isClient, setIsClient] = useState(false);
@@ -353,7 +353,7 @@ export default function LevelPage() {
                     <Label htmlFor="stroke-width">Qalam qalinligi: {strokeWidth}px</Label>
                     <Slider
                         id="stroke-width"
-                        min={15}
+                        min={5}
                         max={50}
                         step={1}
                         value={[strokeWidth]}
