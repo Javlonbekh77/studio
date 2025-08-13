@@ -85,94 +85,105 @@ export default function LevelPage() {
   const isWord = currentTask.type === 'word';
 
   const checkCalligraphyLocally = async (): Promise<number> => {
-        return new Promise(async (resolve) => {
-            if (!canvasRef.current || !templateCanvasRef.current) {
-                resolve(0);
-                return;
+    return new Promise(async (resolve) => {
+        if (!canvasRef.current || !templateCanvasRef.current) {
+            return resolve(0);
+        }
+
+        const userCanvas = canvasRef.current.getCanvasElement();
+        if (!userCanvas) {
+            return resolve(0);
+        }
+
+        const { width, height } = userCanvas;
+        const templateCtx = templateCanvasRef.current.getContext('2d', { willReadFrequently: true });
+        if (!templateCtx) {
+            return resolve(0);
+        }
+
+        // Apply a blur filter for more lenient comparison
+        const applyBlur = (ctx: CanvasRenderingContext2D) => {
+            ctx.filter = 'blur(2px)';
+        };
+        
+        // --- Draw Template Letter ---
+        templateCtx.clearRect(0, 0, width, height);
+        const fontSize = isWord ? '150px' : '250px';
+        const svgText = `
+        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+            <style>
+            .cursive { font-family: var(--font-cursive); font-size: ${fontSize}; }
+            </style>
+            <text
+            x="50%"
+            y="50%"
+            dy="0.35em"
+            text-anchor="middle"
+            class="cursive"
+            stroke="black"
+            fill="black"
+            stroke-width="20"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            >
+            ${displayContent}
+            </text>
+        </svg>`;
+        const img = new Image();
+        const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+
+        img.onload = () => {
+            // Draw blurred template
+            applyBlur(templateCtx);
+            templateCtx.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            const templateData = templateCtx.getImageData(0, 0, width, height).data;
+
+            // Draw blurred user drawing
+            const userCtx = userCanvas.getContext('2d', { willReadFrequently: true })!;
+            const tempUserCanvas = document.createElement('canvas');
+            tempUserCanvas.width = width;
+            tempUserCanvas.height = height;
+            const tempUserCtx = tempUserCanvas.getContext('2d')!;
+            applyBlur(tempUserCtx);
+            tempUserCtx.drawImage(userCanvas, 0, 0);
+            const userData = tempUserCtx.getImageData(0, 0, width, height).data;
+
+            // --- Comparison Logic ---
+            let intersectionPixels = 0;
+            let userPixels = 0;
+            let templatePixels = 0;
+
+            for (let i = 0; i < templateData.length; i += 4) {
+                // Check alpha channel for pixel presence
+                const isTemplatePixel = templateData[i + 3] > 128;
+                const isUserPixel = userData[i + 3] > 128;
+
+                if (isUserPixel) userPixels++;
+                if (isTemplatePixel) templatePixels++;
+                if (isTemplatePixel && isUserPixel) intersectionPixels++;
             }
 
-            const userCanvas = canvasRef.current.getCanvasElement();
-            if (!userCanvas) {
-                resolve(0);
-                return;
+            if (userPixels === 0 || templatePixels === 0) {
+                return resolve(0);
             }
 
-            const { width, height } = userCanvas;
-
-            const templateCtx = templateCanvasRef.current.getContext('2d', { willReadFrequently: true });
-            if (!templateCtx) {
-                resolve(0);
-                return;
-            }
+            // Precision: How much of the user's drawing is correct?
+            const precision = intersectionPixels / userPixels;
+            // Recall (Coverage): How much of the template did the user cover?
+            const recall = intersectionPixels / templatePixels;
             
-            templateCtx.clearRect(0, 0, width, height);
+            // F1 Score: A balanced measure of precision and recall.
+            const f1Score = (precision + recall > 0) ? (2 * (precision * recall) / (precision + recall)) : 0;
             
-            const fontSize = isWord ? '150px' : '250px';
-            const svgText = `
-            <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-                <style>
-                .cursive { font-family: var(--font-cursive); font-size: ${fontSize}; }
-                </style>
-                <text
-                x="50%"
-                y="50%"
-                dy="0.35em"
-                text-anchor="middle"
-                class="cursive"
-                stroke="black"
-                fill="black"
-                stroke-width="20"
-                stroke-linejoin="round"
-                stroke-linecap="round"
-                >
-                ${displayContent}
-                </text>
-            </svg>`;
-            const img = new Image();
-            const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-            const url = URL.createObjectURL(svgBlob);
+            resolve(Math.min(Math.round(f1Score * 100), 100));
+        };
 
-            img.onload = () => {
-                templateCtx.drawImage(img, 0, 0);
-                URL.revokeObjectURL(url);
-
-                const templateData = templateCtx.getImageData(0, 0, width, height).data;
-                const userData = userCanvas.getContext('2d')!.getImageData(0, 0, width, height).data;
-
-                let intersectionPixels = 0;
-                let userPixels = 0;
-                let templatePixels = 0;
-
-                for (let i = 0; i < templateData.length; i += 4) {
-                    const isTemplatePixel = templateData[i + 3] > 0;
-                    const isUserPixel = userData[i + 3] > 0;
-
-                    if (isUserPixel) userPixels++;
-                    if (isTemplatePixel) templatePixels++;
-                    if (isTemplatePixel && isUserPixel) intersectionPixels++;
-                }
-
-                if (userPixels === 0 || templatePixels === 0) {
-                    resolve(0);
-                    return;
-                }
-
-                const precision = intersectionPixels / userPixels;
-                const coverage = intersectionPixels / templatePixels;
-                
-                let score = 0;
-                if (precision + coverage > 0) {
-                     const similarity = 2 * (precision * coverage) / (precision + coverage);
-                     score = Math.round((similarity * 0.7 + coverage * 0.3) * 100);
-                }
-                
-                resolve(Math.min(score, 100));
-            };
-
-            img.onerror = () => { resolve(0); };
-            img.src = url;
-        });
-    };
+        img.onerror = () => resolve(0);
+        img.src = url;
+    });
+};
 
   const handleClear = () => {
     canvasRef.current?.clearCanvas();
