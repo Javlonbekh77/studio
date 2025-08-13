@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview A calligraphy analysis AI agent.
+ * @fileOverview A calligraphy analysis AI agent for assessing letter filling skills.
  *
  * - analyzeCalligraphy - A function that handles the calligraphy analysis process.
  * - AnalyzeCalligraphyInput - The input type for the analyzeCalligraphy function.

@@ -22,10 +22,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { TemplateAnimation } from '@/components/template-animation';
 
-
-const UZBEK_ALPHABET_UPPERCASE = "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,G',O',Sh,Ch".split(',');
-const UZBEK_ALPHABET_LOWERCASE = "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,g',o',sh,ch".split(',');
-
+const UZBEK_ALPHABET = {
+    uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,G',O',Sh,Ch".split(','),
+    lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,g',o',sh,ch".split(','),
+};
 
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
@@ -91,13 +91,13 @@ export default function Home() {
             XusniXat
           </h1>
           <p className="text-muted-foreground mt-2 text-base sm:text-lg">
-            Yozma harflarni chiroyli qilib chizishni mashq qiling!
+            Harf qoliplarini to'ldirishni mashq qiling!
           </p>
         </header>
 
         <Card className="w-full shadow-lg">
           <CardHeader>
-             <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini chizing</CardTitle>
+             <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini to'ldiring</CardTitle>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue={selectedLetter === selectedLetter.toLowerCase() ? 'lowercase' : 'uppercase'} onValueChange={(value) => handleLetterChange(value === 'lowercase' ? 'a' : 'A')} className="w-full mb-4">
@@ -111,7 +111,7 @@ export default function Home() {
                         <SelectValue placeholder="Harfni tanlang" />
                     </SelectTrigger>
                     <SelectContent>
-                        {UZBEK_ALPHABET_UPPERCASE.map((letter, index) => (
+                        {UZBEK_ALPHABET.uppercase.map((letter, index) => (
                             <SelectItem key={`upper-${letter}-${index}`} value={letter}>{letter}</SelectItem>
                         ))}
                     </SelectContent>
@@ -123,7 +123,7 @@ export default function Home() {
                         <SelectValue placeholder="Harfni tanlang" />
                     </SelectTrigger>
                     <SelectContent>
-                        {UZBEK_ALPHABET_LOWERCASE.map((letter, index) => (
+                        {UZBEK_ALPHABET.lowercase.map((letter, index) => (
                             <SelectItem key={`lower-${letter}-${index}`} value={letter}>{letter}</SelectItem>
                         ))}
                     </SelectContent>

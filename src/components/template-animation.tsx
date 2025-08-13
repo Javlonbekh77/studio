@@ -14,8 +14,8 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     useEffect(() => {
         const textElement = textRef.current;
         if (textElement) {
-             // The animation is now handled purely by CSS.
-             // We just need to trigger a reflow to restart the animation when the letter changes.
+            // The animation is now handled purely by CSS.
+            // We just need to trigger a reflow to restart the animation when the letter changes.
             textElement.classList.remove('animate-draw');
             // This is a trick to force a browser reflow, which restarts the CSS animation.
             void textElement.offsetWidth;
