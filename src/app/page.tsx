@@ -47,7 +47,7 @@ export default function Home() {
   const checkCalligraphyLocally = async (): Promise<AnalysisResult> => {
     return new Promise(async (resolve) => {
       if (!canvasRef.current || !templateCanvasRef.current) {
-        resolve({ score: 0, feedback: "Xatolik yuz berdi." });
+        resolve({ score: 0, feedback: "Xatolik yuz berdi. Canvas topilmadi." });
         return;
       }
 
@@ -68,8 +68,9 @@ export default function Home() {
         return;
       }
 
-      // Draw the template on the hidden canvas
+      // 1. Draw the perfect template onto the hidden canvas
       templateCtx.clearRect(0, 0, width, height);
+      const displayLetter = selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter;
       const svgText = `
         <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
           <style>
@@ -82,12 +83,12 @@ export default function Home() {
             text-anchor="middle"
             class="cursive"
             stroke="black"
-            stroke-width="20"
             fill="black"
+            stroke-width="20"
             stroke-linejoin="round"
             stroke-linecap="round"
           >
-            ${selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
+            ${displayLetter}
           </text>
         </svg>`;
       const img = new Image();
@@ -98,12 +99,12 @@ export default function Home() {
         templateCtx.drawImage(img, 0, 0);
         URL.revokeObjectURL(url);
         
-        // Compare canvases
+        // 2. Compare the user's canvas with the perfect template
         const templateData = templateCtx.getImageData(0, 0, width, height).data;
         const userData = userCtx.getImageData(0, 0, width, height).data;
 
         let correctPixels = 0;
-        let penaltyPixels = 0; // Pixels outside the template
+        let penaltyPixels = 0; // User pixels outside the template
         let totalTemplatePixels = 0;
         let uncoveredTemplatePixels = 0; // Template pixels not drawn by the user
 
@@ -124,25 +125,31 @@ export default function Home() {
         }
         
         if (totalTemplatePixels === 0) {
-            resolve({ score: 0, feedback: "Namuna topilmadi." });
+            resolve({ score: 0, feedback: "Namuna yozuvi topilmadi. Tekshirish imkonsiz." });
             return;
         }
 
-        const coverageBonus = (correctPixels / totalTemplatePixels);
-        const overdrawPenalty = (penaltyPixels / totalTemplatePixels) * 1.5; // Heavier penalty
-        const uncoveredPenalty = (uncoveredTemplatePixels / totalTemplatePixels) * 0.5; // Lighter penalty
+        // 3. Calculate score based on a more robust formula
+        const coverageRatio = correctPixels / totalTemplatePixels;
+        // Penalize overdrawing more heavily
+        const overdrawPenaltyRatio = penaltyPixels / totalTemplatePixels; 
+        // Penalize not covering the letter, but less
+        const uncoveredPenaltyRatio = uncoveredTemplatePixels / totalTemplatePixels;
+
+        let score = (coverageRatio - (overdrawPenaltyRatio * 1.5) - (uncoveredPenaltyRatio * 0.5)) * 100;
         
-        let score = Math.round((coverageBonus - overdrawPenalty - uncoveredPenalty) * 100);
-        
-        // Ensure score is within 0-100 range
-        score = Math.max(0, Math.min(100, score));
+        // Ensure score is within the 0-100 range
+        score = Math.max(0, Math.min(100, Math.round(score)));
 
         let feedback = "";
         if (score >= 80) {
           feedback = "Barakalla! Mukammal chizdingiz!";
         } else if (score >= 60) {
           feedback = "Yaxshi natija! Yana bir oz mashq qilsangiz, mukammal bo'ladi.";
-        } else {
+        } else if (score >= 40) {
+          feedback = "Yomon emas! Chiziqdan chiqmaslikka va harf shaklini to'liq to'ldirishga e'tibor bering.";
+        }
+        else {
           feedback = "Mashq qilishda davom eting. Harf shakliga va chiziqdan chiqmaslikka ko'proq e'tibor bering.";
         }
 
