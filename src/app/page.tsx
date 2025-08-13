@@ -20,112 +20,18 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { TemplateAnimation } from '@/components/template-animation';
+import { analyzeCalligraphy } from '@/ai/flows/calligraphy-flow';
+
 
 const UZBEK_ALPHABET = {
-    uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,Ğ,Õ,Sh,Ch".split(','),
-    lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,ğ,õ,sh,ch".split(','),
+    uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,Gʻ,Oʻ,Sh,Ch".split(','),
+    lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,gʻ,oʻ,sh,ch".split(','),
 };
 
 interface CalligraphyAnalysisOutput {
   score: number;
   feedback: string;
 }
-
-// Helper function to draw the letter on a canvas for analysis
-const drawLetterOnCanvas = (ctx: CanvasRenderingContext2D, letter: string, width: number, height: number, color: string) => {
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = color;
-    ctx.font = `250px var(--font-cursive)`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(letter, width / 2, height / 2);
-};
-
-
-const checkCalligraphyLocally = async (userDrawingDataUrl: string, letter: string): Promise<CalligraphyAnalysisOutput> => {
-    const canvasWidth = 500;
-    const canvasHeight = 500;
-
-    const userCanvas = document.createElement('canvas');
-    userCanvas.width = canvasWidth;
-    userCanvas.height = canvasHeight;
-    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true })!;
-    
-    const templateCanvas = document.createElement('canvas');
-    templateCanvas.width = canvasWidth;
-    templateCanvas.height = canvasHeight;
-    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true })!;
-
-    // Draw the ideal letter shape (the "mask")
-    drawLetterOnCanvas(templateCtx, letter, canvasWidth, canvasHeight, 'black');
-    const templateImageData = templateCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
-
-    // Load user's drawing and wait for it to be drawn
-    await new Promise<void>((resolve) => {
-        const userImg = new Image();
-        userImg.onload = () => {
-            userCtx.drawImage(userImg, 0, 0);
-            resolve();
-        };
-        userImg.src = userDrawingDataUrl;
-    });
-
-    const userImageData = userCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
-
-    let correctPixels = 0;
-    let totalTemplatePixels = 0;
-    let overflowPixels = 0;
-
-    for (let i = 0; i < templateImageData.length; i += 4) {
-        const isTemplatePixel = templateImageData[i + 3] > 0; // Check alpha channel for template
-        const isUserPixel = userImageData[i + 3] > 0; // Check alpha channel for user drawing
-
-        if (isTemplatePixel) {
-            totalTemplatePixels++;
-            if (isUserPixel) {
-                correctPixels++;
-            }
-        } else if (isUserPixel) {
-            overflowPixels++;
-        }
-    }
-    
-    if (totalTemplatePixels === 0) {
-      return { score: 0, feedback: "Namuna harf topilmadi. Boshqa harf tanlab ko'ring." };
-    }
-
-    let coverageScore = (correctPixels / totalTemplatePixels) * 100;
-    
-    // Penalize for overflow, but not too harshly
-    const totalCanvasPixels = canvasWidth * canvasHeight;
-    const overflowPenalty = (overflowPixels / totalCanvasPixels) * 50; // Penalty is capped
-    
-    let finalScore = Math.max(0, coverageScore - overflowPenalty);
-
-    // If it's almost perfect, make it 100
-    if (finalScore > 95) {
-      finalScore = 100;
-    }
-
-    let feedback = '';
-    if (finalScore === 100) {
-        feedback = "Barakalla! Mukammal bajardingiz!";
-    } else if (finalScore > 80) {
-        feedback = "Juda yaxshi! Deyarli mukammal.";
-    } else if (finalScore > 60) {
-        feedback = "Yaxshi harakat! Biroz ko'proq mashq qiling.";
-    } else if (finalScore > 40) {
-        feedback = "Qoniqarli. Bo'sh joylarni to'ldirishga harakat qiling.";
-    } else {
-        feedback = "Ko'proq mashq qilish kerak. Yana bir bor urinib ko'ring!";
-    }
-
-    return {
-        score: Math.round(finalScore),
-        feedback: feedback,
-    };
-};
-
 
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
@@ -169,7 +75,10 @@ export default function Home() {
     setAnalysis(null);
 
     try {
-        const result = await checkCalligraphyLocally(userDrawingDataUrl, selectedLetter);
+        const result = await analyzeCalligraphy({
+            userDrawing: userDrawingDataUrl,
+            letter: selectedLetter,
+        });
         setAnalysis(result);
     } catch (error) {
         console.error('Error during analysis:', error);
@@ -198,7 +107,7 @@ export default function Home() {
 
         <Card className="w-full shadow-lg">
           <CardHeader>
-             <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini to'ldiring</CardTitle>
+             <CardTitle className="text-center text-2xl font-semibold">"{selectedLetter}" harfini chizing</CardTitle>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue={selectedLetter === selectedLetter.toLowerCase() ? 'lowercase' : 'uppercase'} onValueChange={(value) => handleLetterChange(value === 'lowercase' ? 'a' : 'A')} className="w-full mb-4">
@@ -242,7 +151,7 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-gray-300 [stroke-width:2] [stroke-linecap:round] [stroke-linejoin:round] [stroke-dasharray:8]"
+                    className="font-cursive text-[250px] fill-gray-200"
                     >
                     {selectedLetter}
                   </text>

@@ -1,12 +1,20 @@
 
-@keyframes draw-stroke {
+@keyframes draw-fill {
+  from {
+    stroke-dashoffset: 1000;
+  }
   to {
     stroke-dashoffset: 0;
   }
 }
 
-.draw-stroke {
+.animate-drawing .clip-path-source {
+  fill: none;
+  stroke: black;
+  stroke-width: 50; /* This thickness ensures the whole letter is revealed */
+  stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-dasharray: 1000;
   stroke-dashoffset: 1000;
-  animation: draw-stroke 2s ease-in-out forwards;
+  animation: draw-fill 3s ease-in-out forwards;
 }

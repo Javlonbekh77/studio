@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useId } from 'react';
 import './template-animation.css';
 
 interface TemplateAnimationProps {
@@ -9,45 +9,42 @@ interface TemplateAnimationProps {
 }
 
 export function TemplateAnimation({ letter }: TemplateAnimationProps) {
-    const strokeRef = useRef<SVGTextElement>(null);
+    const animationRef = useRef<HTMLDivElement>(null);
+    const clipId = useId();
 
     useEffect(() => {
-        const strokeEl = strokeRef.current;
-
-        if (strokeEl) {
-            // A trick to force a browser reflow, which restarts the CSS animation.
-            strokeEl.classList.remove('draw-stroke');
-            void strokeEl.offsetWidth;
-            strokeEl.classList.add('draw-stroke');
+        const container = animationRef.current;
+        if (container) {
+            // Force a reflow to restart the animation
+            container.classList.remove('animate-drawing');
+            void container.offsetWidth;
+            container.classList.add('animate-drawing');
         }
     }, [letter]);
 
     return (
-        <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
+        <div ref={animationRef} className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
             <svg width="80%" height="80%" viewBox="0 0 400 400">
-                {/* Static outline */}
+                <clipPath id={clipId}>
+                     <text
+                        x="50%"
+                        y="50%"
+                        dy="0.35em"
+                        textAnchor="middle"
+                        className="font-cursive text-[250px] clip-path-source"
+                    >
+                        {letter}
+                    </text>
+                </clipPath>
+                
+                {/* Final filled letter shape, revealed by the clipPath */}
                 <text
                     x="50%"
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-gray-300"
-                    strokeWidth="3"
-                    strokeLinejoin="round"
-                >
-                    {letter}
-                </text>
-                 {/* Drawing animation */}
-                 <text
-                    ref={strokeRef}
-                    x="50%"
-                    y="50%"
-                    dy="0.35em"
-                    textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-black draw-stroke"
-                    strokeWidth="3"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
+                    className="font-cursive text-[250px] fill-black"
+                    clipPath={`url(#${clipId})`}
                 >
                     {letter}
                 </text>
