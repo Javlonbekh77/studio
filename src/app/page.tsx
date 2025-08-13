@@ -31,26 +31,36 @@ interface AnalysisResult {
     feedback: string;
 }
 
-// This function now runs entirely on the client-side
-const checkCalligraphyLocally = (
+const loadImage = (url: string): Promise<HTMLImageElement> => {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = (err) => reject(err);
+        img.src = url;
+    });
+};
+
+const checkCalligraphyLocally = async (
     userDrawingDataUrl: string,
     letter: string,
     canvasWidth: number,
     canvasHeight: number,
     font: string
-): AnalysisResult => {
-
+): Promise<AnalysisResult> => {
     const userCanvas = document.createElement('canvas');
     userCanvas.width = canvasWidth;
     userCanvas.height = canvasHeight;
     const userCtx = userCanvas.getContext('2d');
     if (!userCtx) return { score: 0, feedback: "Canvas context is not available." };
-    
-    const userImg = new Image();
-    userImg.onload = () => {
+
+    try {
+        const userImg = await loadImage(userDrawingDataUrl);
         userCtx.drawImage(userImg, 0, 0);
-    };
-    userImg.src = userDrawingDataUrl;
+    } catch (error) {
+        console.error("Error loading user image for analysis:", error);
+        return { score: 0, feedback: "Could not load user drawing." };
+    }
+    
     const userData = userCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
 
     const templateCanvas = document.createElement('canvas');
@@ -67,9 +77,9 @@ const checkCalligraphyLocally = (
     const templateData = templateCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
 
     let correctPixels = 0;
-    let overflowPixels = 0; 
+    let overflowPixels = 0;
     let templatePixelCount = 0;
-    
+
     for (let i = 0; i < userData.length; i += 4) {
         const isUserPixel = userData[i + 3] > 0;
         const isTemplatePixel = templateData[i + 3] > 0;
@@ -83,16 +93,14 @@ const checkCalligraphyLocally = (
             overflowPixels++;
         }
     }
-    
-    const totalPixelsInWorkspace = canvasWidth * canvasHeight;
 
+    const totalPixelsInWorkspace = canvasWidth * canvasHeight;
     const accuracy = templatePixelCount === 0 ? 1 : correctPixels / templatePixelCount;
-    const overflow = overflowPixels / totalPixelsInWorkspace; 
+    const overflow = overflowPixels / totalPixelsInWorkspace;
     const missing = 1 - accuracy;
 
-    // Scoring logic: high accuracy is rewarded, overflow is heavily penalized.
-    let score = Math.round(accuracy * 100 - overflow * 100 * 5); // Overflow is 5x more punishing
-    score = Math.max(0, Math.min(100, score)); // Clamp score between 0 and 100
+    let score = Math.round(accuracy * 100 - overflow * 100 * 5);
+    score = Math.max(0, Math.min(100, score));
 
     let feedback = "";
     if (score >= 95) {
@@ -104,13 +112,12 @@ const checkCalligraphyLocally = (
     } else {
         feedback = "Yana bir bor urinib ko'ring. Harfning ichini to'liq bo'yashga va chiziqlardan chiqmaslikka harakat qiling.";
     }
-    
-    // Add specific feedback
-    if (overflow > 0.001) { // if more than 0.1% of canvas is overflow
-       feedback += " Chiziqdan tashqariga chiqib ketdingiz."
+
+    if (overflow > 0.001) {
+        feedback += " Chiziqdan tashqariga chiqib ketdingiz."
     }
-    if (missing > 0.3) { // if more than 30% of the letter is missing
-       feedback += " Harfning ichida ko'p bo'sh joy qolib ketibdi."
+    if (missing > 0.3) {
+        feedback += " Harfning ichida ko'p bo'sh joy qolib ketibdi."
     }
 
     return { score, feedback: feedback.trim() };
@@ -154,13 +161,12 @@ export default function Home() {
     setIsLoading(true);
     setAnalysis(null);
     
-    // Use a short timeout to allow the UI to update to the loading state
     await new Promise(resolve => setTimeout(resolve, 50));
 
     try {
         const font = `250px var(--font-cursive)`;
         
-        const result = checkCalligraphyLocally(
+        const result = await checkCalligraphyLocally(
             userDrawingDataUrl, 
             selectedLetter,
             500, // canvas width
@@ -337,5 +343,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
