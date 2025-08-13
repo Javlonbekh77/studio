@@ -32,47 +32,19 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     return (
         <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
             <svg width="80%" height="80%" viewBox="0 0 400 400">
-                {/* Layer 1: The stroke outline that gets drawn */}
                 <text
                     ref={strokeRef}
                     x="50%"
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-blue-500"
+                    className="font-cursive text-[250px] fill-none stroke-blue-500 draw-stroke"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 >
                     {letter}
                 </text>
-                {/* Layer 2: The fill that appears as the stroke is drawn */}
-                <text
-                    ref={fillRef}
-                    x="50%"
-                    y="50%"
-                    dy="0.35em"
-                    textAnchor="middle"
-                    className="font-cursive text-[250px] stroke-none fill-blue-500"
-                    mask={`url(#fill-mask-${letter})`}
-                >
-                    {letter}
-                </text>
-                 {/* The mask uses the stroke animation to reveal the fill */}
-                <mask id={`fill-mask-${letter}`}>
-                     <text
-                        x="50%"
-                        y="50%"
-                        dy="0.35em"
-                        textAnchor="middle"
-                        className="font-cursive text-[250px] fill-none stroke-white draw-fill"
-                        strokeWidth="50" // A very thick stroke to cover the whole letter
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    >
-                        {letter}
-                    </text>
-                </mask>
             </svg>
         </div>
     );
