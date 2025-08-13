@@ -29,6 +29,67 @@ interface AnalysisResult {
   feedback: string;
 }
 
+// Helper function to extract pixel data from a canvas
+const getPixelData = (canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+};
+
+// Helper function to get a list of points from image data
+const getPointsFromImageData = (imageData: ImageData) => {
+    const points = [];
+    for (let i = 0; i < imageData.data.length; i += 4) {
+        if (imageData.data[i + 3] > 128) { // Check alpha channel
+            const x = (i / 4) % imageData.width;
+            const y = Math.floor((i / 4) / imageData.width);
+            points.push({ x, y });
+        }
+    }
+    return points;
+};
+
+// Calculates the center of mass of a set of points
+const getCenterOfMass = (points: {x: number, y: number}[]) => {
+    if (points.length === 0) return { x: 0, y: 0 };
+    const sum = points.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
+    return { x: sum.x / points.length, y: sum.y / points.length };
+};
+
+// Creates a radial histogram based on distance and angle from the center of mass
+const createRadialHistogram = (points: {x: number, y: number}[], center: {x: number, y: number}, bins = 12, range = 250) => {
+    const histogram = new Array(bins).fill(0);
+    const maxDist = range; // Use a fixed range for normalization
+
+    for (const point of points) {
+        const dx = point.x - center.x;
+        const dy = point.y - center.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        
+        if (dist > 0) {
+            const binIndex = Math.floor((dist / maxDist) * bins);
+            if (binIndex < bins) {
+                histogram[binIndex]++;
+            }
+        }
+    }
+    return histogram;
+};
+
+// Compares two histograms and returns a similarity score (0-1)
+const compareHistograms = (h1: number[], h2: number[]) => {
+    const total1 = h1.reduce((a, b) => a + b, 0);
+    const total2 = h2.reduce((a, b) => a + b, 0);
+    if (total1 === 0 || total2 === 0) return 0;
+
+    let intersection = 0;
+    for (let i = 0; i < h1.length; i++) {
+        intersection += Math.min(h1[i] / total1, h2[i] / total2);
+    }
+    return intersection;
+};
+
+
 export default function LevelPage() {
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(20);
@@ -100,6 +161,8 @@ export default function LevelPage() {
         if (!templateCtx) {
             return resolve(0);
         }
+        
+        const BINS = 16; // Number of bins for histogram
 
         // --- Step 1: Draw and Normalize Template ---
         templateCtx.clearRect(0, 0, width, height);
@@ -132,34 +195,33 @@ export default function LevelPage() {
             templateCtx.drawImage(img, 0, 0);
             URL.revokeObjectURL(url);
             
-            const templateData = templateCtx.getImageData(0, 0, width, height).data;
-            const userData = userCanvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height).data;
+            // --- Step 2: Get Points and Features ---
+            const templateData = getPixelData(templateCanvasRef.current!);
+            const userData = getPixelData(userCanvas);
 
-            // --- Step 2: Calculate Metrics (IoU and Coverage) ---
-            let intersection = 0;
-            let union = 0;
-            let userPixels = 0;
-            let templatePixels = 0;
+            if (!templateData || !userData) return resolve(0);
 
-            for (let i = 0; i < templateData.length; i += 4) {
-                const isTemplatePixel = templateData[i + 3] > 128;
-                const isUserPixel = userData[i + 3] > 128;
+            const templatePoints = getPointsFromImageData(templateData);
+            const userPoints = getPointsFromImageData(userData);
 
-                if (isTemplatePixel) templatePixels++;
-                if (isUserPixel) userPixels++;
-                if (isTemplatePixel && isUserPixel) intersection++;
-                if (isTemplatePixel || isUserPixel) union++;
-            }
-
-            if (union === 0 || templatePixels === 0 || userPixels === 0) {
+            if (templatePoints.length === 0 || userPoints.length === 0) {
                 return resolve(0);
             }
 
-            const iou = intersection / union;
-            const coverage = intersection / templatePixels;
+            // --- Step 3: Calculate Histograms for Shape Comparison ---
+            const templateCenter = getCenterOfMass(templatePoints);
+            const userCenter = getCenterOfMass(userPoints);
+            
+            const templateHist = createRadialHistogram(templatePoints, templateCenter, BINS, width / 2);
+            const userHist = createRadialHistogram(userPoints, userCenter, BINS, width / 2);
 
-            // --- Step 3: Final Score Calculation ---
-            const finalScore = 0.7 * iou + 0.3 * coverage;
+            const shapeSimilarity = compareHistograms(templateHist, userHist);
+
+            // --- Step 4: Add Bonuses for size and density ---
+            const sizeRatio = Math.min(userPoints.length, templatePoints.length) / Math.max(userPoints.length, templatePoints.length);
+            const sizeBonus = Math.pow(sizeRatio, 2); // Heavily penalize large size differences
+
+            const finalScore = shapeSimilarity * (0.8 + sizeBonus * 0.2); // Shape is 80%, size bonus is 20%
             
             resolve(Math.min(Math.round(finalScore * 100), 100));
         };
