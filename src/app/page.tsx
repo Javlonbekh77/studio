@@ -20,121 +20,20 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { TemplateAnimation } from '@/components/template-animation';
+import { analyzeCalligraphy, type CalligraphyAnalysisOutput } from '@/ai/flows/calligraphy-flow';
+
 
 const UZBEK_ALPHABET = {
     uppercase: "A,B,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,X,Y,Z,G',O',Sh,Ch".split(','),
     lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,g',o',sh,ch".split(','),
 };
 
-interface AnalysisResult {
-    score: number;
-    feedback: string;
-}
-
-const loadImage = (url: string): Promise<HTMLImageElement> => {
-    return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = (err) => reject(err);
-        img.src = url;
-    });
-};
-
-const checkCalligraphyLocally = async (
-    userDrawingDataUrl: string,
-    letter: string,
-    canvasWidth: number,
-    canvasHeight: number,
-    font: string
-): Promise<AnalysisResult> => {
-    const userCanvas = document.createElement('canvas');
-    userCanvas.width = canvasWidth;
-    userCanvas.height = canvasHeight;
-    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
-    if (!userCtx) return { score: 0, feedback: "Canvas context is not available." };
-
-    try {
-        const userImg = await loadImage(userDrawingDataUrl);
-        userCtx.drawImage(userImg, 0, 0);
-    } catch (error) {
-        console.error("Error loading user image for analysis:", error);
-        return { score: 0, feedback: "Could not load user drawing." };
-    }
-    
-    const userData = userCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
-
-    const templateCanvas = document.createElement('canvas');
-    templateCanvas.width = canvasWidth;
-    templateCanvas.height = canvasHeight;
-    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
-    if (!templateCtx) return { score: 0, feedback: "Canvas context is not available." };
-
-    templateCtx.fillStyle = '#000'; // The color we expect the user to draw with
-    templateCtx.font = font;
-    templateCtx.textBaseline = 'middle';
-    templateCtx.textAlign = 'center';
-    templateCtx.fillText(letter, canvasWidth / 2, canvasHeight / 2);
-    const templateData = templateCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
-
-    let correctPixels = 0;
-    let overflowPixels = 0;
-    let templatePixelCount = 0;
-
-    for (let i = 0; i < userData.length; i += 4) {
-        const isUserPixel = userData[i + 3] > 0;
-        const isTemplatePixel = templateData[i + 3] > 0;
-
-        if (isTemplatePixel) {
-            templatePixelCount++;
-            if (isUserPixel) {
-                correctPixels++;
-            }
-        } else if (isUserPixel) {
-            overflowPixels++;
-        }
-    }
-
-    const totalPixelsInWorkspace = canvasWidth * canvasHeight;
-    const accuracy = templatePixelCount === 0 ? 1 : correctPixels / templatePixelCount;
-    // Penalize overflow less heavily
-    const overflowPenalty = overflowPixels / totalPixelsInWorkspace;
-
-    // The score is primarily based on accuracy, with a small penalty for going outside the lines.
-    let score = Math.round(accuracy * 100 - overflowPenalty * 100 * 0.5); // Penalty multiplier
-    if (score >= 95) {
-        score = 100;
-    }
-    score = Math.max(0, Math.min(100, score)); // Clamp score between 0 and 100
-
-    let feedback = "";
-    if (score >= 95) {
-        feedback = "Barakalla! Harfning ichini juda chiroyli, bo'sh joy qoldirmasdan va chiziqdan chiqmasdan to'ldirdingiz.";
-    } else if (score >= 80) {
-        feedback = "Yaxshi harakat! Harfning ichida kichik bo'sh joylar qolib ketibdi va biroz chetga chiqilibdi. Keyingi safar to'liqroq to'ldirishga harakat qiling.";
-    } else if (score >= 50) {
-        feedback = "Qo'lingizni qaltiratmay, silliqroq to'ldirishga harakat qiling. Chegaradan chiqib ketmaslikka ko'proq e'tibor bering.";
-    } else {
-        feedback = "Yana bir bor urinib ko'ring. Harfning ichini to'liq bo'yashga va chiziqlardan chiqmaslikka harakat qiling.";
-    }
-    
-    const missingPercentage = 1 - accuracy;
-    if (overflowPenalty > 0.001) { // 0.1% of overflow is noticeable
-        feedback += " Chiziqdan tashqariga chiqib ketdingiz."
-    }
-    if (missingPercentage > 0.3) { // 30% of the letter is missing
-        feedback += " Harfning ichida ko'p bo'sh joy qolib ketibdi."
-    }
-
-    return { score, feedback: feedback.trim() };
-}
-
-
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
-  const [strokeWidth, setStrokeWidth] = useState(15);
+  const [strokeWidth, setStrokeWidth] = useState(25);
   const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [analysis, setAnalysis] = useState<CalligraphyAnalysisOutput | null>(null);
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const { toast } = useToast();
@@ -165,20 +64,12 @@ export default function Home() {
 
     setIsLoading(true);
     setAnalysis(null);
-    
-    // Give the UI a moment to update
-    await new Promise(resolve => setTimeout(resolve, 50));
 
     try {
-        const font = `250px var(--font-cursive)`;
-        
-        const result = await checkCalligraphyLocally(
-            userDrawingDataUrl, 
-            selectedLetter,
-            500, // canvas width
-            500, // canvas height
-            font
-        );
+        const result = await analyzeCalligraphy({
+            userDrawing: userDrawingDataUrl,
+            letter: selectedLetter,
+        });
         setAnalysis(result);
     } catch (error) {
         console.error('Error during analysis:', error);
@@ -251,7 +142,10 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-gray-200"
+                    className="font-cursive text-[250px] fill-none stroke-gray-200"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     >
                     {selectedLetter}
                 </text>
@@ -282,11 +176,11 @@ export default function Home() {
                     </Select>
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="stroke-width">Qalinligi: {strokeWidth}px</Label>
+                    <Label htmlFor="stroke-width">Qalam qalinligi: {strokeWidth}px</Label>
                     <Slider
                         id="stroke-width"
-                        min={5}
-                        max={30}
+                        min={15}
+                        max={50}
                         step={1}
                         value={[strokeWidth]}
                         onValueChange={(value) => setStrokeWidth(value[0])}
