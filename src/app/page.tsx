@@ -96,11 +96,14 @@ const checkCalligraphyLocally = async (
 
     const totalPixelsInWorkspace = canvasWidth * canvasHeight;
     const accuracy = templatePixelCount === 0 ? 1 : correctPixels / templatePixelCount;
-    // Penalize overflow more heavily
+    // Penalize overflow less heavily
     const overflowPenalty = overflowPixels / totalPixelsInWorkspace;
 
-    // The score is primarily based on accuracy, with a penalty for going outside the lines.
-    let score = Math.round(accuracy * 100 - overflowPenalty * 100 * 2); // Penalty multiplier
+    // The score is primarily based on accuracy, with a small penalty for going outside the lines.
+    let score = Math.round(accuracy * 100 - overflowPenalty * 100 * 0.5); // Penalty multiplier
+    if (score >= 95) {
+        score = 100;
+    }
     score = Math.max(0, Math.min(100, score)); // Clamp score between 0 and 100
 
     let feedback = "";
@@ -248,7 +251,7 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-none stroke-gray-300 [stroke-width:1.5] [stroke-linecap:round] [stroke-linejoin:round] [stroke-dasharray:6]"
+                    className="font-cursive text-[250px] fill-gray-200"
                     >
                     {selectedLetter}
                 </text>
