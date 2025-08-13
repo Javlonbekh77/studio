@@ -141,7 +141,12 @@ export default function Home() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className="font-cursive text-[250px] fill-gray-300"
+                    className="font-cursive text-[250px]"
+                    fill="transparent"
+                    stroke="lightgray"
+                    strokeWidth="2"
+                    strokeDasharray="5 5"
+                    strokeLinecap="round"
                     >
                     {selectedLetter}
                 </text>
@@ -175,7 +180,7 @@ export default function Home() {
                     <Label htmlFor="stroke-width">Qalinligi: {strokeWidth}px</Label>
                     <Slider
                         id="stroke-width"
-                        min={10}
+                        min={5}
                         max={30}
                         step={1}
                         value={[strokeWidth]}
