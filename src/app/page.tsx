@@ -99,34 +99,42 @@ export default function Home() {
         templateCtx.drawImage(img, 0, 0);
         URL.revokeObjectURL(url);
         
-        // 2. Compare the user's canvas with the perfect template using IoU (Intersection over Union)
+        // 2. Compare the user's canvas with the perfect template
         const templateData = templateCtx.getImageData(0, 0, width, height).data;
         const userData = userCtx.getImageData(0, 0, width, height).data;
 
         let intersectionPixels = 0;
-        let unionPixels = 0;
+        let userPixels = 0;
+        let templatePixels = 0;
 
         for (let i = 0; i < templateData.length; i += 4) {
           const isTemplatePixel = templateData[i + 3] > 0;
           const isUserPixel = userData[i + 3] > 0;
-
+          
+          if (isUserPixel) {
+            userPixels++;
+          }
+          if(isTemplatePixel){
+            templatePixels++;
+          }
           if (isTemplatePixel && isUserPixel) {
             intersectionPixels++;
           }
-          if (isTemplatePixel || isUserPixel) {
-            unionPixels++;
-          }
         }
         
-        if (unionPixels === 0) {
+        if (userPixels === 0 || templatePixels === 0) {
             resolve({ score: 0, feedback: "Siz hech narsa chizmadingiz yoki namuna topilmadi." });
             return;
         }
-
-        // 3. Calculate score based on IoU
-        const iou = intersectionPixels / unionPixels;
-        const score = Math.round(iou * 100);
-
+        
+        const precision = intersectionPixels / userPixels;
+        const coverage = intersectionPixels / templatePixels;
+        
+        let score = 0;
+        if (precision + coverage > 0) {
+           score = Math.round(2 * (precision * coverage) / (precision + coverage) * 100);
+        }
+       
         let feedback = "";
         if (score >= 80) {
           feedback = "Barakalla! Mukammal o'xshashlik!";
@@ -359,4 +367,5 @@ export default function Home() {
       </div>
     </main>
   );
-}
+
+    
