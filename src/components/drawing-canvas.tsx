@@ -30,6 +30,7 @@ export interface DrawingCanvasRef {
   getCanvasDataURL: () => string;
   isCanvasEmpty: () => boolean;
   undoLastStroke: () => void;
+  getCanvasElement: () => HTMLCanvasElement | null;
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
@@ -55,7 +56,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
 
     const restoreState = () => {
         const ctx = getContext();
-        if (!ctx || history.current.length === 0) return;
+        if (!ctx || !canvasRef.current) return;
         
         // Remove the last state to go back to the previous one
         history.current.pop();
@@ -75,7 +76,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         saveState(); // Save initial blank state
-    }, []);
+    }, [width, height]);
 
     useEffect(() => {
       const ctx = getContext();
@@ -176,6 +177,9 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       },
       undoLastStroke() {
         restoreState();
+      },
+      getCanvasElement() {
+        return canvasRef.current;
       }
     }));
 

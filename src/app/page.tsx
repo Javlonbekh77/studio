@@ -57,24 +57,27 @@ export default function Home() {
     handleClear();
   }
 
-  const checkCalligraphyLocally = (): AnalysisResult => {
+  const checkCalligraphyLocally = (): Promise<AnalysisResult> => {
       if (!canvasRef.current || !templateCanvasRef.current) {
-          return { score: 0, feedback: "Xatolik: chizma yoki andoza topilmadi." };
+          return Promise.resolve({ score: 0, feedback: "Xatolik: chizma yoki andoza topilmadi." });
       }
 
       const userCanvas = canvasRef.current.getCanvasElement();
+      if (!userCanvas) {
+          return Promise.resolve({ score: 0, feedback: "Xatolik: chizma topilmadi." });
+      }
+      
       const templateCanvas = templateCanvasRef.current;
       
       const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
       const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
 
       if (!userCtx || !templateCtx) {
-          return { score: 0, feedback: "Xatolik: Kontekst yuklanmadi." };
+          return Promise.resolve({ score: 0, feedback: "Xatolik: Kontekst yuklanmadi." });
       }
 
       const { width, height } = userCanvas;
       
-      // Draw template on its canvas to get pixel data
       templateCtx.clearRect(0, 0, width, height);
       const svgText = `
           <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
@@ -82,7 +85,7 @@ export default function Home() {
                   .cursive { font-family: var(--font-cursive); font-size: 250px; }
               </style>
               <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="20" fill="none">
-                  ${selectedLetter}
+                  ${selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
               </text>
           </svg>`;
       const img = new Image();
