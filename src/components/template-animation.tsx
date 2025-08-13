@@ -24,7 +24,7 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     const displayLetter = letter === 'Z' ? 'Ƶ' : letter === 'z' ? 'ƶ' : letter;
 
     return (
-        <div ref={animationRef} className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
+        <div ref={animationRef} className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center animate-drawing">
             <svg width="80%" height="80%" viewBox="0 0 400 400">
                 {/* Gray background template */}
                 <text

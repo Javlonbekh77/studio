@@ -20,7 +20,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { TemplateAnimation } from '@/components/template-animation';
-import { analyzeCalligraphy, AnalyzeCalligraphyOutput } from '@/ai/flows/calligraphy-flow';
 
 
 const UZBEK_ALPHABET = {
@@ -28,17 +27,133 @@ const UZBEK_ALPHABET = {
     lowercase: "a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,x,y,z,gʻ,oʻ,sh,ch".split(','),
 };
 
+interface AnalysisResult {
+  score: number;
+  feedback: string;
+}
+
 export default function Home() {
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(25);
   const [selectedLetter, setSelectedLetter] = useState('a');
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<AnalyzeCalligraphyOutput | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const templateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
 
   const { toast } = useToast();
+  
+  const checkCalligraphyLocally = async (): Promise<AnalysisResult> => {
+    return new Promise(async (resolve) => {
+      if (!canvasRef.current || !templateCanvasRef.current) {
+        resolve({ score: 0, feedback: "Xatolik yuz berdi." });
+        return;
+      }
+
+      const userCanvas = canvasRef.current.getCanvasElement();
+      const templateCanvas = templateCanvasRef.current;
+      
+      if (!userCanvas) {
+         resolve({ score: 0, feedback: "Chizma topilmadi." });
+        return;
+      }
+      
+      const { width, height } = userCanvas;
+      const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
+      const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
+
+      if (!templateCtx || !userCtx) {
+        resolve({ score: 0, feedback: "Canvas konteksti topilmadi." });
+        return;
+      }
+
+      // Draw the template on the hidden canvas
+      templateCtx.clearRect(0, 0, width, height);
+      const svgText = `
+        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+          <style>
+            .cursive { font-family: var(--font-cursive); font-size: 250px; }
+          </style>
+          <text
+            x="50%"
+            y="50%"
+            dy="0.35em"
+            text-anchor="middle"
+            class="cursive"
+            stroke="black"
+            stroke-width="20"
+            fill="black"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            ${selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
+          </text>
+        </svg>`;
+      const img = new Image();
+      const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = () => {
+        templateCtx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        
+        // Compare canvases
+        const templateData = templateCtx.getImageData(0, 0, width, height).data;
+        const userData = userCtx.getImageData(0, 0, width, height).data;
+
+        let correctPixels = 0;
+        let penaltyPixels = 0;
+        let totalTemplatePixels = 0;
+
+        for (let i = 0; i < templateData.length; i += 4) {
+          const isTemplatePixel = templateData[i + 3] > 0;
+          const isUserPixel = userData[i + 3] > 0;
+
+          if (isTemplatePixel) {
+            totalTemplatePixels++;
+            if (isUserPixel) {
+              correctPixels++;
+            }
+          } else if (isUserPixel) {
+            penaltyPixels++;
+          }
+        }
+        
+        if (totalTemplatePixels === 0) {
+            resolve({ score: 0, feedback: "Namuna topilmadi." });
+            return;
+        }
+
+        const coverage = correctPixels / totalTemplatePixels;
+        const overdraw = penaltyPixels / totalTemplatePixels;
+        
+        // Calculate score: Reward coverage, heavily penalize overdraw
+        let score = Math.round((coverage * 100) - (overdraw * 150));
+        
+        // Ensure score is within 0-100 range
+        score = Math.max(0, Math.min(100, score));
+
+        let feedback = "";
+        if (score >= 80) {
+          feedback = "Barakalla! Mukammal chizdingiz!";
+        } else if (score >= 60) {
+          feedback = "Yaxshi natija! Yana bir oz mashq qilsangiz, mukammal bo'ladi.";
+        } else {
+          feedback = "Mashq qilishda davom eting. Harf shakliga va chiziqdan chiqmaslikka ko'proq e'tibor bering.";
+        }
+
+        resolve({ score, feedback });
+      };
+
+      img.onerror = () => {
+        resolve({ score: 0, feedback: "Namuna rasmini yuklab bo'lmadi." });
+      };
+      
+      img.src = url;
+    });
+  };
+
 
   const handleClear = () => {
     canvasRef.current?.clearCanvas();
@@ -52,47 +167,6 @@ export default function Home() {
   const handleLetterChange = (value: string) => {
     setSelectedLetter(value);
     handleClear();
-  }
-
-  const getTemplateDataUrl = (): Promise<string> => {
-      return new Promise((resolve) => {
-          if (!templateCanvasRef.current) {
-              resolve('');
-              return;
-          }
-          const templateCanvas = templateCanvasRef.current;
-          const { width, height } = templateCanvas;
-          const templateCtx = templateCanvas.getContext('2d');
-
-          if (!templateCtx) {
-              resolve('');
-              return;
-          }
-
-          templateCtx.clearRect(0, 0, width, height);
-          const svgText = `
-              <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-                  <style>
-                      .cursive { font-family: var(--font-cursive); font-size: 250px; }
-                  </style>
-                  <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="cursive" stroke="black" stroke-width="20" fill="black" stroke-linejoin="round" stroke-linecap="round">
-                      ${selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter}
-                  </text>
-              </svg>`;
-          const img = new Image();
-          const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-          const url = URL.createObjectURL(svgBlob);
-          
-          img.onload = () => {
-              templateCtx.drawImage(img, 0, 0);
-              URL.revokeObjectURL(url);
-              resolve(templateCanvas.toDataURL());
-          };
-          img.onerror = () => {
-              resolve('');
-          }
-          img.src = url;
-      });
   }
 
   const handleCheck = async () => {
@@ -109,19 +183,7 @@ export default function Home() {
     setAnalysis(null);
 
     try {
-        const userDrawingDataUrl = canvasRef.current.getCanvasDataURL();
-        const templateDataUrl = await getTemplateDataUrl();
-        
-        if (!templateDataUrl) {
-            throw new Error("Namuna yaratib bo'lmadi.");
-        }
-        
-        const result = await analyzeCalligraphy({
-            userDrawingDataUrl,
-            templateDataUrl,
-            letter: selectedLetter,
-        });
-        
+        const result = await checkCalligraphyLocally();
         setAnalysis(result);
 
     } catch (error) {
