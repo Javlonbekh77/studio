@@ -33,7 +33,7 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
                     dy="0.35em"
                     textAnchor="middle"
                     className="font-cursive text-[250px] fill-none stroke-blue-500"
-                    strokeWidth="2"
+                    strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 >

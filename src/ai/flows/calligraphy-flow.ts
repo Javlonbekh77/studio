@@ -15,15 +15,15 @@ const AnalyzeCalligraphyInputSchema = z.object({
   userDrawingDataUrl: z
     .string()
     .describe(
-      "The user's drawing of a letter, as a data URI."
+      "The user's drawing, where they tried to fill in a template letter, as a data URI."
     ),
   letter: z.string().describe('The letter being analyzed.'),
 });
 export type AnalyzeCalligraphyInput = z.infer<typeof AnalyzeCalligraphyInputSchema>;
 
 const AnalyzeCalligraphyOutputSchema = z.object({
-  score: z.number().describe('A score from 0 to 100 representing how well the user traced the template letter.'),
-  feedback: z.string().describe('Constructive feedback for the user in Uzbek on how to improve their handwriting.'),
+  score: z.number().describe('A score from 0 to 100 representing how well the user filled the template letter.'),
+  feedback: z.string().describe('Constructive feedback for the user in Uzbek on how to improve their handwriting and filling skills.'),
 });
 export type AnalyzeCalligraphyOutput = z.infer<typeof AnalyzeCalligraphyOutputSchema>;
 
@@ -31,30 +31,32 @@ const prompt = ai.definePrompt({
   name: 'calligraphyAnalysisPrompt',
   input: { schema: AnalyzeCalligraphyInputSchema },
   output: { schema: AnalyzeCalligraphyOutputSchema },
-  prompt: `You are an expert calligraphy teacher specializing in helping children learn to write Uzbek cursive.
-  Your task is to analyze a child's attempt to trace a letter. The child was shown a dotted-line template of the letter '{{letter}}' and asked to trace over it.
+  prompt: `You are an expert calligraphy teacher specializing in helping children learn to write.
+  Your task is to analyze a child's attempt to fill in a letter's shape. The child was shown a light gray, thick template of the letter '{{letter}}' and was asked to fill it in completely with a black color.
 
   Here is the user's drawing:
   {{media url=userDrawingDataUrl}}
 
-  Analyze the user's tracing based on these primary criteria:
-  1.  **Accuracy:** How closely did the user's stroke follow the path of the template? Did they deviate significantly from the intended line?
-  2.  **Smoothness and Fluency:** Is the stroke smooth and continuous, or is it shaky and hesitant? A good stroke is drawn with confidence.
-  3.  **Shape Integrity:** Does the final drawing maintain the correct overall shape, proportions, and curves of the letter '{{letter}}'?
+  This is a reference image of a perfect, 100-point score for the letter 'a': https://firebasestorage.googleapis.com/v0/b/genkit-llm-demo.appspot.com/o/100-score-example.png?alt=media&token=c19e5971-9f6b-4f73-955a-a3372c3a5160 . Use this to understand what a perfect attempt looks like.
+
+  Analyze the user's drawing based on these primary criteria in order of importance:
+  1.  **Filling Completeness & Accuracy:** How well did the user fill the shape? Is the black color completely inside the gray template area? Are there any gaps or white spots left inside the letter? Did the user color outside the lines?
+  2.  **Smoothness and evenness:** Is the filling smooth and uniform, or is it patchy and scribbled? A good attempt has an even, solid fill.
+  3.  **Shape Integrity:** Does the final filled shape maintain the correct overall form of the letter '{{letter}}'?
 
   Based on your analysis, provide a score from 0 to 100.
-  - 90-100: Excellent. The tracing is very accurate, smooth, and perfectly follows the template's path.
-  - 70-89: Good. The tracing is mostly accurate with minor deviations. The line is steady.
-  - 50-69: Fair. There are noticeable deviations from the path, and the line may be a bit shaky. The overall shape is recognizable.
-  - 0-49: Needs Improvement. The tracing is inaccurate, very shaky, and does not follow the shape of the letter.
+  - 90-100: Excellent. The template is filled perfectly, with no white spots. The color is smooth and stays completely within the lines. The final shape is perfect, like the reference image.
+  - 70-89: Good. The shape is mostly filled, with only minor gaps. The color is mostly within the lines, with slight deviations.
+  - 50-69: Fair. There are noticeable gaps in the filling and/or the color goes outside the lines noticeably. The fill might be a bit uneven.
+  - 0-49: Needs Improvement. The filling is very incomplete, messy, and far outside the lines.
 
-  After the score, provide short, encouraging, and constructive feedback in the Uzbek language. Focus on helping the child improve their fine motor skills for better tracing.
+  After the score, provide short, encouraging, and constructive feedback in the Uzbek language. Focus on helping the child improve their fine motor skills for better filling.
 
   Example feedback (in Uzbek):
-  - "Ajoyib! Chiziqlar ustidan juda aniq va silliq chizdingiz." (Excellent! You drew very accurately and smoothly over the lines.)
-  - "Yaxshi urinish! Chiziqdan tashqariga chiqmaslikka harakat qiling." (Good try! Try not to go outside the line.)
-  - "Qo'lingizni qaltiratmay, silliqroq chizishga harakat qiling. Yana bir oz mashq qilsangiz, mukammal bo'ladi!" (Try to draw more smoothly without shaking your hand. With a little more practice, it will be perfect!)
-  - "Yana bir bor urinib ko'ring. Harfning chiziqlari ustidan to'g'ri yurgizishga ko'proq e'tibor bering." (Try one more time. Pay more attention to tracing correctly over the letter's lines.)
+  - "Barakalla! Harfning ichini juda chiroyli, bo'sh joy qoldirmasdan va chiziqdan chiqmasdan to'ldirdingiz." (Well done! You filled the letter beautifully, leaving no gaps and staying within the lines.)
+  - "Yaxshi harakat! Harfning ichida kichik bo'sh joylar qolib ketibdi, keyingi safar to'liqroq to'ldirishga harakat qiling." (Good effort! There are small empty spots left inside the letter, try to fill it more completely next time.)
+  - "Qo'lingizni qaltiratmay, silliqroq to'ldirishga harakat qiling. Chegaradan chiqib ketmaslikka ko'proq e'tibor bering." (Try to fill more smoothly without shaking your hand. Pay more attention to not going outside the borders.)
+  - "Yana bir bor urinib ko'ring. Harfning ichini to'liq bo'yashga va chiziqlardan chiqmaslikka harakat qiling." (Try one more time. Try to color the inside of the letter completely and not go outside the lines.)
   `,
 });
 
