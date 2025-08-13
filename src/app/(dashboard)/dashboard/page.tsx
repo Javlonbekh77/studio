@@ -1,16 +1,20 @@
 'use client';
 
-import { CheckCircle2, Lock, Star } from "lucide-react";
+import { CheckCircle2, Lock, Star, UserPlus } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
 import { levels, LEVEL_PASS_THRESHOLD } from "@/lib/levels";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { db } from "@/lib/firebase";
+import { collection, addDoc } from "firebase/firestore";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardPage() {
     const { totalScore, isLevelUnlocked, getBestScoreForLevel, goToLevel } = useGameState();
     const router = useRouter();
+    const { toast } = useToast();
 
     const handleLevelSelect = (levelId: string) => {
         if(isLevelUnlocked(levelId)){
@@ -19,15 +23,56 @@ export default function DashboardPage() {
         }
     }
 
+    const handleAddRandomUser = async () => {
+        try {
+            const firstNames = ["Ali", "Vali", "Salim", "Karim", "Nodir", "Zarina", "Madina", "Lola", "Anora"];
+            const lastNames = ["Valiyev", "Aliyev", "Salimov", "Karimov", "Nodirov", "Zokirova", "Karimova", "Lolaeva"];
+            
+            const randomFirstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+            const randomLastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+            const randomAge = Math.floor(Math.random() * 10) + 5; // Age between 5 and 14
+            const randomPhone = `+998 9${Math.floor(Math.random() * 10)} ${Math.floor(Math.random() * 1000).toString().padStart(3, '0')} ${Math.floor(Math.random() * 100).toString().padStart(2, '0')} ${Math.floor(Math.random() * 100).toString().padStart(2, '0')}`;
+            const randomUid = `test_${Math.random().toString(36).substring(2, 15)}`;
+
+            await addDoc(collection(db, "users"), {
+                uid: randomUid,
+                firstName: randomFirstName,
+                lastName: randomLastName,
+                phone: randomPhone,
+                age: randomAge,
+                email: `${randomPhone.replace(/\s+/g, '')}@xusnixat.com`,
+                createdAt: new Date(),
+            });
+
+            toast({
+                title: "Muvaffaqiyatli!",
+                description: `${randomFirstName} ${randomLastName} ismli test foydalanuvchi qo'shildi.`,
+            });
+        } catch (e) {
+            console.error("Error adding document: ", e);
+             toast({
+                title: "Xatolik",
+                description: "Test foydalanuvchi qo'shishda xatolik yuz berdi.",
+                variant: "destructive",
+            });
+        }
+    };
+
     const passedLevels = levels.filter(level => getBestScoreForLevel(level.id) >= LEVEL_PASS_THRESHOLD).length;
     const nextUnpassedLevel = levels.find(level => getBestScoreForLevel(level.id) < LEVEL_PASS_THRESHOLD);
 
 
     return (
         <div className="container mx-auto p-4 md:p-8 flex-1">
-            <header className="mb-8">
-                <h1 className="text-4xl font-bold text-primary-foreground/90">Boshqaruv Paneli</h1>
-                <p className="text-muted-foreground mt-2 text-lg">Yutuqlaringizni kuzatib boring va yangi bosqichlarni oching!</p>
+            <header className="mb-8 flex justify-between items-center">
+                <div>
+                    <h1 className="text-4xl font-bold text-primary-foreground/90">Boshqaruv Paneli</h1>
+                    <p className="text-muted-foreground mt-2 text-lg">Yutuqlaringizni kuzatib boring va yangi bosqichlarni oching!</p>
+                </div>
+                 <Button onClick={handleAddRandomUser} variant="outline">
+                    <UserPlus className="mr-2 h-4 w-4" />
+                    Test Foydalanuvchi Qo'shish
+                </Button>
             </header>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
