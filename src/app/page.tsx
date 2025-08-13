@@ -41,42 +41,42 @@ export default function Home() {
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const templateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
+  const blurredUserCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
+  const blurredTemplateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
+
 
   const { toast } = useToast();
   
   const checkCalligraphyLocally = async (): Promise<AnalysisResult> => {
     return new Promise(async (resolve) => {
-      if (!canvasRef.current || !templateCanvasRef.current) {
-        resolve({ score: 0, feedback: "Xatolik yuz berdi. Canvas topilmadi." });
-        return;
-      }
+        if (!canvasRef.current || !templateCanvasRef.current || !blurredUserCanvasRef.current || !blurredTemplateCanvasRef.current) {
+            resolve({ score: 0, feedback: "Xatolik yuz berdi. Canvas topilmadi." });
+            return;
+        }
 
-      const userCanvas = canvasRef.current.getCanvasElement();
-      const templateCanvas = templateCanvasRef.current;
-      
-      if (!userCanvas) {
-         resolve({ score: 0, feedback: "Chizma topilmadi." });
-        return;
-      }
-      
-      const { width, height } = userCanvas;
-      const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
-      const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
+        const userCanvas = canvasRef.current.getCanvasElement();
+        if (!userCanvas) {
+            resolve({ score: 0, feedback: "Chizma topilmadi." });
+            return;
+        }
 
-      if (!templateCtx || !userCtx) {
-        resolve({ score: 0, feedback: "Canvas konteksti topilmadi." });
-        return;
-      }
+        const { width, height } = userCanvas;
 
-      // 1. Draw the perfect template onto the hidden canvas
-      templateCtx.clearRect(0, 0, width, height);
-      const displayLetter = selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter;
-      const svgText = `
+        // 1. Draw the perfect template onto the main hidden template canvas
+        const templateCtx = templateCanvasRef.current.getContext('2d', { willReadFrequently: true });
+        if (!templateCtx) {
+            resolve({ score: 0, feedback: "Canvas konteksti topilmadi." });
+            return;
+        }
+        
+        templateCtx.clearRect(0, 0, width, height);
+        const displayLetter = selectedLetter === 'Z' ? 'Ƶ' : selectedLetter === 'z' ? 'ƶ' : selectedLetter;
+        const svgText = `
         <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-          <style>
+            <style>
             .cursive { font-family: var(--font-cursive); font-size: 250px; }
-          </style>
-          <text
+            </style>
+            <text
             x="50%"
             y="50%"
             dy="0.35em"
@@ -87,74 +87,88 @@ export default function Home() {
             stroke-width="20"
             stroke-linejoin="round"
             stroke-linecap="round"
-          >
+            >
             ${displayLetter}
-          </text>
+            </text>
         </svg>`;
-      const img = new Image();
-      const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
 
-      img.onload = () => {
-        templateCtx.drawImage(img, 0, 0);
-        URL.revokeObjectURL(url);
-        
-        // 2. Compare the user's canvas with the perfect template
-        const templateData = templateCtx.getImageData(0, 0, width, height).data;
-        const userData = userCtx.getImageData(0, 0, width, height).data;
+        img.onload = () => {
+            templateCtx.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
 
-        let intersectionPixels = 0;
-        let userPixels = 0;
-        let templatePixels = 0;
+            // 2. Draw blurred versions for comparison
+            const blurredUserCtx = blurredUserCanvasRef.current!.getContext('2d');
+            const blurredTemplateCtx = blurredTemplateCanvasRef.current!.getContext('2d');
 
-        for (let i = 0; i < templateData.length; i += 4) {
-          const isTemplatePixel = templateData[i + 3] > 0;
-          const isUserPixel = userData[i + 3] > 0;
-          
-          if (isUserPixel) {
-            userPixels++;
-          }
-          if(isTemplatePixel){
-            templatePixels++;
-          }
-          if (isTemplatePixel && isUserPixel) {
-            intersectionPixels++;
-          }
-        }
-        
-        if (userPixels === 0 || templatePixels === 0) {
-            resolve({ score: 0, feedback: "Siz hech narsa chizmadingiz yoki namuna topilmadi." });
-            return;
-        }
-        
-        const precision = intersectionPixels / userPixels;
-        const coverage = intersectionPixels / templatePixels;
-        
-        let score = 0;
-        if (precision + coverage > 0) {
-           const similarity = 2 * (precision * coverage) / (precision + coverage);
-           score = Math.round((similarity * 0.7 + coverage * 0.3) * 100);
-        }
-       
-        let feedback = "";
-        if (score >= 80) {
-          feedback = "Barakalla! Mukammal o'xshashlik!";
-        } else if (score >= 60) {
-          feedback = "Yaxshi natija! Umumiy shakl o'xshash, yana bir oz mashq qiling.";
-        } else if (score >= 40) {
-          feedback = "Yomon emas! Harfning umumiy shakliga ko'proq e'tibor bering.";
-        } else {
-          feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
-        }
+            if (!blurredUserCtx || !blurredTemplateCtx) {
+              resolve({ score: 0, feedback: "Canvas konteksti topilmadi." });
+              return;
+            }
+            
+            blurredUserCtx.clearRect(0, 0, width, height);
+            blurredUserCtx.filter = 'blur(4px)';
+            blurredUserCtx.drawImage(userCanvas, 0, 0);
 
-        resolve({ score, feedback });
-      };
+            blurredTemplateCtx.clearRect(0, 0, width, height);
+            blurredTemplateCtx.filter = 'blur(4px)';
+            blurredTemplateCtx.drawImage(templateCanvasRef.current!, 0, 0);
 
-      img.onerror = () => {
-        resolve({ score: 0, feedback: "Namuna rasmini yuklab bo'lmadi." });
-      };
-      
-      img.src = url;
+            // 3. Compare the blurred canvases
+            const templateData = blurredTemplateCtx.getImageData(0, 0, width, height).data;
+            const userData = blurredUserCtx.getImageData(0, 0, width, height).data;
+
+            let intersectionPixels = 0;
+            let userPixels = 0;
+            let templatePixels = 0;
+
+            for (let i = 0; i < templateData.length; i += 4) {
+                const isTemplatePixel = templateData[i + 3] > 0;
+                const isUserPixel = userData[i + 3] > 0;
+
+                if (isUserPixel) userPixels++;
+                if (isTemplatePixel) templatePixels++;
+                if (isTemplatePixel && isUserPixel) intersectionPixels++;
+            }
+
+            if (userPixels === 0 || templatePixels === 0) {
+                resolve({ score: 0, feedback: "Siz hech narsa chizmadingiz yoki namuna topilmadi." });
+                return;
+            }
+
+            const precision = intersectionPixels / userPixels;
+            const coverage = intersectionPixels / templatePixels;
+
+            let score = 0;
+            if (precision + coverage > 0) {
+                const similarity = 2 * (precision * coverage) / (precision + coverage);
+                score = Math.round((similarity * 0.7 + coverage * 0.3) * 100);
+            }
+            
+            // Ensure score doesn't exceed 100
+            score = Math.min(score, 100);
+
+            let feedback = "";
+            if (score >= 90) {
+              feedback = "Barakalla! Mukammal o'xshashlik!";
+            } else if (score >= 75) {
+              feedback = "Yaxshi natija! Umumiy shakl o'xshash, yana bir oz mashq qiling.";
+            } else if (score >= 50) {
+              feedback = "Yomon emas! Harfning umumiy shakliga ko'proq e'tibor bering.";
+            } else {
+              feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
+            }
+
+            resolve({ score, feedback });
+        };
+
+        img.onerror = () => {
+            resolve({ score: 0, feedback: "Namuna rasmini yuklab bo'lmadi." });
+        };
+
+        img.src = url;
     });
   };
 
@@ -256,6 +270,8 @@ export default function Home() {
               aria-label="Drawing area"
             >
                <canvas ref={templateCanvasRef} width={500} height={500} className="absolute inset-0 pointer-events-none opacity-0" />
+               <canvas ref={blurredUserCanvasRef} width={500} height={500} className="absolute inset-0 pointer-events-none opacity-0" />
+               <canvas ref={blurredTemplateCanvasRef} width={500} height={500} className="absolute inset-0 pointer-events-none opacity-0" />
                <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
                   <text
                     x="50%"
