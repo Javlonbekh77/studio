@@ -32,6 +32,20 @@ export function TemplateAnimation({ letter }: TemplateAnimationProps) {
     return (
         <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
             <svg width="80%" height="80%" viewBox="0 0 400 400">
+                {/* This text is for the fill animation */}
+                 <text
+                    ref={fillRef}
+                    x="50%"
+                    y="50%"
+                    dy="0.35em"
+                    textAnchor="middle"
+                    className="font-cursive text-[250px] fill-black stroke-black draw-fill"
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                >
+                    {letter}
+                </text>
+                {/* This text is for the stroke drawing animation */}
                 <text
                     ref={strokeRef}
                     x="50%"
