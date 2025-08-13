@@ -142,9 +142,6 @@ export default function Home() {
                     dy="0.35em"
                     textAnchor="middle"
                     className="font-cursive text-[250px] fill-gray-300"
-                    strokeDasharray="4 6"
-                    strokeLinecap="round"
-                    strokeWidth="1"
                     >
                     {selectedLetter}
                 </text>
