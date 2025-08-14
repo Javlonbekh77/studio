@@ -26,63 +26,231 @@ import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import LevelLoading from './loading';
 
+const CANVAS_SIZE = 256;
+const DILATION_RADIUS = 3;
 
 interface AnalysisResult {
   score: number;
   feedback: string;
+  telemetry: {
+    score: number;
+    Sc: number;
+    Si: number;
+    Po: number;
+  }
 }
 
-// "Intelligent" shape comparison using a penalty-based scoring model
-const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): number => {
-    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
-    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
+// ---------------------------------------------
+// Shape-based Scoring Algorithm Implementation
+// ---------------------------------------------
 
-    if (!templateCtx || !userCtx) return 0;
+// 1) Rasterization & Normalization Helpers
 
-    const width = templateCanvas.width;
-    const height = templateCanvas.height;
+function getBoundingBox(imageData: ImageData): { minX: number; minY: number; maxX: number; maxY: number } | null {
+    const { width, height, data } = imageData;
+    let minX = width, minY = height, maxX = -1, maxY = -1;
+    let foundPixel = false;
 
-    const templateData = templateCtx.getImageData(0, 0, width, height).data;
-    const userData = userCtx.getImageData(0, 0, width, height).data;
-
-    let totalTemplatePixels = 0;
-    let intersection = 0; // User paint inside template
-    let userPixelsOutside = 0; // User paint outside template
-
-    for (let i = 0; i < templateData.length; i += 4) {
-        const templatePixelOn = templateData[i + 3] > 0;
-        const userPixelOn = userData[i + 3] > 0;
-
-        if (templatePixelOn) {
-            totalTemplatePixels++;
-        }
-
-        if (userPixelOn) {
-            if (templatePixelOn) {
-                intersection++;
-            } else {
-                userPixelsOutside++;
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const alpha = data[(y * width + x) * 4 + 3];
+            if (alpha > 0) {
+                foundPixel = true;
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
             }
         }
     }
+    return foundPixel ? { minX, minY, maxX, maxY } : null;
+}
 
-    if (totalTemplatePixels === 0) {
-        return 0; // Should not happen if template is drawn
+function normalizeCanvas(sourceCanvas: HTMLCanvasElement): HTMLCanvasElement {
+    const tempCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+    if (!tempCtx) throw new Error("Could not get context for normalization");
+
+    const sourceImageData = tempCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+    const bbox = getBoundingBox(sourceImageData);
+
+    const normalizedCanvas = document.createElement('canvas');
+    normalizedCanvas.width = CANVAS_SIZE;
+    normalizedCanvas.height = CANVAS_SIZE;
+    const normCtx = normalizedCanvas.getContext('2d');
+    if (!normCtx) throw new Error("Could not create normalized context");
+
+    if (bbox) {
+        const contentWidth = bbox.maxX - bbox.minX;
+        const contentHeight = bbox.maxY - bbox.minY;
+        const scale = Math.min(CANVAS_SIZE * 0.9 / contentWidth, CANVAS_SIZE * 0.9 / contentHeight);
+        
+        const scaledWidth = contentWidth * scale;
+        const scaledHeight = contentHeight * scale;
+
+        const dx = (CANVAS_SIZE - scaledWidth) / 2;
+        const dy = (CANVAS_SIZE - scaledHeight) / 2;
+
+        normCtx.drawImage(
+            sourceCanvas,
+            bbox.minX, bbox.minY, contentWidth, contentHeight,
+            dx, dy, scaledWidth, scaledHeight
+        );
     }
-
-    // Calculate how much of the template was covered by the user
-    const coverageScore = (intersection / totalTemplatePixels) * 100;
     
-    // Calculate how much of the user's drawing was "wasted" outside
-    const totalUserPixels = intersection + userPixelsOutside;
-    const penalty = totalUserPixels > 0 ? (userPixelsOutside / totalUserPixels) * 100 : 0;
+    return normalizedCanvas;
+}
 
-    // Final score is coverage minus penalty, clamped between 0 and 100
-    const finalScore = Math.max(0, coverageScore - penalty);
+function toBinaryMask(imgData: ImageData, threshold = 128): Uint8Array {
+  const out = new Uint8Array(imgData.width * imgData.height);
+  const d = imgData.data;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+    // Check alpha channel for paint
+    out[j] = d[i + 3] > threshold ? 1 : 0;
+  }
+  return out;
+}
 
-    return Math.round(finalScore);
+function dilate(mask: Uint8Array, w: number, h: number, r = 2): Uint8Array {
+  const out = new Uint8Array(mask.length);
+  const r2 = r * r;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let on = 0;
+      for (let dy = -r; dy <= r && !on; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          if (dx * dx + dy * dy > r2) continue;
+          if (mask[ny * w + nx]) { on = 1; break; }
+        }
+      }
+      out[y * w + x] = on;
+    }
+  }
+  return out;
+}
+
+
+// 2) Inside Distance Transform
+function distanceInside(mask: Uint8Array, w: number, h: number): Float32Array {
+  const INF = 1e9;
+  const dist = new Float32Array(w * h).fill(INF);
+
+  for (let i = 0; i < w * h; i++) {
+    if (!mask[i]) dist[i] = 0;
+  }
+  
+  // Pass 1
+  for (let y = 1; y < h; y++) {
+    for (let x = 1; x < w; x++) {
+      const i = y * w + x;
+      if (mask[i]) {
+        dist[i] = Math.min(dist[i - 1] + 1, dist[i - w] + 1);
+      }
+    }
+  }
+
+  // Pass 2
+  for (let y = h - 2; y >= 0; y--) {
+    for (let x = w - 2; x >= 0; x--) {
+      const i = y * w + x;
+      if (mask[i]) {
+        dist[i] = Math.min(dist[i], dist[i + 1] + 1, dist[i + w] + 1);
+      }
+    }
+  }
+  return dist;
+}
+
+// 3) Metrics
+function softCoverage(userMask: Uint8Array, templMask: Uint8Array, dist: Float32Array): number {
+  let num = 0, den = 0, maxD = 0;
+  for (let i = 0; i < dist.length; i++) {
+    if (templMask[i]) maxD = Math.max(maxD, dist[i]);
+  }
+  const eps = maxD || 1;
+  for (let i = 0; i < userMask.length; i++) {
+    if (templMask[i]) {
+        den += dist[i] / eps;
+        if (userMask[i]) {
+            num += dist[i] / eps;
+        }
+    }
+  }
+  return den > 0 ? num / den : 0;
+}
+
+function iou(a: Uint8Array, b: Uint8Array): number {
+  let inter = 0, uni = 0;
+  for (let i = 0; i < a.length; i++) {
+    const A = a[i], B = b[i];
+    if (A || B) uni++;
+    if (A && B) inter++;
+  }
+  return uni > 0 ? inter / uni : 0;
+}
+
+function outsidePenalty(userMask: Uint8Array, templDilatedMask: Uint8Array): number {
+  let outside = 0, total = 0;
+  for (let i = 0; i < userMask.length; i++) {
+    if (userMask[i]) {
+      total++;
+      if (!templDilatedMask[i]) outside++;
+    }
+  }
+  return total > 0 ? outside / total : 0;
+}
+
+// 4) Final score
+function computeScore(Sc: number, Si: number, Po: number): number {
+  const score = (0.6 * Sc + 0.3 * Si + 0.1 * (1 - Po)) * 100;
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+// 5) Main Comparison Function
+const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): AnalysisResult => {
+    // Normalize both canvases
+    const normTemplateCanvas = normalizeCanvas(templateCanvas);
+    const normUserCanvas = normalizeCanvas(userCanvas);
+
+    const templateCtx = normTemplateCanvas.getContext('2d', { willReadFrequently: true });
+    const userCtx = normUserCanvas.getContext('2d', { willReadFrequently: true });
+
+    if (!templateCtx || !userCtx) return { score: 0, feedback: "Canvas context xatosi.", telemetry: { score: 0, Sc: 0, Si: 0, Po: 0 }};
+
+    const templateImageData = templateCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    const userImageData = userCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    
+    // Create binary masks
+    const M = toBinaryMask(templateImageData);
+    const U = toBinaryMask(userImageData);
+
+    // Calculate distance transform for template
+    const D = distanceInside(M, CANVAS_SIZE, CANVAS_SIZE);
+
+    // Create dilated masks for tolerance
+    const M_dilated = dilate(M, CANVAS_SIZE, CANVAS_SIZE, DILATION_RADIUS);
+    const U_dilated = dilate(U, CANVAS_SIZE, CANVAS_SIZE, DILATION_RADIUS);
+
+    // Calculate metrics
+    const Sc = softCoverage(U, M, D);
+    const Si = iou(U_dilated, M_dilated);
+    const Po = outsidePenalty(U, M_dilated);
+    
+    // Compute final score
+    const score = computeScore(Sc, Si, Po);
+    
+    let feedback = '';
+    if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
+    else if (score >= 85) feedback = "Ajoyib! Juda chiroyli chiqdi!";
+    else if (score >= 70) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
+    else if (score >= 50) feedback = "Yomon emas! Harfning umumiy shakliga va o'lchamiga ko'proq e'tibor bering.";
+    else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
+    
+    const telemetry = { score, Sc, Si, Po };
+
+    return { score, feedback, telemetry };
 };
-
 
 
 export default function LevelPage() {
@@ -123,14 +291,9 @@ export default function LevelPage() {
 
   useEffect(() => {
     if (!isClient) return;
-    // Check if the router is trying to go to a different level than the current state
-    // This can happen on initial load or when the user manually changes the URL
     if (currentLevelId && levelId !== currentLevelId) {
-      // It's safer to redirect to the level managed by the state
-      // to avoid inconsistencies
       router.replace(`/levels/${currentLevelId}`);
     }
-    // Reset canvas and analysis when the task changes
     handleClear(false);
     setAnalysis(null);
   }, [currentLevelId, currentTaskIndex, levelId, router, isClient]);
@@ -143,8 +306,6 @@ export default function LevelPage() {
   const currentLevel = getCurrentLevel();
 
   if (!currentTask || !currentLevel) {
-    // This can happen briefly during a redirect or if state is invalid
-    // Redirecting to dashboard is a safe fallback
     if(typeof window !== "undefined") {
       router.push('/dashboard');
     }
@@ -167,7 +328,7 @@ export default function LevelPage() {
         
         const fontSize = isWord ? '150px' : '250px';
         ctx.font = `${fontSize} var(--font-cursive)`;
-        ctx.fillStyle = 'black'; // Use a solid color for pixel analysis
+        ctx.fillStyle = 'black';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         
@@ -213,16 +374,7 @@ export default function LevelPage() {
             throw new Error("Canvas element topilmadi.");
         }
         
-        const score = compareImages(templateCanvas, userCanvas);
-
-        let feedback = '';
-        if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
-        else if (score >= 85) feedback = "Ajoyib! Juda chiroyli chiqdi!";
-        else if (score >= 70) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
-        else if (score >= 50) feedback = "Yomon emas! Harfning umumiy shakliga va o'lchamiga ko'proq e'tibor bering.";
-        else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
-        
-        const result = { score, feedback };
+        const result = compareImages(templateCanvas, userCanvas);
         
         setAnalysis(result);
         
