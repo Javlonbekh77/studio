@@ -27,24 +27,15 @@ import { useWindowSize } from 'react-use';
 import LevelLoading from './loading';
 
 const CANVAS_SIZE = 256;
-const DILATION_RADIUS = 3;
 
 interface AnalysisResult {
   score: number;
   feedback: string;
-  telemetry: {
-    score: number;
-    Sc: number;
-    Si: number;
-    Po: number;
-  }
 }
 
 // ---------------------------------------------
-// Shape-based Scoring Algorithm Implementation
+// Simplified Paint Coverage Scoring Algorithm
 // ---------------------------------------------
-
-// 1) Rasterization & Normalization Helpers
 
 function getBoundingBox(imageData: ImageData): { minX: number; minY: number; maxX: number; maxY: number } | null {
     const { width, height, data } = imageData;
@@ -66,6 +57,7 @@ function getBoundingBox(imageData: ImageData): { minX: number; minY: number; max
     return foundPixel ? { minX, minY, maxX, maxY } : null;
 }
 
+
 function normalizeCanvas(sourceCanvas: HTMLCanvasElement): HTMLCanvasElement {
     const tempCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
     if (!tempCtx) throw new Error("Could not get context for normalization");
@@ -82,14 +74,20 @@ function normalizeCanvas(sourceCanvas: HTMLCanvasElement): HTMLCanvasElement {
     if (bbox) {
         const contentWidth = bbox.maxX - bbox.minX;
         const contentHeight = bbox.maxY - bbox.minY;
-        const scale = Math.min(CANVAS_SIZE * 0.9 / contentWidth, CANVAS_SIZE * 0.9 / contentHeight);
+        
+        // Add some padding to avoid cutting edges
+        const padding = 20; 
+        const scale = Math.min(
+            (CANVAS_SIZE - padding * 2) / contentWidth, 
+            (CANVAS_SIZE - padding * 2) / contentHeight
+        );
         
         const scaledWidth = contentWidth * scale;
         const scaledHeight = contentHeight * scale;
 
         const dx = (CANVAS_SIZE - scaledWidth) / 2;
         const dy = (CANVAS_SIZE - scaledHeight) / 2;
-
+        
         normCtx.drawImage(
             sourceCanvas,
             bbox.minX, bbox.minY, contentWidth, contentHeight,
@@ -100,138 +98,7 @@ function normalizeCanvas(sourceCanvas: HTMLCanvasElement): HTMLCanvasElement {
     return normalizedCanvas;
 }
 
-function toBinaryMask(imgData: ImageData, threshold = 128): Uint8Array {
-  const out = new Uint8Array(imgData.width * imgData.height);
-  const d = imgData.data;
-  for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-    // Check alpha channel for paint
-    out[j] = d[i + 3] > threshold ? 1 : 0;
-  }
-  return out;
-}
 
-function dilate(mask: Uint8Array, w: number, h: number, r = 2): Uint8Array {
-  const out = new Uint8Array(mask.length);
-  const r2 = r * r;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let on = 0;
-      for (let dy = -r; dy <= r && !on; dy++) {
-        for (let dx = -r; dx <= r; dx++) {
-          const nx = x + dx, ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          if (dx * dx + dy * dy > r2) continue;
-          if (mask[ny * w + nx]) { on = 1; break; }
-        }
-      }
-      out[y * w + x] = on;
-    }
-  }
-  return out;
-}
-
-
-// 2) Inside Distance Transform
-function distanceInside(mask: Uint8Array, w: number, h: number): Float32Array {
-    const INF = 1e9;
-    const dist = new Float32Array(w * h);
-    const v = new Int16Array(w);
-    const z = new Float32Array(w + 1);
-
-    for(let i=0; i<w*h; i++) {
-        dist[i] = mask[i] ? 0 : INF;
-    }
-    
-    // column-wise pass
-    for (let x = 0; x < w; x++) {
-        for (let y = 1; y < h; y++) {
-            dist[y * w + x] = Math.min(dist[y * w + x], dist[(y - 1) * w + x] + 1);
-        }
-        for (let y = h - 2; y >= 0; y--) {
-             dist[y * w + x] = Math.min(dist[y * w + x], dist[(y + 1) * w + x] + 1);
-        }
-    }
-    
-    // row-wise pass
-    for (let y = 0; y < h; y++) {
-        let k = 0;
-        v[0] = 0;
-        z[0] = -INF;
-        z[1] = +INF;
-        for (let q = 1; q < w; q++) {
-            let s = ((dist[y * w + q] + q*q) - (dist[y*w+v[k]] + v[k]*v[k])) / (2*q - 2*v[k]);
-            while (s <= z[k]) {
-                k--;
-                s = ((dist[y * w + q] + q*q) - (dist[y*w+v[k]] + v[k]*v[k])) / (2*q - 2*v[k]);
-            }
-            k++;
-            v[k] = q;
-            z[k] = s;
-            z[k + 1] = +INF;
-        }
-        k = 0;
-        for (let q = 0; q < w; q++) {
-            while (z[k + 1] < q)
-                k++;
-            dist[y*w+q] = Math.sqrt((q-v[k])*(q-v[k]) + dist[y*w+v[k]]);
-        }
-    }
-    
-    // Invert distances so center is high
-    for(let i=0; i<w*h; i++) {
-        dist[i] = mask[i] ? dist[i] : 0;
-    }
-
-    return dist;
-}
-
-// 3) Metrics
-function softCoverage(userMask: Uint8Array, templMask: Uint8Array, dist: Float32Array): number {
-  let num = 0, den = 0, maxD = 0;
-  for (let i = 0; i < dist.length; i++) {
-    if (templMask[i]) maxD = Math.max(maxD, dist[i]);
-  }
-  const eps = maxD || 1;
-  for (let i = 0; i < userMask.length; i++) {
-    if (templMask[i]) {
-        den += dist[i] / eps;
-        if (userMask[i]) {
-            num += dist[i] / eps;
-        }
-    }
-  }
-  return den > 0 ? num / den : 0;
-}
-
-function iou(a: Uint8Array, b: Uint8Array): number {
-  let inter = 0, uni = 0;
-  for (let i = 0; i < a.length; i++) {
-    const A = a[i], B = b[i];
-    if (A || B) uni++;
-    if (A && B) inter++;
-  }
-  return uni > 0 ? inter / uni : 0;
-}
-
-function outsidePenalty(userMask: Uint8Array, templDilatedMask: Uint8Array): number {
-  let outside = 0, total = 0;
-  for (let i = 0; i < userMask.length; i++) {
-    if (userMask[i]) {
-      total++;
-      if (!templDilatedMask[i]) outside++;
-    }
-  }
-  return total > 0 ? outside / total : 0;
-}
-
-// 4) Final score
-function computeScore(Sc: number, Si: number, Po: number): number {
-  const score = (0.7 * Sc + 0.2 * Si + 0.1 * (1 - Po)) * 100;
-  const boostedScore = score * 1.15; // Be more generous
-  return Math.max(0, Math.min(100, Math.round(boostedScore)));
-}
-
-// 5) Main Comparison Function
 const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): AnalysisResult => {
     // Normalize both canvases
     const normTemplateCanvas = normalizeCanvas(templateCanvas);
@@ -240,30 +107,34 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     const templateCtx = normTemplateCanvas.getContext('2d', { willReadFrequently: true });
     const userCtx = normUserCanvas.getContext('2d', { willReadFrequently: true });
 
-    if (!templateCtx || !userCtx) return { score: 0, feedback: "Canvas context xatosi.", telemetry: { score: 0, Sc: 0, Si: 0, Po: 0 }};
+    if (!templateCtx || !userCtx) return { score: 0, feedback: "Canvas context xatosi." };
 
-    const templateImageData = templateCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    const userImageData = userCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    const templateData = templateCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
+    const userData = userCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
     
-    // Create binary masks
-    const M = toBinaryMask(templateImageData);
-    const U = toBinaryMask(userImageData);
+    let intersection = 0;
+    let userPixels = 0;
 
-    // Calculate distance transform for template
-    const D = distanceInside(M, CANVAS_SIZE, CANVAS_SIZE);
+    for (let i = 0; i < templateData.length; i += 4) {
+        const templateAlpha = templateData[i + 3];
+        const userAlpha = userData[i + 3];
 
-    // Create dilated masks for tolerance
-    const M_dilated = dilate(M, CANVAS_SIZE, CANVAS_SIZE, DILATION_RADIUS);
-    const U_dilated = dilate(U, CANVAS_SIZE, CANVAS_SIZE, DILATION_RADIUS);
-
-    // Calculate metrics
-    const Sc = softCoverage(U, M, D);
-    const Si = iou(U_dilated, M_dilated);
-    const Po = outsidePenalty(U, M_dilated);
+        if (userAlpha > 0) {
+            userPixels++;
+            if (templateAlpha > 0) {
+                intersection++;
+            }
+        }
+    }
     
-    // Compute final score
-    const score = computeScore(Sc, Si, Po);
-    
+    if (userPixels === 0) {
+        return { score: 0, feedback: "Iltimos, avval harfni chizing." };
+    }
+
+    const accuracy = (intersection / userPixels);
+    // Be more generous with the score
+    const score = Math.min(100, Math.round(accuracy * 100 * 1.2)); 
+
     let feedback = '';
     if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
     else if (score >= 85) feedback = "Ajoyib! Juda chiroyli chiqdi!";
@@ -271,9 +142,7 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     else if (score >= 50) feedback = "Yomon emas! Harfning umumiy shakliga va o'lchamiga ko'proq e'tibor bering.";
     else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
     
-    const telemetry = { score, Sc, Si, Po };
-
-    return { score, feedback, telemetry };
+    return { score, feedback };
 };
 
 
