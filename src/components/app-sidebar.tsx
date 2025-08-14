@@ -144,5 +144,3 @@ export default function AppSidebar() {
 
   return isMobile ? <MobileNav /> : <DesktopSidebar />;
 }
-
-    
