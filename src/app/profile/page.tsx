@@ -57,7 +57,7 @@ export default function ProfilePage() {
     }, [user]);
 
     if (!user) {
-        return null;
+        return null; // Or a loading skeleton
     }
     
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -107,14 +107,12 @@ export default function ProfilePage() {
                 <div className="md:col-span-1">
                     <Card>
                         <CardHeader className="items-center text-center">
-                            <div className="relative mb-4">
-                                <Avatar className="w-32 h-32 border-4 border-primary text-4xl">
-                                    <AvatarFallback className="font-bold">
-                                        {avatarFallback || <User className="w-16 h-16" />}
-                                    </AvatarFallback>
-                                </Avatar>
-                            </div>
-                            <CardTitle className="text-2xl">{user.firstName} {user.lastName}</CardTitle>
+                            <Avatar className="w-32 h-32 border-4 border-primary text-4xl">
+                                <AvatarFallback className="font-bold">
+                                    {avatarFallback || <User className="w-16 h-16" />}
+                                </AvatarFallback>
+                            </Avatar>
+                            <CardTitle className="text-2xl mt-4">{user.firstName} {user.lastName}</CardTitle>
                             <CardDescription>O'quvchi</CardDescription>
                         </CardHeader>
                         <CardContent className="text-center">

@@ -2,53 +2,61 @@
 'use client';
 import { useAuth } from '@/hooks/use-auth';
 import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Skeleton } from './ui/skeleton';
+
+const FullPageLoader = () => (
+    <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="w-full max-w-sm mx-auto space-y-4 p-4">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+        </div>
+    </div>
+);
+
 
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [isNavigating, setIsNavigating] = useState(false);
 
   const publicRoutes = ['/', '/login', '/signup'];
   const isPublicRoute = publicRoutes.includes(pathname);
 
   useEffect(() => {
     if (loading) {
-      return; // Wait until authentication check is complete
+      return; 
     }
 
-    if (!user && !isPublicRoute) {
-      // If user is not logged in and tries to access a protected route, redirect to login
-      router.push('/login');
-    } else if (user && (pathname === '/login' || pathname === '/signup' || pathname === '/')) {
-      // If user is logged in and on a public page (like login/signup/home), redirect to dashboard
-      router.push('/dashboard');
+    const targetPath = (user && isPublicRoute) ? '/dashboard' : (!user && !isPublicRoute) ? '/login' : null;
+
+    if (targetPath && pathname !== targetPath) {
+        setIsNavigating(true);
+        router.push(targetPath);
+        // A small timeout to allow the route change to begin before we stop showing the loader
+        setTimeout(() => setIsNavigating(false), 500);
     }
   }, [user, loading, router, pathname, isPublicRoute]);
 
-  // While checking auth, show a global loader or nothing, to prevent layout shifts
-  // On public routes, show content immediately.
-  // On protected routes, wait for auth check.
-  if (loading && !isPublicRoute) {
-     return (
-       <div className="flex min-h-screen items-center justify-center bg-background">
-            <div className="w-full max-w-sm mx-auto space-y-4">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-            </div>
-       </div>
-     )
+  if (loading || isNavigating) {
+     return <FullPageLoader />;
+  }
+  
+  // This case handles when the user is not logged in and trying to access a protected route
+  // The useEffect above will trigger a redirect, so we show a loader in the meantime.
+  if (!user && !isPublicRoute) {
+     return <FullPageLoader />;
   }
 
-  // If trying to access protected route while loading or not logged in, we show nothing (or loader)
-  // because the redirect will happen.
-   if (!user && !isPublicRoute) {
-    return null; // Or a loader
-  }
-
+  // This case handles when a logged-in user is on a public route.
+  // The useEffect will redirect.
+   if (user && isPublicRoute) {
+      return <FullPageLoader />;
+   }
 
   return <>{children}</>;
 };

@@ -1,13 +1,28 @@
 
 'use client';
 
-import { CheckCircle2, Lock, Star, UserPlus } from "lucide-react";
+import { CheckCircle2, Lock } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
 import { levels, LEVEL_PASS_THRESHOLD } from "@/lib/levels";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+
+const StatCard = ({ title, value, description, icon, a, b }: { title: string, value: string | number, description?: string, icon: React.ReactNode, a: any, c:any }) => (
+    <Card>
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+                {icon}
+                {title}
+            </CardTitle>
+        </CardHeader>
+        <CardContent>
+            <p className="text-4xl font-bold">{value}</p>
+            {description && <CardDescription>{description}</CardDescription>}
+        </CardContent>
+    </Card>
+);
 
 export default function DashboardPage() {
     const { totalScore, isLevelUnlocked, getBestScoreForLevel, goToLevel } = useGameState();
@@ -39,7 +54,7 @@ export default function DashboardPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                            <Star className="text-yellow-400" />
+                           Yulduzcha
                             Umumiy Ball
                         </CardTitle>
                     </CardHeader>
@@ -92,9 +107,15 @@ export default function DashboardPage() {
                             <Card 
                                 key={level.id}
                                 onClick={() => handleLevelSelect(level.id)}
-                                className={`transition-all hover:shadow-lg ${unlocked ? 'cursor-pointer hover:border-primary' : 'bg-muted/50 cursor-not-allowed'}`}
+                                className={`transition-all hover:shadow-lg relative overflow-hidden group ${unlocked ? 'cursor-pointer hover:border-primary' : 'bg-muted/50 cursor-not-allowed'}`}
                             >
-                                <CardHeader>
+                                <div 
+                                    className="absolute inset-0 bg-contain bg-center bg-no-repeat opacity-5 group-hover:opacity-10 transition-opacity duration-300"
+                                    style={{ 
+                                        backgroundImage: `url("data:image/svg+xml,%3Csvg width='200' height='200' viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cstyle%3E.cursive %7B font-family: 'Dancing Script', cursive; font-size: 150px; %7D%3C/style%3E%3Ctext x='50%25' y='50%25' dy='0.35em' text-anchor='middle' class='cursive' fill='%23${'000000'.substring(1)}'%3E${level.tasks[0].content}%3C/text%3E%3C/svg%3E")`
+                                    }}
+                                />
+                                <CardHeader className="relative z-10">
                                     <div className="flex justify-between items-start">
                                         <CardTitle className="text-xl">{level.title}</CardTitle>
                                         {passed ? (
@@ -107,7 +128,7 @@ export default function DashboardPage() {
                                         {unlocked ? `Eng yaxshi: ${Math.round(bestScore)}%` : `Qulfda`}
                                     </CardDescription>
                                 </CardHeader>
-                                <CardContent>
+                                <CardContent className="relative z-10">
                                     <Progress value={unlocked ? bestScore : 0} className="h-2" />
                                 </CardContent>
                             </Card>

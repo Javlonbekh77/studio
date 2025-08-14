@@ -104,7 +104,7 @@ export const useGameState = create<GameState>()(
 
                         const taskScores = level.tasks.map(task => newLevelScores[`${levelId}-${task.id}`] || 0);
                         const average = taskScores.length > 0 ? taskScores.reduce((a,b) => a + b, 0) / taskScores.length : 0;
-                        return sum + average;
+                        return sum + (average || 0); // Ensure not NaN
                     }, 0);
 
 
@@ -116,8 +116,6 @@ export const useGameState = create<GameState>()(
                     );
                     
                     let newUnlockedLevels = [...prevState.unlockedLevels];
-                    let nextLevelId = prevState.currentLevelId;
-                    let nextTaskIndex = prevState.currentTaskIndex;
 
                     if (allTasksPassed && levelIndex < levels.length - 1) {
                         const nextLevel = levels[levelIndex + 1];
@@ -126,21 +124,23 @@ export const useGameState = create<GameState>()(
                         }
                     }
 
-                    // Move to next task or level
-                    if (prevState.currentTaskIndex < currentLevel.tasks.length - 1) {
-                       setTimeout(() => {
-                           set({ currentTaskIndex: prevState.currentTaskIndex + 1 });
-                       }, 1500)
-                    } else { // Level finished
-                       const isLastLevel = levelIndex === levels.length - 1;
-                       if(!isLastLevel) {
-                         const nextLevel = levels[levelIndex + 1];
-                         if (newUnlockedLevels.includes(nextLevel.id)) {
-                            setTimeout(() => {
-                                set({ currentLevelId: nextLevel.id, currentTaskIndex: 0 });
-                            }, 1500)
-                         }
-                       }
+                    // Move to next task or level only if the current one was passed
+                    if (score >= LEVEL_PASS_THRESHOLD) {
+                        if (prevState.currentTaskIndex < currentLevel.tasks.length - 1) {
+                           setTimeout(() => {
+                               set({ currentTaskIndex: prevState.currentTaskIndex + 1 });
+                           }, 2000); // 2-second delay for celebration
+                        } else { // Level finished
+                           const isLastLevel = levelIndex === levels.length - 1;
+                           if(!isLastLevel) {
+                             const nextLevel = levels[levelIndex + 1];
+                             if (newUnlockedLevels.includes(nextLevel.id)) {
+                                setTimeout(() => {
+                                    set({ currentLevelId: nextLevel.id, currentTaskIndex: 0 });
+                                }, 2000); // 2-second delay
+                             }
+                           }
+                        }
                     }
 
                     return {

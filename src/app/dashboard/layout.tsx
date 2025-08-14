@@ -2,10 +2,9 @@
 'use client';
 import AppSidebar from '@/components/app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/use-auth.tsx';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
 import DashboardLoading from './loading';
 
 export default function DashboardLayout({

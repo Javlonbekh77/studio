@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { useAuth } from '@/hooks/use-auth';
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
   <motion.div
@@ -21,21 +22,30 @@ const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNod
 );
 
 export default function HomePage() {
+  const { user } = useAuth();
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-3">
+        <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-3">
             <Feather className="w-8 h-8 text-primary" />
             <span className="text-3xl font-bold font-cursive text-primary">HusniXat</span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">
-            <Button variant="ghost" asChild>
-                <Link href="/login">Kirish</Link>
-            </Button>
-            <Button asChild>
-                <Link href="/signup">Ro'yxatdan o'tish</Link>
-            </Button>
+            {user ? (
+                 <Button asChild>
+                    <Link href="/dashboard">Boshqaruv Paneli</Link>
+                </Button>
+            ) : (
+                <>
+                    <Button variant="ghost" asChild>
+                        <Link href="/login">Kirish</Link>
+                    </Button>
+                    <Button asChild>
+                        <Link href="/signup">Ro'yxatdan o'tish</Link>
+                    </Button>
+                </>
+            )}
         </nav>
       </header>
 
@@ -66,7 +76,7 @@ export default function HomePage() {
                 className="mt-10 flex justify-center"
             >
                 <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow">
-                <Link href="/dashboard">
+                <Link href="/signup">
                     Mashg'ulotni Boshlash <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
                 </Button>

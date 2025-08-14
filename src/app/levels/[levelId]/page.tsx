@@ -17,12 +17,14 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useGameState } from '@/hooks/use-game-state';
 import { useParams, useRouter } from 'next/navigation';
 import { levels, LEVEL_PASS_THRESHOLD } from '@/lib/levels';
 import { Progress } from '@/components/ui/progress';
 import { useSound } from '@/hooks/use-sound';
+import Confetti from 'react-confetti';
+import { useWindowSize } from 'react-use';
+
 
 interface AnalysisResult {
   score: number;
@@ -43,32 +45,42 @@ const compareImages = (data1: ImageData, data2: ImageData): number => {
     const pixels1 = data1.data;
     const pixels2 = data2.data;
     let matchingPixels = 0;
-    let totalPixels = 0;
+    let totalDrawnPixels = 0; // Pixels drawn by either user or template
+    let penalty = 0;
+    const penaltyFactor = 0.5; // How much to penalize for drawing outside template area
 
     for (let i = 0; i < pixels1.length; i += 4) {
-        // Compare alpha channels
-        const alpha1 = pixels1[i + 3] > 0;
-        const alpha2 = pixels2[i + 3] > 0;
+        const isDrawn1 = pixels1[i + 3] > 128; // User drawing
+        const isDrawn2 = pixels2[i + 3] > 128; // Template drawing
 
-        if (alpha1 || alpha2) {
-            totalPixels++;
-            if (alpha1 && alpha2) {
+        if (isDrawn1 || isDrawn2) {
+            totalDrawnPixels++;
+            if (isDrawn1 && isDrawn2) {
                 matchingPixels++;
+            } else if (isDrawn1 && !isDrawn2) {
+                // User drew where they shouldn't have
+                penalty++;
             }
         }
     }
 
-    return totalPixels > 0 ? (matchingPixels / totalPixels) * 100 : 0;
+    if (totalDrawnPixels === 0) return 100;
+
+    const overlapScore = (matchingPixels / totalDrawnPixels) * 100;
+    const penaltyScore = (penalty / totalDrawnPixels) * 100 * penaltyFactor;
+
+    return Math.max(0, overlapScore - penaltyScore);
 };
 
 
 export default function LevelPage() {
   const [strokeColor, setStrokeColor] = useState('#000000');
-  const [strokeWidth, setStrokeWidth] = useState(5);
+  const [strokeWidth, setStrokeWidth] = useState(15);
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [isClient, setIsClient] = useState(false);
-
+  const [showConfetti, setShowConfetti] = useState(false);
+  const { width, height } = useWindowSize();
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const templateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
@@ -92,7 +104,6 @@ export default function LevelPage() {
 
   useEffect(() => {
     setIsClient(true);
-    // Sync URL with game state on initial load
     if (levelId && levelId !== currentLevelId) {
         setCurrentLevelId(levelId);
     }
@@ -103,12 +114,11 @@ export default function LevelPage() {
     if (levelId !== currentLevelId) {
       router.replace(`/levels/${currentLevelId}`);
     }
-    handleClear(false); // don't play sound on auto-clear
+    handleClear(false);
   }, [currentLevelId, currentTaskIndex, levelId, router, isClient]);
 
   if (!isClient) {
-    // Render a loading state or skeleton screen on the server
-    return <div>Yuklanmoqda...</div>;
+    return <div className="text-center">Yuklanmoqda...</div>;
   }
 
   const currentTask = getCurrentTask();
@@ -132,39 +142,15 @@ export default function LevelPage() {
 
         const { width, height } = canvas;
         ctx.clearRect(0, 0, width, height);
-
+        
         const fontSize = isWord ? '150px' : '250px';
-        const svgText = `
-        <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-            <style>
-            .cursive { font-family: var(--font-cursive); font-size: ${fontSize}; }
-            </style>
-            <text
-            x="50%"
-            y="50%"
-            dy="0.35em"
-            text-anchor="middle"
-            class="cursive"
-            stroke="black"
-            fill="black"
-            stroke-width="1"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-            >
-            ${displayContent}
-            </text>
-        </svg>`;
-        const img = new Image();
-        const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(svgBlob);
-
-        img.onload = () => {
-            ctx.drawImage(img, 0, 0);
-            URL.revokeObjectURL(url);
-            resolve();
-        };
-        img.onerror = () => reject();
-        img.src = url;
+        ctx.font = `${fontSize} var(--font-cursive)`;
+        ctx.fillStyle = 'black';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        
+        ctx.fillText(displayContent, width / 2, height / 2);
+        resolve();
     });
 };
 
@@ -222,14 +208,16 @@ export default function LevelPage() {
         else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
         
         const result = { score, feedback };
+        
+        setAnalysis(result);
 
         if (result.score >= LEVEL_PASS_THRESHOLD) {
             playSound('success');
+            setShowConfetti(true);
+            setTimeout(() => setShowConfetti(false), 4000); 
         } else {
             playSound('error');
         }
-        
-        setAnalysis(result);
         
         setTimeout(() => {
             completeTask(result.score);
@@ -259,7 +247,7 @@ export default function LevelPage() {
   
   return (
     <div className="w-full max-w-2xl mx-auto">
-
+        {showConfetti && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} />}
         <Card className="w-full shadow-lg">
           <CardHeader>
              <CardTitle className="text-center text-xl sm:text-2xl font-semibold">"{displayContent}" yozing</CardTitle>
@@ -380,7 +368,7 @@ export default function LevelPage() {
                                 onClick={() => handleTaskSelect(index)}
                               >
                                 <div className="flex justify-between items-center">
-                                    <p className={`font-semibold ${isCurrent ? 'text-primary-foreground' : ''}`}>{taskName}</p>
+                                    <p className={`font-semibold ${isCurrent ? 'text-primary' : 'text-foreground'}`}>{taskName}</p>
                                     {score > 0 && (
                                         <div className={`flex items-center gap-2 font-bold ${passed ? 'text-green-600' : 'text-destructive'}`}>
                                             {passed ? <CheckCircle className="w-5 h-5"/> : <XCircle className="w-5 h-5"/>}

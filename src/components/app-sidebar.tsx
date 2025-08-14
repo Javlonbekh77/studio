@@ -32,7 +32,7 @@ const menuItems = [
 function DesktopSidebar() {
   const pathname = usePathname();
   const { currentLevelId } = useGameState();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -50,7 +50,7 @@ function DesktopSidebar() {
   return (
     <aside className="hidden md:flex flex-col w-64 border-r bg-background fixed top-0 left-0 h-full">
       <div className="p-4 border-b">
-         <Link href="/dashboard" className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
+         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
             <Feather className="w-8 h-8 text-primary" />
             <h1 className="text-2xl font-bold font-cursive">HusniXat</h1>
         </Link>
@@ -111,7 +111,7 @@ function MobileNav() {
     };
     
     // Bottom Tab Bar for mobile
-    const BottomTabBar = () => (
+    return (
          <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t border-border md:hidden">
             <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
                 {menuItems.map(item => (
@@ -120,7 +120,9 @@ function MobileNav() {
                         href={getHref(item.href)} 
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-5 hover:bg-muted group",
-                            pathname.startsWith(item.href) ? "text-primary" : "text-muted-foreground"
+                            (pathname.startsWith(item.href) && item.href !== '/dashboard') || (pathname === '/dashboard' && item.href === '/dashboard')
+                            ? "text-primary" 
+                            : "text-muted-foreground"
                         )}
                     >
                         <item.icon className="w-6 h-6 mb-1"/>
@@ -129,12 +131,6 @@ function MobileNav() {
                 ))}
             </div>
         </div>
-    );
-
-    return (
-        <>
-            <BottomTabBar />
-        </>
     );
 }
 
