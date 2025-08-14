@@ -4,7 +4,7 @@ import { Inter, Dancing_Script } from 'next/font/google';
 import { Toaster } from "@/components/ui/toaster";
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
-import { AuthProvider } from '@/hooks/use-auth';
+import { AuthProvider } from '@/hooks/use-auth.tsx';
 import { AppProvider } from '@/components/app-provider';
 
 
@@ -31,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="uz" className={`light ${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
+    <html lang="uz" className={`${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
       <body>
         <AuthProvider>
           <AppProvider>

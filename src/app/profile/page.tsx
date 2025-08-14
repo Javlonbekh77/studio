@@ -10,14 +10,20 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
 import { levels } from "@/lib/levels";
-import { Camera, User, Edit, Loader2 } from "lucide-react";
+import { Camera, User, Edit, Loader2, LogOut } from "lucide-react";
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useToast } from '@/hooks/use-toast';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { ThemeSwitcher } from '@/components/theme-switcher';
+import { useRouter } from 'next/navigation';
+import { Separator } from '@/components/ui/separator';
 
 export default function ProfilePage() {
     const { totalScore, unlockedLevels } = useGameState();
-    const { user, updateUser, loading: authLoading } = useAuth();
+    const { user, updateUser, loading: authLoading, logout } = useAuth();
     const { toast } = useToast();
+    const isMobile = useIsMobile();
+    const router = useRouter();
 
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState({
@@ -72,6 +78,10 @@ export default function ProfilePage() {
         }
     };
 
+    const handleLogout = async () => {
+        await logout();
+        router.push('/');
+    };
 
     const progress = (unlockedLevels.length / levels.length) * 100;
     const avatarFallback = (user.firstName?.[0] || '') + (user.lastName?.[0] || '');
@@ -90,7 +100,7 @@ export default function ProfilePage() {
                             <div className="relative mb-4">
                                 <Avatar className="w-32 h-32 border-4 border-primary text-4xl">
                                     <AvatarImage src="https://placehold.co/128x128.png" alt={user.firstName} />
-                                    <AvatarFallback>
+                                    <AvatarFallback className="font-bold">
                                         {avatarFallback || <User className="w-16 h-16" />}
                                     </AvatarFallback>
                                 </Avatar>
@@ -168,6 +178,22 @@ export default function ProfilePage() {
                     </Card>
                 </div>
             </div>
+
+            {isMobile && (
+                <Card className="mt-8">
+                    <CardHeader>
+                        <CardTitle>Sozlamalar</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <ThemeSwitcher />
+                         <Separator />
+                         <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-500/10" onClick={handleLogout}>
+                            <LogOut className="mr-2 h-5 w-5" />
+                            Profildan Chiqish
+                        </Button>
+                    </CardContent>
+                </Card>
+            )}
         </div>
     );
 }

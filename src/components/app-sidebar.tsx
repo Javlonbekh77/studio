@@ -3,16 +3,13 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, PencilRuler, Medal, User, BarChart4, LogOut, Settings } from 'lucide-react';
-import { SidebarProvider as RootSidebarProvider, useSidebar } from '@/components/ui/sidebar';
+import { LayoutDashboard, PencilRuler, Medal, User, BarChart4, LogOut, Settings, Feather } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
-
-export const SidebarProvider = RootSidebarProvider;
 
 const menuItems = [
     { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
@@ -30,12 +27,12 @@ function DesktopSidebar() {
 
   const handleLogout = async () => {
     await logout();
-    router.push('/login');
+    router.push('/');
   };
 
   const getHref = (href: string) => {
     if (href.startsWith('/levels/')) {
-      return `/levels/${currentLevelId}`;
+      return `/levels/${currentLevelId || 'level-1'}`;
     }
     return href;
   };
@@ -43,9 +40,9 @@ function DesktopSidebar() {
   return (
     <aside className="hidden md:flex flex-col w-64 border-r bg-background fixed top-0 left-0 h-full">
       <div className="p-4 border-b">
-         <Link href="/" className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
-            <PencilRuler className="w-8 h-8 text-primary" />
-            <h1 className="text-2xl font-bold">HusniXat</h1>
+         <Link href="/dashboard" className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
+            <Feather className="w-8 h-8 text-primary" />
+            <h1 className="text-2xl font-bold font-cursive">HusniXat</h1>
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
@@ -84,7 +81,7 @@ function MobileBottomNav() {
 
      const getHref = (href: string) => {
         if (href.startsWith('/levels/')) {
-            return `/levels/${currentLevelId}`;
+            return `/levels/${currentLevelId || 'level-1'}`;
         }
         return href;
     };
@@ -93,7 +90,7 @@ function MobileBottomNav() {
         <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t shadow-t-lg z-50">
             <div className="flex justify-around items-center h-16">
                  {menuItems.map(item => {
-                    const isActive = pathname === getHref(item.href);
+                    const isActive = pathname.startsWith(item.href.split('/')[1]); // more robust active check
                     return (
                         <Link key={item.href} href={getHref(item.href)} className={cn(
                             "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
@@ -121,6 +118,3 @@ export default function AppSidebar() {
     </>
   );
 }
-
-// Keep SidebarTrigger for any potential future use if design changes back.
-export { SidebarTrigger } from '@/components/ui/sidebar';

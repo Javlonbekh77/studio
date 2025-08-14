@@ -74,7 +74,7 @@ const checkCalligraphyFlow = ai.defineFlow(
   },
   async input => {
     // Ensure there is something drawn by the user.
-    if (input.userDrawingDataUri.startsWith('data:image/png;base64,iVBORw0KGgoAAAANSUhEUg')) {
+    if (input.userDrawingDataUri === 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=') {
         return {
             score: 0,
             feedback: "Iltimos, tekshirishdan oldin biror narsa chizing."

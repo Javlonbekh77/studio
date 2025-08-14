@@ -1,17 +1,33 @@
 
 'use client';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Feather, Star, CheckCircle } from 'lucide-react';
+import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users } from 'lucide-react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
+
+const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 50 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.5, delay: index * 0.2 }}
+    className="p-8 bg-card rounded-2xl shadow-sm border transition-all duration-300 hover:shadow-xl hover:border-primary hover:-translate-y-2 cursor-default"
+  >
+    <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mx-auto mb-6">
+      {icon}
+    </div>
+    <h3 className="text-2xl font-bold text-center">{title}</h3>
+    <p className="mt-4 text-muted-foreground text-center">{description}</p>
+  </motion.div>
+);
 
 export default function HomePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
-      <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-        <div className="flex items-center gap-2">
+      <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex justify-between items-center">
+        <div className="flex items-center gap-3">
             <Feather className="w-8 h-8 text-primary" />
-            <h1 className="text-2xl font-bold">HusniXat</h1>
+            <span className="text-3xl font-bold font-cursive text-primary">HusniXat</span>
         </div>
         <nav className="flex items-center gap-2 sm:gap-4">
             <Button variant="ghost" asChild>
@@ -23,55 +39,95 @@ export default function HomePage() {
         </nav>
       </header>
 
-      <main className="flex-1 flex items-center">
-        <div
-          className="container mx-auto px-4 sm:px-6 lg:px-8 text-center"
-        >
-          <h1
-            className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground"
-          >
-            <span className="text-primary">HusniXat</span> yordamida yozishni
-            <br />
-            o'yin bilan o'rganing
-          </h1>
-          <p
-            className="mt-4 max-w-3xl mx-auto text-lg sm:text-xl text-muted-foreground"
-          >
-            Farzandingiz uchun interaktiv va qiziqarli o'quv platformasi. Har bir harfni chizishdan zavqlaning va sun'iy intellekt yordamida o'z yutuqlaringizni real vaqtda kuzatib boring!
-          </p>
-          <div className="mt-8 flex justify-center">
-            <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow">
-              <Link href="/dashboard">
-                Mashg'ulotni Boshlash <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </Button>
-          </div>
-          <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="p-6 bg-card rounded-xl shadow-sm border transition-all duration-300 hover:shadow-lg hover:border-primary hover:-translate-y-1 cursor-default">
-                <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mx-auto mb-4">
-                    <Feather className="h-6 w-6" />
+      <main className="flex-1">
+        <section className="container mx-auto px-4 sm:px-6 lg:px-8 text-center py-20 sm:py-28">
+            <motion.h1
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7 }}
+                className="text-4xl sm:text-6xl font-extrabold tracking-tight text-foreground"
+            >
+                <span className="font-cursive text-primary">HusniXat</span> yordamida yozishni
+                <br />
+                o'yin bilan o'rganing
+            </motion.h1>
+            <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.7, delay: 0.3 }}
+                className="mt-6 max-w-3xl mx-auto text-lg sm:text-xl text-muted-foreground"
+            >
+                Farzandingiz uchun interaktiv va qiziqarli o'quv platformasi. Har bir harfni chizishdan zavqlaning va sun'iy intellekt yordamida o'z yutuqlaringizni real vaqtda kuzatib boring!
+            </motion.p>
+            <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: 0.6 }}
+                className="mt-10 flex justify-center"
+            >
+                <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow">
+                <Link href="/dashboard">
+                    Mashg'ulotni Boshlash <ArrowRight className="ml-2 h-5 w-5" />
+                </Link>
+                </Button>
+            </motion.div>
+        </section>
+
+        <section className="bg-muted/50 py-20 sm:py-24">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="text-center mb-12">
+                     <h2 className="text-3xl sm:text-4xl font-bold">Afzalliklarimiz</h2>
+                     <p className="mt-4 text-lg text-muted-foreground">Nima uchun HusniXat eng yaxshi tanlov?</p>
                 </div>
-                <h3 className="text-xl font-bold">Interaktiv Mashqlar</h3>
-                <p className="mt-2 text-muted-foreground text-sm">Harflarni to'g'ri chizishni o'rgatuvchi aqlli andozalar va real vaqtli tahlil.</p>
-            </div>
-             <div className="p-6 bg-card rounded-xl shadow-sm border transition-all duration-300 hover:shadow-lg hover:border-primary hover:-translate-y-1 cursor-default">
-                <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mx-auto mb-4">
-                    <Star className="h-6 w-6" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <FeatureCard
+                        index={0}
+                        icon={<Pencil className="h-8 w-8" />}
+                        title="Interaktiv Mashqlar"
+                        description="Harflarni to'g'ri chizishni o'rgatuvchi aqlli andozalar va sun'iy intellektdan real vaqtli tahlil."
+                    />
+                    <FeatureCard
+                        index={1}
+                        icon={<Star className="h-8 w-8" />}
+                        title="O'yinlashtirilgan Tizim"
+                        description="Ballar, yutuqlar va yangi bosqichlar bilan o'rganish jarayonini motivatsiyaga to'ldiring."
+                    />
+                    <FeatureCard
+                        index={2}
+                        icon={<CheckCircle className="h-8 w-8" />}
+                        title="Doimiy Rivojlanish"
+                        description="Statistika sahifasi orqali yutuqlaringizni kuzatib boring va o'sishni his qiling."
+                    />
                 </div>
-                <h3 className="text-xl font-bold">O'yinlashtirilgan Tizim</h3>
-                <p className="mt-2 text-muted-foreground text-sm">Ballar, yutuqlar va yangi bosqichlar bilan o'rganish jarayonini motivatsiyaga to'ldiring.</p>
             </div>
-             <div className="p-6 bg-card rounded-xl shadow-sm border transition-all duration-300 hover:shadow-lg hover:border-primary hover:-translate-y-1 cursor-default">
-                <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mx-auto mb-4">
-                    <CheckCircle className="h-6 w-6" />
+        </section>
+        
+         <section className="py-20 sm:py-24">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="text-center mb-12">
+                     <h2 className="text-3xl sm:text-4xl font-bold">HusniXat kimlar uchun?</h2>
                 </div>
-                <h3 className="text-xl font-bold">Doimiy Rivojlanish</h3>
-                <p className="mt-2 text-muted-foreground text-sm">Statistika sahifasi orqali yutuqlaringizni kuzatib boring va o'sishni his qiling.</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 text-center">
+                    <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0 }}>
+                        <Users className="h-12 w-12 mx-auto text-primary mb-4" />
+                        <h3 className="text-xl font-semibold">Maktabgacha yoshdagi bolalar</h3>
+                        <p className="text-muted-foreground mt-2">Harflar bilan endi tanishayotgan kichkintoylar uchun ilk qadamlar.</p>
+                    </motion.div>
+                    <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
+                        <Feather className="h-12 w-12 mx-auto text-primary mb-4" />
+                        <h3 className="text-xl font-semibold">Boshlang'ich sinf o'quvchilari</h3>
+                        <p className="text-muted-foreground mt-2">Yozuvini chiroyli va bexato qilishni xohlaydigan o'quvchilar.</p>
+                    </motion.div>
+                    <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.4 }}>
+                        <Target className="h-12 w-12 mx-auto text-primary mb-4" />
+                        <h3 className="text-xl font-semibold">Ota-onalar va o'qituvchilar</h3>
+                        <p className="text-muted-foreground mt-2">Farzandining bilim olish jarayonini qiziqarli va samarali qilishni istaganlar.</p>
+                    </motion.div>
+                </div>
             </div>
-          </div>
-        </div>
+        </section>
       </main>
-       <footer className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-muted-foreground">
+       <footer className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-muted-foreground border-t">
         © {new Date().getFullYear()} HusniXat. Barcha huquqlar himoyalangan.
       </footer>
     </div>
