@@ -32,76 +32,15 @@ interface AnalysisResult {
   feedback: string;
 }
 
-const getBoundingBox = (ctx: CanvasRenderingContext2D, canvasWidth: number, canvasHeight: number): { minX: number; minY: number; maxX: number; maxY: number } | null => {
-    const imageData = ctx.getImageData(0, 0, canvasWidth, canvasHeight);
-    const { data, width, height } = imageData;
-    let minX = width, minY = height, maxX = -1, maxY = -1;
-    let hasContent = false;
-
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            // Alpha channel is at index 3
-            if (data[(y * width + x) * 4 + 3] > 0) {
-                minX = Math.min(minX, x);
-                minY = Math.min(minY, y);
-                maxX = Math.max(maxX, x);
-                maxY = Math.max(maxY, y);
-                hasContent = true;
-            }
-        }
-    }
-    return hasContent ? { minX, minY, maxX, maxY } : null;
-};
-
-// Creates a new canvas with the content normalized (scaled and centered)
-const normalizeCanvas = (sourceCanvas: HTMLCanvasElement): HTMLCanvasElement => {
-    const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
-    if (!sourceCtx) throw new Error("Could not get source context for normalization");
-
-    const boundingBox = getBoundingBox(sourceCtx, sourceCanvas.width, sourceCanvas.height);
-
-    const destCanvas = document.createElement('canvas');
-    destCanvas.width = sourceCanvas.width;
-    destCanvas.height = sourceCanvas.height;
-    const destCtx = destCanvas.getContext('2d', { willReadFrequently: true });
-     if (!destCtx) throw new Error("Could not get destination context for normalization");
-
-    if (boundingBox) {
-        const contentWidth = boundingBox.maxX - boundingBox.minX;
-        const contentHeight = boundingBox.maxY - boundingBox.minY;
-
-        if(contentWidth <= 0 || contentHeight <= 0) return destCanvas;
-
-        const scale = Math.min(destCanvas.width / contentWidth, destCanvas.height / contentHeight) * 0.8; // 80% scale
-        const scaledWidth = contentWidth * scale;
-        const scaledHeight = contentHeight * scale;
-
-        const dx = (destCanvas.width - scaledWidth) / 2;
-        const dy = (destCanvas.height - scaledHeight) / 2;
-        
-        destCtx.drawImage(
-            sourceCanvas,
-            boundingBox.minX, boundingBox.minY, contentWidth, contentHeight, // source rect
-            dx, dy, scaledWidth, scaledHeight      // destination rect
-        );
-    }
-    
-    return destCanvas;
-};
-
-
 // "Intelligent" shape comparison using a simplified pixel-matching approach
 const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): number => {
-    const normalizedTemplate = normalizeCanvas(templateCanvas);
-    const normalizedUser = normalizeCanvas(userCanvas);
-
-    const templateCtx = normalizedTemplate.getContext('2d', { willReadFrequently: true });
-    const userCtx = normalizedUser.getContext('2d', { willReadFrequently: true });
+    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
+    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
 
     if (!templateCtx || !userCtx) return 0;
 
-    const templateData = templateCtx.getImageData(0, 0, normalizedTemplate.width, normalizedTemplate.height).data;
-    const userData = userCtx.getImageData(0, 0, normalizedUser.width, normalizedUser.height).data;
+    const templateData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height).data;
+    const userData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
 
     let intersection = 0;
     let templatePixels = 0;
@@ -109,8 +48,8 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     let totalUserPixels = 0;
 
     for (let i = 0; i < templateData.length; i += 4) {
-        const templatePixelOn = templateData[i + 3] > 128;
-        const userPixelOn = userData[i + 3] > 128;
+        const templatePixelOn = templateData[i + 3] > 0; // Check alpha channel for template
+        const userPixelOn = userData[i + 3] > 0;       // Check alpha channel for user drawing
 
         if (templatePixelOn) {
             templatePixels++;
@@ -127,19 +66,21 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
         }
     }
     
-    if (templatePixels === 0) {
-      return totalUserPixels > 0 ? 0 : 100;
+    if (templatePixels === 0 || totalUserPixels === 0) {
+      return 0; // Nothing to compare
     }
     
+    // Score based on how much of the template is covered
     const overlapScore = (intersection / templatePixels) * 100;
 
     // Penalize for drawing outside the template shape
-    const penalty = totalUserPixels > 0 ? (userPixelsOutside / totalUserPixels) * 100 : 0;
+    // The penalty is proportional to the amount of "ink" wasted outside
+    const penalty = (userPixelsOutside / totalUserPixels) * 100;
     
     // Combine scores. We give more weight to the overlap.
-    const finalScore = Math.max(0, overlapScore - penalty * 0.5);
+    const finalScore = Math.max(0, overlapScore - penalty * 0.75); // Penalty is significant
 
-    // Boost score slightly to feel more generous
+    // Boost score slightly to feel more generous for good attempts
     const boostedScore = Math.min(100, finalScore * 1.2);
 
     return boostedScore;
@@ -186,7 +127,7 @@ export default function LevelPage() {
     if (!isClient) return;
     // Check if the router is trying to go to a different level than the current state
     // This can happen on initial load or when the user manually changes the URL
-    if (levelId !== currentLevelId) {
+    if (currentLevelId && levelId !== currentLevelId) {
       // It's safer to redirect to the level managed by the state
       // to avoid inconsistencies
       router.replace(`/levels/${currentLevelId}`);
@@ -206,8 +147,10 @@ export default function LevelPage() {
   if (!currentTask || !currentLevel) {
     // This can happen briefly during a redirect or if state is invalid
     // Redirecting to dashboard is a safe fallback
-    router.push('/dashboard');
-    return null; // Render nothing while redirecting
+    if(typeof window !== "undefined") {
+      router.push('/dashboard');
+    }
+    return <LevelLoading />;
   }
 
   const displayContent = currentTask.content;
@@ -226,7 +169,7 @@ export default function LevelPage() {
         
         const fontSize = isWord ? '150px' : '250px';
         ctx.font = `${fontSize} var(--font-cursive)`;
-        ctx.fillStyle = 'black';
+        ctx.fillStyle = 'black'; // Use a solid color for pixel analysis
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         
@@ -463,3 +406,5 @@ export default function LevelPage() {
     </div>
   );
 }
+
+    
