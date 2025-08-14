@@ -5,7 +5,6 @@ import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import ProfileLoading from './loading';
-import { SidebarTrigger } from '@/components/ui/sidebar';
 
 export default function ProfileLayout({
   children,
@@ -28,10 +27,7 @@ export default function ProfileLayout({
     <SidebarProvider>
       <div className="flex min-h-screen">
         <AppSidebar />
-        <main className="flex-1 h-full">
-            <div className="p-4 md:hidden">
-                 <SidebarTrigger />
-            </div>
+        <main className="flex-1 h-full pb-20 md:pb-0">
           {children}
         </main>
       </div>

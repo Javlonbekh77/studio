@@ -8,7 +8,6 @@ import { useGameState } from "@/hooks/use-game-state";
 import { levels, LEVEL_PASS_THRESHOLD } from "@/lib/levels";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export default function DashboardPage() {
     const { totalScore, isLevelUnlocked, getBestScoreForLevel, goToLevel } = useGameState();
@@ -29,7 +28,6 @@ export default function DashboardPage() {
         <div className="container mx-auto p-4 md:p-8 flex-1">
             <header className="mb-8">
                 <div className="flex items-center gap-4">
-                    <SidebarTrigger className="md:hidden"/>
                     <div>
                         <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">Boshqaruv Paneli</h1>
                         <p className="text-muted-foreground mt-2 text-md sm:text-lg">Yutuqlaringizni kuzatib boring va yangi bosqichlarni oching!</p>

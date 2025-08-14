@@ -1,6 +1,6 @@
 
 'use client';
-import AppSidebar, { SidebarProvider, SidebarTrigger } from '@/components/app-sidebar';
+import AppSidebar, { SidebarProvider } from '@/components/app-sidebar';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -49,7 +49,7 @@ export default function DashboardLayout({
     <SidebarProvider>
       <div className="flex min-h-screen">
         <AppSidebar />
-        <main className="flex-1 h-full">
+        <main className="flex-1 h-full pb-20 md:pb-0">
           {children}
         </main>
       </div>

@@ -1,7 +1,9 @@
+
 'use client';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { levels, LEVEL_PASS_THRESHOLD, Level, Task } from '@/lib/levels';
+import { useSound } from './use-sound';
 
 interface GameState {
     totalScore: number;
@@ -20,7 +22,7 @@ interface GameState {
     resetProgress: () => void;
     goToLevel: (levelId: string) => void;
     goToTask: (taskIndex: number) => void;
-    setCurrentLevelId: (levelId: string) => void; // New action
+    setCurrentLevelId: (levelId: string) => void; 
 }
 
 const getInitialState = () => ({
@@ -52,14 +54,19 @@ export const useGameState = create<GameState>()(
             },
             
             getBestScoreForLevel: (levelId: string) => {
-                return get().levelScores[levelId] || 0;
+                const level = levels.find(l => l.id === levelId);
+                if (!level) return 0;
+                const taskScores = level.tasks.map(task => get().getBestScoreForTask(levelId, task.id));
+                if (taskScores.length === 0) return 0;
+                const totalScore = taskScores.reduce((a, b) => a + b, 0);
+                return totalScore / taskScores.length;
             },
             
             getBestScoreForTask: (levelId: string, taskId: string) => {
                 return get().levelScores[`${levelId}-${taskId}`] || 0;
             },
 
-            goToLevel: (levelId) => {
+            goToLevel: (levelId: string) => {
                 if (get().isLevelUnlocked(levelId)) {
                     set({ currentLevelId: levelId, currentTaskIndex: 0 });
                 }
@@ -80,73 +87,69 @@ export const useGameState = create<GameState>()(
             },
 
             completeTask: (score) => {
-                const state = get();
-                const currentLevel = state.getCurrentLevel();
-                const currentTask = state.getCurrentTask();
-                const taskKey = `${currentLevel.id}-${currentTask.id}`;
-                
-                const oldTaskScore = state.getBestScoreForTask(currentLevel.id, currentTask.id);
-                const newTaskScore = Math.max(oldTaskScore, score);
-
-                // Update score for the specific task if it's better
-                if (newTaskScore > oldTaskScore) {
-                     set(prevState => ({
-                        levelScores: {
-                            ...prevState.levelScores,
-                            [taskKey]: newTaskScore,
-                        }
-                    }));
-                }
-
-                // Recalculate average score for the level
-                const levelTasks = currentLevel.tasks;
-                const bestScoresForLevelTasks = levelTasks.map(task => get().getBestScoreForTask(currentLevel.id, task.id));
-                const totalScoreForLevel = bestScoresForLevelTasks.reduce((a, b) => a + b, 0);
-                const averageLevelScore = totalScoreForLevel / levelTasks.length;
-                
-                // Update total score and level score
                 set(prevState => {
-                    const oldLevelScore = prevState.levelScores[currentLevel.id] || 0;
+                    const currentLevel = prevState.getCurrentLevel();
+                    const currentTask = prevState.getCurrentTask();
+                    const taskKey = `${currentLevel.id}-${currentTask.id}`;
                     
-                    // Recalculate total score from scratch for accuracy
-                    const allLevelIds = Object.keys(prevState.levelScores).filter(k => !k.includes('task-'));
-                    const newTotalScore = allLevelIds.reduce((sum, id) => {
-                        return sum + (id === currentLevel.id ? averageLevelScore : (prevState.levelScores[id] || 0));
+                    const oldTaskScore = prevState.levelScores[taskKey] || 0;
+                    const newTaskScore = Math.max(oldTaskScore, score);
+                    
+                    const newLevelScores = { ...prevState.levelScores, [taskKey]: newTaskScore };
+
+                    // Recalculate total score
+                    const allLevelIds = [...new Set(Object.keys(newLevelScores).map(k => k.split('-task-')[0]))];
+                    const newTotalScore = allLevelIds.reduce((sum, levelId) => {
+                        const level = levels.find(l => l.id === levelId);
+                        if (!level) return sum;
+
+                        const taskScores = level.tasks.map(task => newLevelScores[`${levelId}-${task.id}`] || 0);
+                        const average = taskScores.length > 0 ? taskScores.reduce((a,b) => a + b, 0) / taskScores.length : 0;
+                        return sum + average;
                     }, 0);
 
-                    return {
-                        levelScores: { ...prevState.levelScores, [currentLevel.id]: averageLevelScore },
-                        totalScore: newTotalScore
-                    }
-                });
 
-
-                // Check if can proceed to next task or level
-                if (state.currentTaskIndex < currentLevel.tasks.length - 1) {
-                    setTimeout(() => {
-                        set({ currentTaskIndex: state.currentTaskIndex + 1 });
-                    }, 1500);
-                } else {
-                    // Level completed, check for unlock
+                    // Unlock next level if needed
                     const levelIndex = levels.findIndex(l => l.id === currentLevel.id);
-                    
-                    const allTasksPassed = bestScoresForLevelTasks.every(
-                        taskScore => taskScore >= LEVEL_PASS_THRESHOLD
+                    const allTasksInLevel = currentLevel.tasks;
+                    const allTasksPassed = allTasksInLevel.every(
+                        task => (newLevelScores[`${currentLevel.id}-${task.id}`] || 0) >= LEVEL_PASS_THRESHOLD
                     );
+                    
+                    let newUnlockedLevels = [...prevState.unlockedLevels];
+                    let nextLevelId = prevState.currentLevelId;
+                    let nextTaskIndex = prevState.currentTaskIndex;
 
                     if (allTasksPassed && levelIndex < levels.length - 1) {
                         const nextLevel = levels[levelIndex + 1];
-                        if (!state.unlockedLevels.includes(nextLevel.id)) {
-                             set(prevState => ({
-                                unlockedLevels: [...prevState.unlockedLevels, nextLevel.id]
-                            }));
+                        if (!newUnlockedLevels.includes(nextLevel.id)) {
+                            newUnlockedLevels.push(nextLevel.id);
                         }
-                         // Automatically move to the next level
-                         setTimeout(() => {
-                            set({ currentLevelId: nextLevel.id, currentTaskIndex: 0 });
-                        }, 1500);
                     }
-                }
+
+                    // Move to next task or level
+                    if (prevState.currentTaskIndex < currentLevel.tasks.length - 1) {
+                       setTimeout(() => {
+                           set({ currentTaskIndex: prevState.currentTaskIndex + 1 });
+                       }, 1500)
+                    } else { // Level finished
+                       const isLastLevel = levelIndex === levels.length - 1;
+                       if(!isLastLevel) {
+                         const nextLevel = levels[levelIndex + 1];
+                         if (newUnlockedLevels.includes(nextLevel.id)) {
+                            setTimeout(() => {
+                                set({ currentLevelId: nextLevel.id, currentTaskIndex: 0 });
+                            }, 1500)
+                         }
+                       }
+                    }
+
+                    return {
+                        levelScores: newLevelScores,
+                        totalScore: newTotalScore,
+                        unlockedLevels: newUnlockedLevels,
+                    };
+                });
             },
             
             resetProgress: () => {
