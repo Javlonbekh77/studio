@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
 import { levels } from "@/lib/levels";
-import { Camera, User, Edit, Loader2, LogOut } from "lucide-react";
+import { User, Edit, Loader2, LogOut } from "lucide-react";
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -99,15 +99,10 @@ export default function ProfilePage() {
                         <CardHeader className="items-center text-center">
                             <div className="relative mb-4">
                                 <Avatar className="w-32 h-32 border-4 border-primary text-4xl">
-                                    <AvatarImage src="https://placehold.co/128x128.png" alt={user.firstName} />
                                     <AvatarFallback className="font-bold">
                                         {avatarFallback || <User className="w-16 h-16" />}
                                     </AvatarFallback>
                                 </Avatar>
-                                <Button size="icon" className="absolute bottom-1 right-1 rounded-full h-8 w-8">
-                                    <Camera className="h-4 w-4"/>
-                                    <span className="sr-only">Rasmni o'zgartirish</span>
-                                </Button>
                             </div>
                             <CardTitle className="text-2xl">{user.firstName} {user.lastName}</CardTitle>
                             <CardDescription>O'quvchi</CardDescription>
