@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/use-auth.tsx';
 
 
 export default function AppSidebar() {
@@ -53,7 +53,7 @@ export default function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
             <PencilRuler className="w-8 h-8 text-primary" />
-            <h1 className="text-2xl font-bold">HusniXat</h1>
+            <h1 className="text-2xl font-bold group-data-[state=collapsed]/sidebar:hidden">HusniXat</h1>
         </div>
         <SidebarTrigger />
       </SidebarHeader>

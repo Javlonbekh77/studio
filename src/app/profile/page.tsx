@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
 import { levels } from "@/lib/levels";
 import { Camera, User, Edit, Loader2 } from "lucide-react";
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/use-auth.tsx';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {

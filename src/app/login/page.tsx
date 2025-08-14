@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Feather, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/use-auth.tsx';
 
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
