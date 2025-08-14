@@ -47,29 +47,40 @@ export default function StatisticsPage() {
         passed: getChapterProgress(chapter.id) >= 100,
     }));
 
-    const allTasks: (Task & {levelId: string, chapterId: string})[] = chapters.flatMap(chapter => 
-        chapter.levels.flatMap(level => 
-            level.tasks.map(task => ({ ...task, levelId: level.id, chapterId: chapter.id }))
+    const allLetterTasks = chapters.flatMap(chapter =>
+        chapter.levels.flatMap(level =>
+            level.tasks
+                .filter(task => task.type === 'letter')
+                .map(task => ({
+                    ...task,
+                    levelId: level.id,
+                    score: getBestScoreForTask(level.id, task.id)
+                }))
         )
     );
+    
+    const letterScores: Record<string, { totalScore: number; count: number }> = {};
+    
+    allLetterTasks.forEach(task => {
+        const letter = task.content.toLowerCase().replace(/ʻ/g, "'");
+        if (!letterScores[letter]) {
+            letterScores[letter] = { totalScore: 0, count: 0 };
+        }
+        if (task.score > 0) { // Only count tasks that have been attempted
+            letterScores[letter].totalScore += task.score;
+            letterScores[letter].count++;
+        }
+    });
 
-    const hardestTasks = allTasks
-        .map(task => ({
-            name: task.content,
-            score: getBestScoreForTask(task.levelId, task.id),
+    const letterPerformanceData = Object.entries(letterScores)
+        .map(([letter, data]) => ({
+            name: letter.length > 1 ? letter : letter.toUpperCase(),
+            score: data.count > 0 ? Math.round(data.totalScore / data.count) : 0
         }))
-        .filter(task => task.score > 0 && task.score < LEVEL_PASS_THRESHOLD)
-        .sort((a, b) => a.score - b.score)
-        .slice(0, 5);
+        .filter(item => item.score > 0);
 
-    const bestTasks = allTasks
-        .map(task => ({
-            name: task.content,
-            score: getBestScoreForTask(task.levelId, task.id),
-        }))
-        .filter(task => task.score >= 95)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 5);
+    const bestLetters = [...letterPerformanceData].sort((a, b) => b.score - a.score).slice(0, 5);
+    const hardestLetters = [...letterPerformanceData].filter(l => l.score < LEVEL_PASS_THRESHOLD).sort((a, b) => a.score - b.score).slice(0, 5);
         
     const passedCount = chapterPerformanceData.filter(l => l.passed).length;
     const failedCount = chapters.length - passedCount;
@@ -174,33 +185,33 @@ export default function StatisticsPage() {
             <div className="grid gap-6 md:grid-cols-2">
                  <Card>
                     <CardHeader>
-                        <CardTitle>Eng Yaxshi Natijalar (95% dan yuqori)</CardTitle>
-                        <CardDescription>Siz mukammal bajargan vazifalar.</CardDescription>
+                        <CardTitle>Eng Yaxshi O'zlashtirilgan Harflar</CardTitle>
+                        <CardDescription>Siz mukammal bajargan harflar.</CardDescription>
                     </CardHeader>
                     <CardContent>
                        <ul className="space-y-2">
-                           {bestTasks.length > 0 ? bestTasks.map((task, index) => (
-                               <li key={index} className="flex justify-between items-center p-2 rounded-md bg-green-500/10">
-                                   <span className="font-bold text-lg text-green-800">{task.name}</span>
-                                   <span className="font-mono text-green-800">{Math.round(task.score)}%</span>
+                           {bestLetters.length > 0 ? bestLetters.map((task, index) => (
+                               <li key={index} className="flex justify-between items-center p-3 rounded-md bg-green-500/10">
+                                   <span className="font-bold text-2xl text-green-800">{task.name}</span>
+                                   <span className="font-mono text-green-800 text-lg">{task.score}%</span>
                                </li>
-                           )) : <p className="text-muted-foreground">Hozircha mukammal bajarilgan vazifalar yo'q.</p>}
+                           )) : <p className="text-muted-foreground">Hozircha a'lo darajada o'zlashtirilgan harflar yo'q.</p>}
                        </ul>
                     </CardContent>
                 </Card>
                  <Card>
                     <CardHeader>
                         <CardTitle>Ko'proq Mashq Talab Etiladi</CardTitle>
-                        <CardDescription>Qayta ishlash tavsiya etiladigan vazifalar.</CardDescription>
+                        <CardDescription>Qayta ishlash tavsiya etiladigan harflar.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <ul className="space-y-2">
-                           {hardestTasks.length > 0 ? hardestTasks.map((task, index) => (
-                               <li key={index} className="flex justify-between items-center p-2 rounded-md bg-destructive/10">
-                                   <span className="font-bold text-lg text-destructive">{task.name}</span>
-                                   <span className="font-mono text-destructive">{Math.round(task.score)}%</span>
+                           {hardestLetters.length > 0 ? hardestLetters.map((task, index) => (
+                               <li key={index} className="flex justify-between items-center p-3 rounded-md bg-destructive/10">
+                                   <span className="font-bold text-2xl text-destructive">{task.name}</span>
+                                   <span className="font-mono text-destructive text-lg">{task.score}%</span>
                                </li>
-                           )) : <p className="text-muted-foreground">Barcha vazifalar a'lo darajada bajarilgan!</p>}
+                           )) : <p className="text-muted-foreground">Barcha harflar a'lo darajada o'zlashtirilgan!</p>}
                        </ul>
                     </CardContent>
                 </Card>
