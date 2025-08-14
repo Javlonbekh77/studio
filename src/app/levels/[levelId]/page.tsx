@@ -23,13 +23,56 @@ import { useParams, useRouter } from 'next/navigation';
 import { levels, LEVEL_PASS_THRESHOLD } from '@/lib/levels';
 import { Progress } from '@/components/ui/progress';
 import { useSound } from '@/hooks/use-sound';
-import { checkCalligraphy } from '@/ai/flows/check-calligraphy-flow';
-
 
 interface AnalysisResult {
   score: number;
   feedback: string;
 }
+
+// Helper function to get image data
+const getImageData = (canvas: HTMLCanvasElement): ImageData | null => {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+};
+
+// Helper function to compare two image data objects
+const compareImages = (data1: ImageData, data2: ImageData): number => {
+    if (data1.width !== data2.width || data1.height !== data2.height) {
+        return 0;
+    }
+
+    const pixels1 = data1.data;
+    const pixels2 = data2.data;
+    let matchingPixels = 0;
+    let templatePixels = 0;
+    let userPixels = 0;
+
+    for (let i = 0; i < pixels1.length; i += 4) {
+        const alpha1 = pixels1[i + 3];
+        const alpha2 = pixels2[i + 3];
+
+        if (alpha1 > 0) templatePixels++;
+        if (alpha2 > 0) userPixels++;
+
+        if (alpha1 > 0 && alpha2 > 0) {
+            matchingPixels++;
+        }
+    }
+
+    if (templatePixels === 0 || userPixels === 0) {
+        return 0;
+    }
+    
+    const precision = matchingPixels / userPixels;
+    const recall = matchingPixels / templatePixels;
+
+    // F1 Score
+    const f1Score = 2 * (precision * recall) / (precision + recall);
+    
+    return isNaN(f1Score) ? 0 : f1Score * 100;
+};
+
 
 export default function LevelPage() {
   const [strokeColor, setStrokeColor] = useState('#000000');
@@ -94,18 +137,17 @@ export default function LevelPage() {
   const displayContent = currentTask.content;
   const isWord = currentTask.type === 'word';
 
- const getTemplateImageUri = async (): Promise<string> => {
-    return new Promise((resolve) => {
-        if (!templateCanvasRef.current) return resolve('');
+  const renderTemplateToCanvas = () => {
+    return new Promise<void>((resolve, reject) => {
+        if (!templateCanvasRef.current) return reject();
 
         const canvas = templateCanvasRef.current;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return resolve('');
+        if (!ctx) return reject();
 
         const { width, height } = canvas;
         ctx.clearRect(0, 0, width, height);
 
-        // Render the template image from the SVG text
         const fontSize = isWord ? '150px' : '250px';
         const svgText = `
         <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
@@ -134,9 +176,9 @@ export default function LevelPage() {
         img.onload = () => {
             ctx.drawImage(img, 0, 0);
             URL.revokeObjectURL(url);
-            resolve(canvas.toDataURL('image/png'));
+            resolve();
         };
-        img.onerror = () => resolve('');
+        img.onerror = () => reject();
         img.src = url;
     });
 };
@@ -169,17 +211,32 @@ export default function LevelPage() {
     setAnalysis(null);
 
     try {
-        const userDrawingDataUri = canvasRef.current.getCanvasDataURL();
-        const templateImageDataUri = await getTemplateImageUri();
-        
-        if (!templateImageDataUri) {
-            throw new Error("Namuna rasmini yuklab bo'lmadi.");
+        await renderTemplateToCanvas();
+
+        const userCanvas = canvasRef.current.getCanvasElement();
+        const templateCanvas = templateCanvasRef.current;
+
+        if (!userCanvas || !templateCanvas) {
+            throw new Error("Canvas element topilmadi.");
         }
 
-        const result = await checkCalligraphy({
-            userDrawingDataUri,
-            templateImageDataUri,
-        });
+        const userData = getImageData(userCanvas);
+        const templateData = getImageData(templateCanvas);
+
+        if (!userData || !templateData) {
+            throw new Error("Rasm ma'lumotlarini olib bo'lmadi.");
+        }
+        
+        const score = compareImages(templateData, userData);
+
+        let feedback = '';
+        if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
+        else if (score >= 85) feedback = "Ajoyib! Juda chiroyli chiqdi!";
+        else if (score >= 70) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
+        else if (score >= 50) feedback = "Yomon emas! Harfning umumiy shakliga va o'lchamiga ko'proq e'tibor bering.";
+        else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
+        
+        const result = { score, feedback };
 
         if (result.score >= LEVEL_PASS_THRESHOLD) {
             playSound('success');
@@ -189,9 +246,8 @@ export default function LevelPage() {
         
         setAnalysis(result);
         
-        // Let the user see the feedback, then automatically handle completion.
         setTimeout(() => {
-            completeTask(result.score); // This will handle moving to the next task/level
+            completeTask(result.score);
             setIsLoading(false);
         }, 2000);
 

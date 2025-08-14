@@ -11,6 +11,17 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const menuItems = [
     { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
@@ -62,10 +73,28 @@ function DesktopSidebar() {
       </nav>
       <div className="p-4 border-t space-y-2">
          <ThemeSwitcher />
-         <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-500/10" onClick={handleLogout}>
-          <LogOut className="mr-2 h-5 w-5" />
-          Chiqish
-        </Button>
+         <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-500/10">
+                    <LogOut className="mr-2 h-5 w-5" />
+                    Chiqish
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Rostan ham chiqmoqchimisiz?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Bu amal sizni hisobingizdan chiqaradi va qayta kirishingiz kerak bo'ladi.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+                <AlertDialogAction onClick={handleLogout} className="bg-destructive hover:bg-destructive/90">
+                    Ha, chiqish
+                </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       </div>
     </aside>
   );
