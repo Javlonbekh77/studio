@@ -57,7 +57,7 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <p className="text-4xl font-bold">{passedLevels} / {levels.length}</p>
-                         <Progress value={(passedLevels / levels.length) * 100} className="mt-2" />
+                         <Progress value={(passedLevels / levels.length) * 100} className="mt-2 h-2" />
                     </CardContent>
                 </Card>
                  <Card className="md:col-span-2 lg:col-span-1">

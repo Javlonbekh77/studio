@@ -29,14 +29,12 @@ interface AnalysisResult {
   feedback: string;
 }
 
-// Helper function to get image data
 const getImageData = (canvas: HTMLCanvasElement): ImageData | null => {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     return ctx.getImageData(0, 0, canvas.width, canvas.height);
 };
 
-// Helper function to compare two image data objects
 const compareImages = (data1: ImageData, data2: ImageData): number => {
     if (data1.width !== data2.width || data1.height !== data2.height) {
         return 0;
@@ -45,32 +43,22 @@ const compareImages = (data1: ImageData, data2: ImageData): number => {
     const pixels1 = data1.data;
     const pixels2 = data2.data;
     let matchingPixels = 0;
-    let templatePixels = 0;
-    let userPixels = 0;
+    let totalPixels = 0;
 
     for (let i = 0; i < pixels1.length; i += 4) {
-        const alpha1 = pixels1[i + 3];
-        const alpha2 = pixels2[i + 3];
+        // Compare alpha channels
+        const alpha1 = pixels1[i + 3] > 0;
+        const alpha2 = pixels2[i + 3] > 0;
 
-        if (alpha1 > 0) templatePixels++;
-        if (alpha2 > 0) userPixels++;
-
-        if (alpha1 > 0 && alpha2 > 0) {
-            matchingPixels++;
+        if (alpha1 || alpha2) {
+            totalPixels++;
+            if (alpha1 && alpha2) {
+                matchingPixels++;
+            }
         }
     }
 
-    if (templatePixels === 0 || userPixels === 0) {
-        return 0;
-    }
-    
-    const precision = matchingPixels / userPixels;
-    const recall = matchingPixels / templatePixels;
-
-    // F1 Score
-    const f1Score = 2 * (precision * recall) / (precision + recall);
-    
-    return isNaN(f1Score) ? 0 : f1Score * 100;
+    return totalPixels > 0 ? (matchingPixels / totalPixels) * 100 : 0;
 };
 
 
@@ -127,9 +115,6 @@ export default function LevelPage() {
   const currentLevel = getCurrentLevel();
 
   if (!currentTask || !currentLevel) {
-    // This can happen if the levelId from URL is invalid
-    // or game state is not initialized yet.
-    // Redirect to dashboard or show an error.
     router.push('/dashboard');
     return null;
   }
@@ -279,7 +264,7 @@ export default function LevelPage() {
           <CardHeader>
              <CardTitle className="text-center text-xl sm:text-2xl font-semibold">"{displayContent}" yozing</CardTitle>
              <CardDescription className="text-center">Bosqich: {currentLevel.title} ({currentTaskIndex + 1}/{currentLevel.tasks.length})</CardDescription>
-             <Progress value={levelProgress} className="w-full" />
+             <Progress value={levelProgress} className="w-full h-2" />
           </CardHeader>
           <CardContent>
             

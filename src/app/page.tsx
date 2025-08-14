@@ -104,10 +104,10 @@ export default function HomePage() {
         
          <section className="py-20 sm:py-24">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="text-center mb-12">
+                <div className="text-center mb-16">
                      <h2 className="text-3xl sm:text-4xl font-bold">HusniXat kimlar uchun?</h2>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 text-center">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 text-center">
                     <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0 }}>
                         <Users className="h-12 w-12 mx-auto text-primary mb-4" />
                         <h3 className="text-xl font-semibold">Maktabgacha yoshdagi bolalar</h3>

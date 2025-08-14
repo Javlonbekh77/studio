@@ -57,7 +57,6 @@ export default function ProfilePage() {
     }, [user]);
 
     if (!user) {
-        // This case should be handled by the layout's auth guard
         return null;
     }
     

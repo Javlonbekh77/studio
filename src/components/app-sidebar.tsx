@@ -10,7 +10,6 @@ import { useAuth } from '@/hooks/use-auth.tsx';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
-import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -110,41 +109,45 @@ function MobileNav() {
         }
         return href;
     };
-
-    return (
-        <header className="md:hidden sticky top-0 z-40 w-full border-b bg-background">
+    
+    // Header for mobile
+    const MobileHeader = () => (
+        <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm md:hidden">
             <div className="container flex h-16 items-center justify-between">
                 <Link href="/dashboard" className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
                     <Feather className="w-7 h-7 text-primary" />
                     <span className="text-2xl font-bold font-cursive">HusniXat</span>
                 </Link>
-                <Sheet>
-                    <SheetTrigger asChild>
-                        <Button variant="outline" size="icon">
-                            <Menu className="h-6 w-6" />
-                            <span className="sr-only">Menyuni ochish</span>
-                        </Button>
-                    </SheetTrigger>
-                    <SheetContent side="left">
-                        <nav className="grid gap-6 text-lg font-medium mt-8">
-                        {menuItems.map(item => (
-                          <Link 
-                            key={item.href} 
-                            href={getHref(item.href)} 
-                            className={cn(
-                                "flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground",
-                                pathname.startsWith(item.href) && item.href !== '/' && "text-foreground"
-                            )}
-                          >
-                            <item.icon className="h-5 w-5" />
-                            {item.label}
-                          </Link>
-                        ))}
-                        </nav>
-                    </SheetContent>
-                </Sheet>
             </div>
         </header>
+    );
+    
+    // Bottom Tab Bar for mobile
+    const BottomTabBar = () => (
+         <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t border-border md:hidden">
+            <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
+                {menuItems.map(item => (
+                    <Link 
+                        key={item.label}
+                        href={getHref(item.href)} 
+                        className={cn(
+                            "inline-flex flex-col items-center justify-center px-5 hover:bg-muted group",
+                            pathname.startsWith(item.href) ? "text-primary" : "text-muted-foreground"
+                        )}
+                    >
+                        <item.icon className="w-6 h-6 mb-1"/>
+                        <span className="text-xs">{item.label}</span>
+                    </Link>
+                ))}
+            </div>
+        </div>
+    );
+
+    return (
+        <>
+            <MobileHeader />
+            <BottomTabBar />
+        </>
     );
 }
 
