@@ -29,7 +29,7 @@ export default function DashboardPage() {
             <header className="mb-8">
                 <div className="flex items-center gap-4">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">Boshqaruv Paneli</h1>
+                        <h1 className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground">Boshqaruv Paneli</h1>
                         <p className="text-muted-foreground mt-2 text-md sm:text-lg">Yutuqlaringizni kuzatib boring va yangi bosqichlarni oching!</p>
                     </div>
                 </div>
@@ -81,7 +81,7 @@ export default function DashboardPage() {
             </div>
             
             <div>
-                <h2 className="text-2xl sm:text-3xl font-bold mb-4">Barcha Bosqichlar</h2>
+                <h2 className="text-3xl sm:text-3xl font-bold mb-4">Barcha Bosqichlar</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                     {levels.map(level => {
                         const unlocked = isLevelUnlocked(level.id);

@@ -110,18 +110,6 @@ function MobileNav() {
         return href;
     };
     
-    // Header for mobile
-    const MobileHeader = () => (
-        <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm md:hidden">
-            <div className="container flex h-16 items-center justify-between">
-                <Link href="/dashboard" className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
-                    <Feather className="w-7 h-7 text-primary" />
-                    <span className="text-2xl font-bold font-cursive">HusniXat</span>
-                </Link>
-            </div>
-        </header>
-    );
-    
     // Bottom Tab Bar for mobile
     const BottomTabBar = () => (
          <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t border-border md:hidden">
@@ -145,7 +133,6 @@ function MobileNav() {
 
     return (
         <>
-            <MobileHeader />
             <BottomTabBar />
         </>
     );
