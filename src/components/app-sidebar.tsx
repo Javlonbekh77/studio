@@ -14,6 +14,8 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarSeparator,
+  useSidebar,
+  SidebarProvider
 } from '@/components/ui/sidebar';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
@@ -100,3 +102,6 @@ export default function AppSidebar() {
     </Sidebar>
   );
 }
+
+
+export { SidebarProvider };
