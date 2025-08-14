@@ -1,19 +1,19 @@
 
 'use client';
 
-import { CheckCircle2, Lock } from "lucide-react";
+import { CheckCircle2, Lock, Star } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
 import { levels, LEVEL_PASS_THRESHOLD } from "@/lib/levels";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 
-const StatCard = ({ title, value, description, icon, a, b }: { title: string, value: string | number, description?: string, icon: React.ReactNode, a: any, c:any }) => (
+const StatCard = ({ title, value, description }: { title: string, value: string | number, description?: string }) => (
     <Card>
         <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-                {icon}
+            <CardTitle className="flex items-center gap-2 text-lg">
                 {title}
             </CardTitle>
         </CardHeader>
@@ -27,6 +27,7 @@ const StatCard = ({ title, value, description, icon, a, b }: { title: string, va
 export default function DashboardPage() {
     const { totalScore, isLevelUnlocked, getBestScoreForLevel, goToLevel } = useGameState();
     const router = useRouter();
+    const { user } = useAuth();
 
     const handleLevelSelect = (levelId: string) => {
         if(isLevelUnlocked(levelId)){
@@ -44,7 +45,9 @@ export default function DashboardPage() {
             <header className="mb-8">
                 <div className="flex items-center gap-4">
                     <div>
-                        <h1 className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground">Boshqaruv Paneli</h1>
+                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground">
+                            Xush kelibsiz, {user?.firstName}!
+                        </h1>
                         <p className="text-muted-foreground mt-2 text-md sm:text-lg">Yutuqlaringizni kuzatib boring va yangi bosqichlarni oching!</p>
                     </div>
                 </div>
@@ -54,7 +57,7 @@ export default function DashboardPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                           Yulduzcha
+                           <Star className="text-yellow-400"/>
                             Umumiy Ball
                         </CardTitle>
                     </CardHeader>
@@ -75,20 +78,20 @@ export default function DashboardPage() {
                          <Progress value={(passedLevels / levels.length) * 100} className="mt-2 h-2" />
                     </CardContent>
                 </Card>
-                 <Card className="md:col-span-2 lg:col-span-1">
+                 <Card className="md:col-span-2 lg:col-span-1 bg-primary text-primary-foreground">
                     <CardHeader>
                         <CardTitle>Keyingi Bosqich</CardTitle>
                     </CardHeader>
                     <CardContent>
                         {nextUnpassedLevel ? (
                             <>
-                                <p>Keyingi vazifa: "{nextUnpassedLevel.title}" bosqichini yakunlang.</p>
-                                <Button onClick={() => router.push(`/levels/${nextUnpassedLevel.id}`)} className="mt-4 w-full">
+                                <p className="text-primary-foreground/80">Keyingi vazifa: "{nextUnpassedLevel.title}" bosqichini yakunlang.</p>
+                                <Button onClick={() => router.push(`/levels/${nextUnpassedLevel.id}`)} variant="secondary" className="mt-4 w-full">
                                     Mashg'ulotga o'tish
                                 </Button>
                             </>
                         ) : (
-                             <p>Tabriklaymiz! Siz barcha bosqichlarni yakunladingiz!</p>
+                             <p className="text-primary-foreground/80">Tabriklaymiz! Siz barcha bosqichlarni yakunladingiz!</p>
                         )}
                         
                     </CardContent>
@@ -96,8 +99,8 @@ export default function DashboardPage() {
             </div>
             
             <div>
-                <h2 className="text-3xl sm:text-3xl font-bold mb-4">Barcha Bosqichlar</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <h2 className="text-3xl sm:text-4xl font-bold mb-6">Barcha Bosqichlar</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                     {levels.map(level => {
                         const unlocked = isLevelUnlocked(level.id);
                         const bestScore = getBestScoreForLevel(level.id);
@@ -107,12 +110,12 @@ export default function DashboardPage() {
                             <Card 
                                 key={level.id}
                                 onClick={() => handleLevelSelect(level.id)}
-                                className={`transition-all hover:shadow-lg relative overflow-hidden group ${unlocked ? 'cursor-pointer hover:border-primary' : 'bg-muted/50 cursor-not-allowed'}`}
+                                className={`transition-all hover:shadow-lg relative overflow-hidden group ${unlocked ? 'cursor-pointer hover:border-primary hover:-translate-y-1' : 'bg-muted/50 cursor-not-allowed'}`}
                             >
                                 <div 
-                                    className="absolute inset-0 bg-contain bg-center bg-no-repeat opacity-5 group-hover:opacity-10 transition-opacity duration-300"
+                                    className="absolute inset-0 bg-contain bg-center bg-no-repeat opacity-[0.02] group-hover:opacity-[0.04] transition-opacity duration-300"
                                     style={{ 
-                                        backgroundImage: `url("data:image/svg+xml,%3Csvg width='200' height='200' viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cstyle%3E.cursive %7B font-family: 'Dancing Script', cursive; font-size: 150px; %7D%3C/style%3E%3Ctext x='50%25' y='50%25' dy='0.35em' text-anchor='middle' class='cursive' fill='%23${'000000'.substring(1)}'%3E${level.tasks[0].content}%3C/text%3E%3C/svg%3E")`
+                                        backgroundImage: `url("data:image/svg+xml,%3Csvg width='200' height='200' viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cstyle%3E.cursive %7B font-family: 'Dancing Script', cursive; font-size: 150px; fill: hsl(var(--foreground)); %7D%3C/style%3E%3Ctext x='50%25' y='50%25' dy='0.35em' text-anchor='middle' class='cursive'%3E${level.tasks[0].content}%3C/text%3E%3C/svg%3E")`
                                     }}
                                 />
                                 <CardHeader className="relative z-10">
@@ -139,3 +142,5 @@ export default function DashboardPage() {
         </div>
     );
 }
+
+    

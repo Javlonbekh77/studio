@@ -6,8 +6,34 @@ import { useGameState } from "@/hooks/use-game-state";
 import { levels, LEVEL_PASS_THRESHOLD, Task } from "@/lib/levels";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Check, Star, TrendingUp, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
+const AnimatedNumber = ({ value }: { value: number }) => {
+    const [displayValue, setDisplayValue] = useState(0);
+
+    useEffect(() => {
+        let start = 0;
+        const end = value;
+        if (end === 0) return;
+
+        const duration = 1500;
+        const increment = end / (duration / 15);
+
+        const timer = setInterval(() => {
+            start += increment;
+            if (start >= end) {
+                clearInterval(timer);
+                start = end;
+            }
+            setDisplayValue(Math.round(start));
+        }, 15);
+
+        return () => clearInterval(timer);
+    }, [value]);
+
+    return <>{displayValue}</>;
+};
 
 export default function StatisticsPage() {
     const { getBestScoreForLevel, getBestScoreForTask, totalScore } = useGameState();
@@ -41,15 +67,15 @@ export default function StatisticsPage() {
     const failedCount = levels.length - passedCount;
 
     const passRateData = [
-        { name: "O'tilgan", value: passedCount, fill: '#22c55e' },
-        { name: "O'tilmagan", value: failedCount, fill: '#ef4444' },
+        { name: "O'tilgan", value: passedCount, fill: 'hsl(var(--primary))' },
+        { name: "O'tilmagan", value: failedCount, fill: 'hsl(var(--muted))' },
     ];
 
 
     return (
         <div className="container mx-auto p-4 md:p-8">
             <header className="mb-8">
-                <h1 className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground">Statistika</h1>
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground">Statistika</h1>
                 <p className="text-muted-foreground mt-2 text-lg">Yutuqlaringiz tahlili va o'sish dinamikasi.</p>
             </header>
 
@@ -62,7 +88,7 @@ export default function StatisticsPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-4xl font-bold">{Math.round(totalScore)}</p>
+                        <p className="text-4xl font-bold"><AnimatedNumber value={Math.round(totalScore)} /></p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -73,7 +99,7 @@ export default function StatisticsPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-4xl font-bold">{passedCount} / {levels.length}</p>
+                        <p className="text-4xl font-bold"><AnimatedNumber value={passedCount} /> / {levels.length}</p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -84,7 +110,7 @@ export default function StatisticsPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-4xl font-bold">{((passedCount / levels.length) * 100).toFixed(1)}%</p>
+                        <p className="text-4xl font-bold"><AnimatedNumber value={Math.round((passedCount / levels.length) * 100)} />%</p>
                     </CardContent>
                 </Card>
             </div>
@@ -103,7 +129,7 @@ export default function StatisticsPage() {
                                 <YAxis />
                                 <Tooltip />
                                 <Legend />
-                                <Bar dataKey="score" name="Ball" fill="#8884d8" />
+                                <Bar dataKey="score" name="Ball" fill="hsl(var(--primary))" />
                             </BarChart>
                         </ResponsiveContainer>
                     </CardContent>
@@ -174,3 +200,5 @@ export default function StatisticsPage() {
         </div>
     );
 }
+
+    

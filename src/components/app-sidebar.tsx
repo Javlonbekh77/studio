@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Medal, BarChart4, User, Settings, LogOut, Feather, Menu } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
@@ -144,3 +144,5 @@ export default function AppSidebar() {
 
   return isMobile ? <MobileNav /> : <DesktopSidebar />;
 }
+
+    

@@ -1,7 +1,7 @@
 
 'use client';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users } from 'lucide-react';
+import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users, BookOpen, Wand2, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/use-auth';
@@ -9,8 +9,9 @@ import { useAuth } from '@/hooks/use-auth';
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
   <motion.div
     initial={{ opacity: 0, y: 50 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.5, delay: index * 0.2 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true }}
+    transition={{ duration: 0.5, delay: index * 0.1 }}
     className="p-8 bg-card rounded-2xl shadow-sm border transition-all duration-300 hover:shadow-xl hover:border-primary hover:-translate-y-2 cursor-default"
   >
     <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mx-auto mb-6">
@@ -29,7 +30,7 @@ export default function HomePage() {
       <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex justify-between items-center">
         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-3">
             <Feather className="w-8 h-8 text-primary" />
-            <span className="text-3xl font-bold font-cursive text-primary">HusniXat</span>
+            <span className="text-4xl font-bold font-cursive text-primary">HusniXat</span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">
             {user ? (
@@ -50,12 +51,12 @@ export default function HomePage() {
       </header>
 
       <main className="flex-1">
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 text-center py-20 sm:py-28">
+        <section className="container mx-auto px-4 sm:px-6 lg:px-8 text-center py-20 sm:py-32">
             <motion.h1
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7 }}
-                className="text-4xl sm:text-6xl font-extrabold tracking-tight text-foreground"
+                className="text-4xl sm:text-7xl font-extrabold tracking-tight text-foreground"
             >
                 <span className="font-cursive text-primary">HusniXat</span> yordamida yozishni
                 <br />
@@ -85,26 +86,71 @@ export default function HomePage() {
 
         <section className="bg-muted/50 py-20 sm:py-24">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="text-center mb-12">
-                     <h2 className="text-3xl sm:text-4xl font-bold">Afzalliklarimiz</h2>
+                <div className="text-center mb-16">
+                     <h2 className="text-4xl sm:text-5xl font-bold">Qanday ishlaydi?</h2>
+                     <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">Atigi uch oddiy qadam bilan farzandingiz yozishni o'rganishni boshlaydi.</p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center relative">
+                    <div className="absolute top-1/2 left-0 w-full h-1 bg-border hidden md:block"></div>
+                     <motion.div 
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        whileInView={{ opacity: 1, scale: 1}}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.5, delay: 0.1 }}
+                        className="relative z-10 p-6 bg-card rounded-xl border"
+                     >
+                        <div className="relative flex items-center justify-center h-16 w-16 rounded-full bg-primary text-primary-foreground mx-auto mb-6 text-2xl font-bold">1</div>
+                        <h3 className="text-xl font-bold">Bosqichni tanlang</h3>
+                        <p className="text-muted-foreground mt-2">Alifbodagi harflardan yoki sodda so'zlardan birini tanlab, mashg'ulotni boshlang.</p>
+                    </motion.div>
+                     <motion.div 
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        whileInView={{ opacity: 1, scale: 1}}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.5, delay: 0.3 }}
+                        className="relative z-10 p-6 bg-card rounded-xl border"
+                     >
+                        <div className="relative flex items-center justify-center h-16 w-16 rounded-full bg-primary text-primary-foreground mx-auto mb-6 text-2xl font-bold">2</div>
+                        <h3 className="text-xl font-bold">Namunaga taqlid qiling</h3>
+                        <p className="text-muted-foreground mt-2">Interaktiv doskada namuna ustidan chizib, harf yoki so'z shaklini o'rganing.</p>
+                    </motion.div>
+                     <motion.div 
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        whileInView={{ opacity: 1, scale: 1}}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.5, delay: 0.5 }}
+                        className="relative z-10 p-6 bg-card rounded-xl border"
+                     >
+                        <div className="relative flex items-center justify-center h-16 w-16 rounded-full bg-primary text-primary-foreground mx-auto mb-6 text-2xl font-bold">3</div>
+                        <h3 className="text-xl font-bold">Natijani tahlil qiling</h3>
+                        <p className="text-muted-foreground mt-2">Aqlli tizimimiz ishingizni baholaydi va keyingi urinish uchun maslahatlar beradi.</p>
+                    </motion.div>
+                </div>
+            </div>
+        </section>
+
+        <section className="py-20 sm:py-24">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="text-center mb-16">
+                     <h2 className="text-4xl sm:text-5xl font-bold">Afzalliklarimiz</h2>
                      <p className="mt-4 text-lg text-muted-foreground">Nima uchun HusniXat eng yaxshi tanlov?</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                     <FeatureCard
                         index={0}
-                        icon={<Pencil className="h-8 w-8" />}
+                        icon={<Wand2 className="h-8 w-8" />}
                         title="Interaktiv Mashqlar"
                         description="Harflarni to'g'ri chizishni o'rgatuvchi aqlli andozalar va sun'iy intellektdan real vaqtli tahlil."
                     />
                     <FeatureCard
                         index={1}
-                        icon={<Star className="h-8 w-8" />}
+                        icon={<Trophy className="h-8 w-8" />}
                         title="O'yinlashtirilgan Tizim"
                         description="Ballar, yutuqlar va yangi bosqichlar bilan o'rganish jarayonini motivatsiyaga to'ldiring."
                     />
                     <FeatureCard
                         index={2}
-                        icon={<CheckCircle className="h-8 w-8" />}
+                        icon={<BookOpen className="h-8 w-8" />}
                         title="Doimiy Rivojlanish"
                         description="Statistika sahifasi orqali yutuqlaringizni kuzatib boring va o'sishni his qiling."
                     />
@@ -112,26 +158,26 @@ export default function HomePage() {
             </div>
         </section>
         
-         <section className="py-20 sm:py-24">
+         <section className="bg-muted/50 py-20 sm:py-24">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-16">
-                     <h2 className="text-3xl sm:text-4xl font-bold">HusniXat kimlar uchun?</h2>
+                     <h2 className="text-4xl sm:text-5xl font-bold">HusniXat kimlar uchun?</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 text-center">
-                    <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0 }}>
-                        <Users className="h-12 w-12 mx-auto text-primary mb-4" />
-                        <h3 className="text-xl font-semibold">Maktabgacha yoshdagi bolalar</h3>
-                        <p className="text-muted-foreground mt-2">Harflar bilan endi tanishayotgan kichkintoylar uchun ilk qadamlar.</p>
+                    <motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} viewport={{once: true}} transition={{ duration: 0.5, delay: 0 }}>
+                        <Users className="h-16 w-16 mx-auto text-primary mb-4" />
+                        <h3 className="text-2xl font-semibold">Maktabgacha yoshdagi bolalar</h3>
+                        <p className="text-muted-foreground mt-2 max-w-xs mx-auto">Harflar bilan endi tanishayotgan kichkintoylar uchun ilk qadamlar.</p>
                     </motion.div>
-                    <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
-                        <Feather className="h-12 w-12 mx-auto text-primary mb-4" />
-                        <h3 className="text-xl font-semibold">Boshlang'ich sinf o'quvchilari</h3>
-                        <p className="text-muted-foreground mt-2">Yozuvini chiroyli va bexato qilishni xohlaydigan o'quvchilar.</p>
+                    <motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} viewport={{once: true}} transition={{ duration: 0.5, delay: 0.2 }}>
+                        <Pencil className="h-16 w-16 mx-auto text-primary mb-4" />
+                        <h3 className="text-2xl font-semibold">Boshlang'ich sinf o'quvchilari</h3>
+                        <p className="text-muted-foreground mt-2 max-w-xs mx-auto">Yozuvini chiroyli va bexato qilishni xohlaydigan o'quvchilar.</p>
                     </motion.div>
-                    <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.4 }}>
-                        <Target className="h-12 w-12 mx-auto text-primary mb-4" />
-                        <h3 className="text-xl font-semibold">Ota-onalar va o'qituvchilar</h3>
-                        <p className="text-muted-foreground mt-2">Farzandining bilim olish jarayonini qiziqarli va samarali qilishni istaganlar.</p>
+                    <motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} viewport={{once: true}} transition={{ duration: 0.5, delay: 0.4 }}>
+                        <Target className="h-16 w-16 mx-auto text-primary mb-4" />
+                        <h3 className="text-2xl font-semibold">Ota-onalar va o'qituvchilar</h3>
+                        <p className="text-muted-foreground mt-2 max-w-xs mx-auto">Farzandining bilim olish jarayonini qiziqarli va samarali qilishni istaganlar.</p>
                     </motion.div>
                 </div>
             </div>
@@ -143,3 +189,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
