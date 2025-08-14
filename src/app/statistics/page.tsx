@@ -15,7 +15,10 @@ const AnimatedNumber = ({ value }: { value: number }) => {
     useEffect(() => {
         let start = 0;
         const end = value;
-        if (end === 0) return;
+        if (end === 0) {
+            setDisplayValue(0);
+            return;
+        };
 
         const duration = 1500;
         const increment = end / (duration / 15);

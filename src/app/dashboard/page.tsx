@@ -10,20 +10,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 
-const StatCard = ({ title, value, description }: { title: string, value: string | number, description?: string }) => (
-    <Card>
-        <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-                {title}
-            </CardTitle>
-        </CardHeader>
-        <CardContent>
-            <p className="text-4xl font-bold">{value}</p>
-            {description && <CardDescription>{description}</CardDescription>}
-        </CardContent>
-    </Card>
-);
-
 export default function DashboardPage() {
     const { totalScore, isLevelUnlocked, getBestScoreForLevel, goToLevel } = useGameState();
     const router = useRouter();
