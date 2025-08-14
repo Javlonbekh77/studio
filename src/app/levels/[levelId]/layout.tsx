@@ -1,9 +1,11 @@
+
 'use client';
 import AppSidebar, { SidebarProvider } from '@/components/app-sidebar';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import LevelLoading from './loading';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 export default function LevelsLayout({
   children,
@@ -28,6 +30,9 @@ export default function LevelsLayout({
       <div className="flex min-h-screen">
         <AppSidebar />
         <main className="flex-1 h-full flex flex-col items-center justify-center bg-background p-4 sm:p-6 md:p-8">
+          <div className="absolute top-4 left-4">
+            <SidebarTrigger className="md:hidden" />
+          </div>
           {children}
         </main>
       </div>

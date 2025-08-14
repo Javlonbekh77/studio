@@ -1,3 +1,4 @@
+
 'use client';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Feather, Star, CheckCircle } from 'lucide-react';
@@ -10,7 +11,7 @@ export default function HomePage() {
       <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
         <div className="flex items-center gap-2">
             <Feather className="w-8 h-8 text-primary" />
-            <h1 className="text-2xl font-bold">XusniXat</h1>
+            <h1 className="text-2xl font-bold">HusniXat</h1>
         </div>
         <nav className="flex items-center gap-2 sm:gap-4">
             <Button variant="ghost" asChild>
@@ -27,9 +28,9 @@ export default function HomePage() {
           className="container mx-auto px-4 sm:px-6 lg:px-8 text-center"
         >
           <h1
-            className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-foreground"
+            className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground"
           >
-            <span className="text-primary">XusniXat</span> yordamida yozishni
+            <span className="text-primary">HusniXat</span> yordamida yozishni
             <br />
             o'yin bilan o'rganing
           </h1>
@@ -71,7 +72,7 @@ export default function HomePage() {
         </div>
       </main>
        <footer className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-muted-foreground">
-        © {new Date().getFullYear()} XusniXat. Barcha huquqlar himoyalangan.
+        © {new Date().getFullYear()} HusniXat. Barcha huquqlar himoyalangan.
       </footer>
     </div>
   );

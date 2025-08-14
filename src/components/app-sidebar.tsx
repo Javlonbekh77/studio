@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -27,6 +28,12 @@ export default function AppSidebar() {
   const { currentLevelId } = useGameState();
   const router = useRouter();
   const { logout } = useAuth();
+  const { setOpenMobile } = useSidebar();
+
+  const handleLinkClick = (href: string) => {
+    router.push(href);
+    setOpenMobile(false);
+  }
 
   const menuItems = [
       { href: '/dashboard', label: 'Boshqaruv Paneli', icon: LayoutDashboard },
@@ -38,6 +45,7 @@ export default function AppSidebar() {
   const handleLogout = async () => {
     await logout();
     router.push('/login');
+    setOpenMobile(false);
   }
 
   return (
@@ -45,7 +53,7 @@ export default function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
             <PencilRuler className="w-8 h-8 text-primary" />
-            <h1 className="text-2xl font-bold">XusniXat</h1>
+            <h1 className="text-2xl font-bold">HusniXat</h1>
         </div>
         <SidebarTrigger />
       </SidebarHeader>
@@ -54,14 +62,12 @@ export default function AppSidebar() {
             {menuItems.map(item => (
                  <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
-                        asChild
+                        onClick={() => handleLinkClick(item.href)}
                         isActive={pathname === item.href}
                         tooltip={{ children: item.label }}
                     >
-                        <Link href={item.href}>
                         <item.icon />
                         <span>{item.label}</span>
-                        </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             ))}
@@ -97,4 +103,4 @@ export default function AppSidebar() {
 }
 
 
-export { SidebarProvider };
+export { SidebarProvider, SidebarTrigger };

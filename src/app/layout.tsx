@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import { Inter, Dancing_Script } from 'next/font/google';
 import { Toaster } from "@/components/ui/toaster";
@@ -20,7 +21,7 @@ const dancingScript = Dancing_Script({
 
 
 export const metadata: Metadata = {
-  title: 'XusniXat',
+  title: 'HusniXat',
   description: "Bolalar uchun interaktiv xattotlik platformasi",
 };
 

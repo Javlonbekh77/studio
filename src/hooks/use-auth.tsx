@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { db, auth } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, serverTimestamp, doc, updateDoc, setDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, serverTimestamp, doc, updateDoc, setDoc } from "firebase/firestore";
 import { 
     onAuthStateChanged, 
     createUserWithEmailAndPassword, 
@@ -28,9 +29,9 @@ interface AuthContextType {
     loading: boolean;
     error: string | null;
     login: (phone: string, password: string) => Promise<boolean>;
-    signup: (data: Omit<UserData, 'uid' | 'email'> & { password?: string }) => Promise<boolean>;
+    signup: (data: Omit<UserData, 'uid' | 'email'> & { password: string }) => Promise<boolean>;
     logout: () => Promise<void>;
-    updateUser: (data: Partial<Omit<UserData, 'uid' | 'email'>>) => Promise<void>;
+    updateUser: (data: Partial<Omit<UserData, 'uid' | 'email' | 'password'>>) => Promise<void>;
     clearError: () => void;
 }
 
@@ -56,12 +57,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const clearError = () => setError(null);
 
-    const fetchUserData = async (firebaseUser: FirebaseAuthUser): Promise<UserData | null> => {
-        const userRef = doc(db, "users", firebaseUser.uid);
-        const userSnap = await getDocs(query(collection(db, "users"), where("uid", "==", firebaseUser.uid)));
+    const fetchUserData = async (fbUser: FirebaseAuthUser): Promise<UserData | null> => {
+        const userRef = doc(db, "users", fbUser.uid);
+        const userSnap = await getDocs(query(collection(db, "users"), where("uid", "==", fbUser.uid)));
+        
         if (!userSnap.empty) {
             const userData = userSnap.docs[0].data() as Omit<UserData, 'uid'>;
-            return { uid: firebaseUser.uid, ...userData };
+            return { uid: fbUser.uid, ...userData };
+        } else {
+             // Fallback for users created before UID was linked correctly
+            const q = query(collection(db, "users"), where("email", "==", fbUser.email));
+            const querySnapshot = await getDocs(q);
+             if (!querySnapshot.empty) {
+                const doc = querySnapshot.docs[0];
+                const userData = doc.data() as Omit<UserData, 'uid'>;
+                // Let's correct the doc by adding the UID
+                await updateDoc(doc.ref, { uid: fbUser.uid });
+                return { uid: fbUser.uid, ...userData };
+            }
         }
         return null;
     };
@@ -71,8 +84,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setLoading(true);
             if (fbUser) {
                 setFirebaseUser(fbUser);
-                const userData = await fetchUserData(fbUser);
-                setUser(userData);
+                try {
+                    const userData = await fetchUserData(fbUser);
+                    setUser(userData);
+                } catch (e) {
+                    console.error("Error fetching user data", e);
+                    setUser(null); // Ensure user is null if data fetch fails
+                }
             } else {
                 setFirebaseUser(null);
                 setUser(null);
@@ -82,42 +100,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         return () => unsubscribe();
     }, []);
-
-    // Function to handle login
-    // Note: We are using phone number as a "username" but Firebase Auth needs an email.
-    // We will construct a dummy email from the phone number.
+    
     const login = async (phone: string, password: string) => {
         setLoading(true);
         setError(null);
         try {
-            // Firebase Auth requires an email, so we'll create a "dummy" one.
-            // This is NOT ideal for production but meets the "no auth" requirement.
-            // The real check is against the firestore document.
             const usersRef = collection(db, "users");
-            const q = query(usersRef, where("phone", "==", phone), where("password", "==", password));
+            const q = query(usersRef, where("phone", "==", phone));
             const querySnapshot = await getDocs(q);
 
             if (querySnapshot.empty) {
                 throw new Error("Telefon raqam yoki parol xato.");
             }
             
-            const userData = querySnapshot.docs[0].data() as UserData;
+            const userDoc = querySnapshot.docs[0];
+            const userData = userDoc.data() as UserData & {password: string};
 
-            // Now we need to sign in the user in Firebase Auth to maintain session
-            // If the user doesn't exist in Auth, we can create them or just sign them in if they do
+            // This is not secure, but per instruction.
+            if(userData.password !== password) {
+                 throw new Error("Telefon raqam yoki parol xato.");
+            }
+
              try {
                 await signInWithEmailAndPassword(auth, userData.email, password);
              } catch (authError: any) {
-                // If user not found in auth, it means they were created before auth was linked
                 if (authError.code === 'auth/user-not-found' || authError.code === 'auth/invalid-credential') {
-                     // Silently create an auth user for them
                      const userCredential = await createUserWithEmailAndPassword(auth, userData.email, password);
-                     // Link the new auth UID to the existing firestore doc
-                     await updateDoc(doc(db, "users", querySnapshot.docs[0].id), {
+                     await updateDoc(userDoc.ref, {
                          uid: userCredential.user.uid
                      });
                 } else {
-                    throw authError; // Rethrow other auth errors
+                    throw authError;
                 }
              }
 
@@ -136,24 +149,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(true);
         setError(null);
         
-        // This is a workaround because the user does not provide an email.
-        const email = `${data.phone.replace(/\s/g, '')}@xusnixat.app`;
+        const email = `${data.phone.replace(/[^0-9]/g, '')}@husnixat.app`;
 
         try {
-             // Check if phone number already exists
             const q = query(collection(db, "users"), where("phone", "==", data.phone));
             const querySnapshot = await getDocs(q);
             if (!querySnapshot.empty) {
                 throw new Error("Bu telefon raqam allaqachon ro'yxatdan o'tgan.");
             }
 
-            // Create user in Firebase Authentication
             const userCredential = await createUserWithEmailAndPassword(auth, email, data.password);
-            const firebaseUser = userCredential.user;
+            const fbUser = userCredential.user;
 
-            // Add user data to Firestore
             const userData: UserData = {
-                uid: firebaseUser.uid,
+                uid: fbUser.uid,
                 email: email,
                 firstName: data.firstName,
                 lastName: data.lastName,
@@ -161,14 +170,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 age: data.age,
             };
 
-            await setDoc(doc(db, "users", firebaseUser.uid), {
+            await setDoc(doc(db, "users", fbUser.uid), {
                  ...userData,
-                 password: data.password, // Storing plain text password as requested
+                 password: data.password, 
                  createdAt: serverTimestamp()
             });
 
             setUser(userData);
-            setFirebaseUser(firebaseUser);
+            setFirebaseUser(fbUser);
             setLoading(false);
             return true;
 
@@ -194,12 +203,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
     
     const updateUser = async (data: Partial<Omit<UserData, 'uid' | 'email'>>) => {
-        if (!user) throw new Error("Foydalanuvchi tizimga kirmagan");
+        if (!user || !user.uid) throw new Error("Foydalanuvchi tizimga kirmagan");
 
         const userRef = doc(db, "users", user.uid);
         await updateDoc(userRef, data);
         
-        // Update local state
         const updatedUserData = { ...user, ...data };
         setUser(updatedUserData);
     };

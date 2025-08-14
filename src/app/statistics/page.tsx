@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,7 +49,7 @@ export default function StatisticsPage() {
     return (
         <div className="container mx-auto p-4 md:p-8">
             <header className="mb-8">
-                <h1 className="text-4xl font-bold text-primary-foreground/90">Statistika</h1>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">Statistika</h1>
                 <p className="text-muted-foreground mt-2 text-lg">Yutuqlaringiz tahlili va o'sish dinamikasi.</p>
             </header>
 

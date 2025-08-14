@@ -1,5 +1,6 @@
+
 'use client';
-import AppSidebar, { SidebarProvider } from '@/components/app-sidebar';
+import AppSidebar, { SidebarProvider, SidebarTrigger } from '@/components/app-sidebar';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
