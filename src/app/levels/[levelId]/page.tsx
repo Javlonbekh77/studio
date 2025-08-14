@@ -133,33 +133,51 @@ function dilate(mask: Uint8Array, w: number, h: number, r = 2): Uint8Array {
 
 // 2) Inside Distance Transform
 function distanceInside(mask: Uint8Array, w: number, h: number): Float32Array {
-  const INF = 1e9;
-  const dist = new Float32Array(w * h).fill(INF);
+    const INF = 1e9;
+    const dist = new Float32Array(w * h);
+    const v = new Int16Array(w);
+    const z = new Float32Array(w + 1);
 
-  for (let i = 0; i < w * h; i++) {
-    if (!mask[i]) dist[i] = 0;
-  }
-  
-  // Pass 1
-  for (let y = 1; y < h; y++) {
-    for (let x = 1; x < w; x++) {
-      const i = y * w + x;
-      if (mask[i]) {
-        dist[i] = Math.min(dist[i - 1] + 1, dist[i - w] + 1);
-      }
+    // column-wise pass
+    for (let x = 0; x < w; x++) {
+        for (let y = 0, g = 0; y < h; y++) {
+            const i = y * w + x;
+            if (mask[i]) g++; else g = 0;
+            dist[i] = g * g;
+        }
+        for (let y = h - 1, g = 0; y >= 0; y--) {
+            const i = y * w + x;
+            if (mask[i]) g++; else g = 0;
+            dist[i] = Math.min(dist[i], g * g);
+        }
     }
-  }
-
-  // Pass 2
-  for (let y = h - 2; y >= 0; y--) {
-    for (let x = w - 2; x >= 0; x--) {
-      const i = y * w + x;
-      if (mask[i]) {
-        dist[i] = Math.min(dist[i], dist[i + 1] + 1, dist[i + w] + 1);
-      }
+    
+    // row-wise pass
+    for (let y = 0; y < h; y++) {
+        let k = 0;
+        v[0] = 0;
+        z[0] = -INF;
+        z[1] = +INF;
+        for (let q = 1; q < w; q++) {
+            let s = ((dist[y * w + q] + q*q) - (dist[y*w+v[k]] + v[k]*v[k])) / (2*q - 2*v[k]);
+            while (s <= z[k]) {
+                k--;
+                s = ((dist[y * w + q] + q*q) - (dist[y*w+v[k]] + v[k]*v[k])) / (2*q - 2*v[k]);
+            }
+            k++;
+            v[k] = q;
+            z[k] = s;
+            z[k + 1] = +INF;
+        }
+        k = 0;
+        for (let q = 0; q < w; q++) {
+            while (z[k + 1] < q)
+                k++;
+            dist[y*w+q] = Math.sqrt((q-v[k])*(q-v[k]) + dist[y*w+v[k]]);
+        }
     }
-  }
-  return dist;
+    
+    return dist;
 }
 
 // 3) Metrics
@@ -203,8 +221,9 @@ function outsidePenalty(userMask: Uint8Array, templDilatedMask: Uint8Array): num
 
 // 4) Final score
 function computeScore(Sc: number, Si: number, Po: number): number {
-  const score = (0.6 * Sc + 0.3 * Si + 0.1 * (1 - Po)) * 100;
-  return Math.max(0, Math.min(100, Math.round(score)));
+  const score = (0.7 * Sc + 0.2 * Si + 0.1 * (1 - Po)) * 100;
+  const boostedScore = score * 1.15; // Be more generous
+  return Math.max(0, Math.min(100, Math.round(boostedScore)));
 }
 
 // 5) Main Comparison Function
