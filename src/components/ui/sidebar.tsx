@@ -217,7 +217,7 @@ const Sidebar = React.forwardRef<
       <aside
         ref={ref}
         className={cn(
-            "group/sidebar text-sidebar-foreground hidden md:flex md:flex-col transition-all duration-300 ease-in-out",
+            "group/sidebar text-sidebar-foreground hidden md:flex md:flex-col transition-all duration-300 ease-in-out h-screen sticky top-0",
             state === 'expanded' ? "w-[--sidebar-width]" : "w-[--sidebar-width-icon]",
             variant === 'sidebar' && "border-r",
             className

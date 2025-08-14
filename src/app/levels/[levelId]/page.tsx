@@ -23,6 +23,7 @@ import { useGameState } from '@/hooks/use-game-state';
 import { useParams, useRouter } from 'next/navigation';
 import { levels, LEVEL_PASS_THRESHOLD } from '@/lib/levels';
 import { Progress } from '@/components/ui/progress';
+import { useSound } from '@/hooks/use-sound';
 
 interface AnalysisResult {
   score: number;
@@ -146,7 +147,7 @@ const directedHausdorff = (setA: {x:number, y:number}[], setB: {x:number, y:numb
             }
         }
         if (minDist > maxDist) {
-            maxDist = minDist;
+            maxDist = minDis;
         }
     }
     return maxDist;
@@ -170,6 +171,7 @@ export default function LevelPage() {
   const router = useRouter();
   const params = useParams();
   const levelId = params.levelId as string;
+  const { playSound } = useSound();
   
   const { 
     currentLevelId, 
@@ -195,7 +197,7 @@ export default function LevelPage() {
     if (levelId !== currentLevelId) {
       router.replace(`/levels/${currentLevelId}`);
     }
-    handleClear();
+    handleClear(false); // don't play sound on auto-clear
   }, [currentLevelId, currentTaskIndex, levelId, router, isClient]);
 
   if (!isClient) {
@@ -294,17 +296,21 @@ export default function LevelPage() {
     });
 };
 
-  const handleClear = () => {
+  const handleClear = (playSoundEffect = true) => {
+    if(playSoundEffect) playSound('erase');
     canvasRef.current?.clearCanvas();
     setAnalysis(null);
   };
   
   const handleUndo = () => {
+    playSound('click');
     canvasRef.current?.undoLastStroke();
   };
 
   const handleCheck = async () => {
+    playSound('click');
     if (!canvasRef.current || canvasRef.current.isCanvasEmpty()) {
+        playSound('error');
         toast({
             variant: 'destructive',
             title: 'Xatolik',
@@ -322,12 +328,16 @@ export default function LevelPage() {
         let feedback = "";
         if (score >= 90) {
           feedback = "Barakalla! Mukammal o'xshashlik!";
+          playSound('success');
         } else if (score >= LEVEL_PASS_THRESHOLD) {
           feedback = "Yaxshi natija! Keyingi vazifaga o'tishingiz mumkin.";
+           playSound('success');
         } else if (score >= 50) {
           feedback = "Yomon emas! Harfning umumiy shakliga ko'proq e'tibor bering.";
+          playSound('error');
         } else {
           feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
+           playSound('error');
         }
         
         setAnalysis({ score, feedback });
@@ -340,6 +350,7 @@ export default function LevelPage() {
 
 
     } catch (error) {
+        playSound('error');
         console.error('Error during analysis:', error);
         toast({
             variant: 'destructive',
@@ -352,6 +363,7 @@ export default function LevelPage() {
   
   const handleTaskSelect = (taskIndex: number) => {
     if (isLoading) return;
+    playSound('click');
     goToTask(taskIndex);
   };
 
@@ -400,7 +412,7 @@ export default function LevelPage() {
                 <div className="space-y-2">
                     <Label htmlFor="stroke-color">Rang</Label>
                     <Select value={strokeColor} onValueChange={setStrokeColor}>
-                        <SelectTrigger id="stroke-color">
+                        <SelectTrigger id="stroke-color" onClick={() => playSound('click')}>
                             <SelectValue placeholder="Select color" />
                         </SelectTrigger>
                         <SelectContent>
@@ -429,7 +441,7 @@ export default function LevelPage() {
                 <Undo2 className="mr-2 h-4 w-4" />
                 Ortga
               </Button>
-              <Button variant="outline" onClick={handleClear} disabled={isLoading}>
+              <Button variant="outline" onClick={() => handleClear()} disabled={isLoading}>
                 <Eraser className="mr-2 h-4 w-4" />
                 Tozalash
               </Button>
@@ -502,3 +514,4 @@ export default function LevelPage() {
     </div>
   );
 }
+
