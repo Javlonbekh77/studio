@@ -26,7 +26,7 @@ import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import LevelLoading from './loading';
 
-const CANVAS_SIZE = 256;
+const CANVAS_SIZE = 500;
 
 interface AnalysisResult {
   score: number;
@@ -321,7 +321,7 @@ export default function LevelPage() {
               className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
               aria-label="Drawing area"
             >
-               <canvas ref={templateCanvasRef} width={500} height={500} className="absolute inset-0 pointer-events-none opacity-0" />
+               <canvas ref={templateCanvasRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="absolute inset-0 pointer-events-none opacity-0" />
                <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
                   <text
                     x="50%"
@@ -338,8 +338,8 @@ export default function LevelPage() {
               
               <DrawingCanvas 
                 ref={canvasRef} 
-                width={500} 
-                height={500}
+                width={CANVAS_SIZE} 
+                height={CANVAS_SIZE}
                 strokeColor={strokeColor}
                 strokeWidth={strokeWidth}
               />
@@ -451,5 +451,3 @@ export default function LevelPage() {
     </div>
   );
 }
-
-    
