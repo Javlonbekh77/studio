@@ -32,7 +32,6 @@ interface AnalysisResult {
   feedback: string;
 }
 
-// Helper function to get the bounding box of the drawn content on a canvas
 const getBoundingBox = (ctx: CanvasRenderingContext2D, canvasWidth: number, canvasHeight: number): { minX: number; minY: number; maxX: number; maxY: number } | null => {
     const imageData = ctx.getImageData(0, 0, canvasWidth, canvasHeight);
     const { data, width, height } = imageData;
@@ -54,26 +53,25 @@ const getBoundingBox = (ctx: CanvasRenderingContext2D, canvasWidth: number, canv
     return hasContent ? { minX, minY, maxX, maxY } : null;
 };
 
-
 // Creates a new canvas with the content normalized (scaled and centered)
 const normalizeCanvas = (sourceCanvas: HTMLCanvasElement): HTMLCanvasElement => {
     const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
     if (!sourceCtx) throw new Error("Could not get source context for normalization");
 
     const boundingBox = getBoundingBox(sourceCtx, sourceCanvas.width, sourceCanvas.height);
-    
+
     const destCanvas = document.createElement('canvas');
     destCanvas.width = sourceCanvas.width;
     destCanvas.height = sourceCanvas.height;
     const destCtx = destCanvas.getContext('2d', { willReadFrequently: true });
      if (!destCtx) throw new Error("Could not get destination context for normalization");
 
-
     if (boundingBox) {
         const contentWidth = boundingBox.maxX - boundingBox.minX;
         const contentHeight = boundingBox.maxY - boundingBox.minY;
 
-        // Center the cropped content onto the destination canvas
+        if(contentWidth <= 0 || contentHeight <= 0) return destCanvas;
+
         const scale = Math.min(destCanvas.width / contentWidth, destCanvas.height / contentHeight) * 0.8; // 80% scale
         const scaledWidth = contentWidth * scale;
         const scaledHeight = contentHeight * scale;
@@ -92,7 +90,7 @@ const normalizeCanvas = (sourceCanvas: HTMLCanvasElement): HTMLCanvasElement => 
 };
 
 
-// Intelligent shape comparison using Intersection over Union (IoU)
+// "Intelligent" shape comparison using a simplified pixel-matching approach
 const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): number => {
     const normalizedTemplate = normalizeCanvas(templateCanvas);
     const normalizedUser = normalizeCanvas(userCanvas);
@@ -106,23 +104,37 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     const userData = userCtx.getImageData(0, 0, normalizedUser.width, normalizedUser.height).data;
 
     let intersection = 0;
-    let union = 0;
+    let templatePixels = 0;
     
+    // We iterate through each pixel of the canvases
     for (let i = 0; i < templateData.length; i += 4) {
-        const templatePixelOn = templateData[i + 3] > 128; // Alpha channel
-        const userPixelOn = userData[i + 3] > 128; // Alpha channel
-
-        if (templatePixelOn && userPixelOn) {
-            intersection++;
-        }
-        if (templatePixelOn || userPixelOn) {
-            union++;
+        // Check if the pixel is "on" in the template image (alpha > threshold)
+        const templatePixelOn = templateData[i + 3] > 128;
+        
+        if (templatePixelOn) {
+            templatePixels++; // Count the total number of pixels in the template shape
+            
+            // Check if the corresponding pixel is also "on" in the user's drawing
+            const userPixelOn = userData[i + 3] > 128;
+            if (userPixelOn) {
+                intersection++; // Count as an overlapping pixel
+            }
         }
     }
     
-    if (union === 0) return 100; // Both are empty, perfect match.
+    if (templatePixels === 0) {
+      const userPixelCount = userData.filter((val, index) => index % 4 === 3 && val > 128).length;
+      return userPixelCount > 0 ? 0 : 100;
+    }
+    
+    // The score is the ratio of overlapping pixels to the total pixels of the template shape
+    // This effectively measures how much of the template shape the user has "filled in" correctly
+    const matchPercentage = (intersection / templatePixels) * 100;
+    
+    // A small boost to make scores feel more generous for decent attempts
+    const boostedScore = Math.min(100, matchPercentage * 1.2);
 
-    return (intersection / union) * 100;
+    return boostedScore;
 };
 
 
@@ -164,9 +176,14 @@ export default function LevelPage() {
 
   useEffect(() => {
     if (!isClient) return;
+    // Check if the router is trying to go to a different level than the current state
+    // This can happen on initial load or when the user manually changes the URL
     if (levelId !== currentLevelId) {
+      // It's safer to redirect to the level managed by the state
+      // to avoid inconsistencies
       router.replace(`/levels/${currentLevelId}`);
     }
+    // Reset canvas and analysis when the task changes
     handleClear(false);
     setAnalysis(null);
   }, [currentLevelId, currentTaskIndex, levelId, router, isClient]);
@@ -179,8 +196,10 @@ export default function LevelPage() {
   const currentLevel = getCurrentLevel();
 
   if (!currentTask || !currentLevel) {
+    // This can happen briefly during a redirect or if state is invalid
+    // Redirecting to dashboard is a safe fallback
     router.push('/dashboard');
-    return null;
+    return null; // Render nothing while redirecting
   }
 
   const displayContent = currentTask.content;
