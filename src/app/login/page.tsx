@@ -5,22 +5,46 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Feather } from "lucide-react";
+import { Feather, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs } from "firebase/firestore";
 
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simple redirect for now, without Firebase
-    if (phone && password) {
-        router.push('/dashboard');
-    } else {
-        alert("Iltimos, barcha maydonlarni to'ldiring.");
+    if (!phone || !password) {
+        setError("Iltimos, barcha maydonlarni to'ldiring.");
+        return;
+    }
+    setIsLoading(true);
+    setError('');
+
+    try {
+        const usersRef = collection(db, "users");
+        const q = query(usersRef, where("phone", "==", phone), where("password", "==", password));
+        
+        const querySnapshot = await getDocs(q);
+        
+        if (querySnapshot.empty) {
+            setError("Telefon raqam yoki parol xato.");
+            setIsLoading(false);
+        } else {
+            // Assuming phone number is unique, so we just take the first result
+            // In a real app, you'd handle session/token management here
+            router.push('/dashboard');
+        }
+    } catch (err) {
+        console.error("Error during login: ", err);
+        setError("Kirishda xatolik yuz berdi. Iltimos, qayta urinib ko'ring.");
+        setIsLoading(false);
     }
   }
 
@@ -38,6 +62,7 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
+            {error && <p className="text-destructive text-sm text-center">{error}</p>}
             <div className="space-y-2">
               <Label htmlFor="phone">Telefon raqam</Label>
               <Input 
@@ -47,6 +72,7 @@ export default function LoginPage() {
                 required 
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+                disabled={isLoading}
               />
             </div>
             <div className="space-y-2">
@@ -57,10 +83,11 @@ export default function LoginPage() {
                 required 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
               />
             </div>
-            <Button type="submit" className="w-full mt-6">
-              Kirish
+            <Button type="submit" className="w-full mt-6" disabled={isLoading}>
+              {isLoading ? <Loader2 className="animate-spin" /> : "Kirish"}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">

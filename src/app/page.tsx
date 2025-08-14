@@ -27,7 +27,7 @@ export default function HomePage() {
           className="container mx-auto px-4 sm:px-6 lg:px-8 text-center"
         >
           <h1
-            className="text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight text-foreground"
+            className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-foreground"
           >
             <span className="text-primary">XusniXat</span> yordamida yozishni
             <br />
@@ -46,21 +46,21 @@ export default function HomePage() {
             </Button>
           </div>
           <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="p-6 bg-card rounded-xl shadow-sm border">
+            <div className="p-6 bg-card rounded-xl shadow-sm border transition-all duration-300 hover:shadow-lg hover:border-primary hover:-translate-y-1 cursor-default">
                 <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mx-auto mb-4">
                     <Feather className="h-6 w-6" />
                 </div>
                 <h3 className="text-xl font-bold">Interaktiv Mashqlar</h3>
                 <p className="mt-2 text-muted-foreground text-sm">Harflarni to'g'ri chizishni o'rgatuvchi aqlli andozalar va real vaqtli tahlil.</p>
             </div>
-             <div className="p-6 bg-card rounded-xl shadow-sm border">
+             <div className="p-6 bg-card rounded-xl shadow-sm border transition-all duration-300 hover:shadow-lg hover:border-primary hover:-translate-y-1 cursor-default">
                 <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mx-auto mb-4">
                     <Star className="h-6 w-6" />
                 </div>
                 <h3 className="text-xl font-bold">O'yinlashtirilgan Tizim</h3>
                 <p className="mt-2 text-muted-foreground text-sm">Ballar, yutuqlar va yangi bosqichlar bilan o'rganish jarayonini motivatsiyaga to'ldiring.</p>
             </div>
-             <div className="p-6 bg-card rounded-xl shadow-sm border">
+             <div className="p-6 bg-card rounded-xl shadow-sm border transition-all duration-300 hover:shadow-lg hover:border-primary hover:-translate-y-1 cursor-default">
                 <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mx-auto mb-4">
                     <CheckCircle className="h-6 w-6" />
                 </div>
