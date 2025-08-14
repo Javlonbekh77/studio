@@ -138,17 +138,17 @@ function distanceInside(mask: Uint8Array, w: number, h: number): Float32Array {
     const v = new Int16Array(w);
     const z = new Float32Array(w + 1);
 
+    for(let i=0; i<w*h; i++) {
+        dist[i] = mask[i] ? 0 : INF;
+    }
+    
     // column-wise pass
     for (let x = 0; x < w; x++) {
-        for (let y = 0, g = 0; y < h; y++) {
-            const i = y * w + x;
-            if (mask[i]) g++; else g = 0;
-            dist[i] = g * g;
+        for (let y = 1; y < h; y++) {
+            dist[y * w + x] = Math.min(dist[y * w + x], dist[(y - 1) * w + x] + 1);
         }
-        for (let y = h - 1, g = 0; y >= 0; y--) {
-            const i = y * w + x;
-            if (mask[i]) g++; else g = 0;
-            dist[i] = Math.min(dist[i], g * g);
+        for (let y = h - 2; y >= 0; y--) {
+             dist[y * w + x] = Math.min(dist[y * w + x], dist[(y + 1) * w + x] + 1);
         }
     }
     
@@ -177,6 +177,11 @@ function distanceInside(mask: Uint8Array, w: number, h: number): Float32Array {
         }
     }
     
+    // Invert distances so center is high
+    for(let i=0; i<w*h; i++) {
+        dist[i] = mask[i] ? dist[i] : 0;
+    }
+
     return dist;
 }
 
@@ -577,3 +582,5 @@ export default function LevelPage() {
     </div>
   );
 }
+
+    
