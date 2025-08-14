@@ -2,62 +2,53 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { chapters, Level } from '@/lib/chapters';
+import { chapters, Level, LEVEL_PASS_THRESHOLD } from '@/lib/chapters';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ArrowRight, BookCopy, Pilcrow, SpellCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Lock, BookCopy, Star } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
-
-const getChapterLetters = (levels: Level[]): string[] => {
-    const letterTasks = levels.flatMap(level => level.tasks.filter(task => task.type === 'letter'));
-    const uniqueLetters = [...new Set(letterTasks.map(task => task.content.toLowerCase().replace(/ʻ/g, "'")))];
-    return uniqueLetters.sort();
-};
-
-const getChapterExamWords = (levels: Level[]): string[] => {
-    const examLevel = levels.find(level => level.title.toLowerCase() === 'imtihon');
-    return examLevel ? examLevel.tasks.map(task => task.content) : [];
-};
 
 export default function ChapterDetailPage() {
     const router = useRouter();
     const params = useParams();
-    const { chapterId } = params;
-    const { goToChapter } = useGameState();
+    const { chapterId } = params as { chapterId: string };
+    const { getBestScoreForTask, isChapterUnlocked } = useGameState();
 
     const chapter = chapters.find(c => c.id === chapterId);
 
-    if (!chapter) {
+    const isLevelPassed = (level: Level) => {
+        return level.tasks.every(task => getBestScoreForTask(level.id, task.id) >= LEVEL_PASS_THRESHOLD);
+    };
+
+    let lastPassedLevelIndex = -1;
+    if (chapter) {
+        lastPassedLevelIndex = chapter.levels.findLastIndex(isLevelPassed);
+    }
+    
+    if (!chapter || !isChapterUnlocked(chapter.id)) {
         return (
             <div className="flex flex-col items-center justify-center min-h-screen text-center">
-                <h1 className="text-2xl font-bold">Bo'lim topilmadi</h1>
-                <p className="text-muted-foreground">Siz qidirayotgan bo'lim mavjud emas.</p>
+                <h1 className="text-2xl font-bold">Bo'lim topilmadi yoki hali ochilmagan</h1>
+                <p className="text-muted-foreground">Siz qidirayotgan bo'lim mavjud emas yoki siz unga hali yetib kelmadingiz.</p>
                 <Button onClick={() => router.push('/dashboard')} className="mt-4">
                     Boshqaruv Paneliga Qaytish
                 </Button>
             </div>
         );
     }
-    
-    const chapterLetters = getChapterLetters(chapter.levels);
-    const examWords = getChapterExamWords(chapter.levels);
 
-    const handleStartTraining = () => {
-        goToChapter(chapter.id);
-        const firstLevelId = chapter.levels[0]?.id;
-        if (firstLevelId) {
-            router.push(`/levels/${firstLevelId}`);
-        } else {
-            // Fallback if chapter has no levels
-            router.push('/dashboard');
+    const handleLevelSelect = (level: Level) => {
+        const levelIndex = chapter.levels.findIndex(l => l.id === level.id);
+        const isUnlocked = levelIndex <= lastPassedLevelIndex + 1;
+        if (isUnlocked) {
+            router.push(`/levels/${level.id}`);
         }
     };
-
+    
     return (
         <div className="container mx-auto p-4 md:p-8">
             <header className="mb-8">
-                <Button variant="ghost" onClick={() => router.push('/dashboard')} className="mb-4">
+                <Button variant="ghost" onClick={() => router.push('/dashboard')} className="mb-4 -ml-4">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Boshqaruv Paneliga Qaytish
                 </Button>
@@ -74,55 +65,45 @@ export default function ChapterDetailPage() {
                 </div>
             </header>
 
-            <div className="grid gap-8 md:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Pilcrow />
-                            O'rganiladigan Harflar
-                        </CardTitle>
-                        <CardDescription>
-                            Bu bo'limda quyidagi harflarning yozilishini o'zlashtirasiz.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex flex-wrap gap-3">
-                            {chapterLetters.map(letter => (
-                                <Badge key={letter} variant="secondary" className="text-2xl font-bold p-3 px-4 shadow-sm">
-                                    {letter.toUpperCase()}{letter}
-                                </Badge>
-                            ))}
-                        </div>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                           <SpellCheck />
-                           Imtihon So'zlari
-                        </CardTitle>
-                        <CardDescription>
-                           Bo'lim yakunida bilimlaringiz shu so'zlar orqali tekshiriladi.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                         <div className="flex flex-wrap gap-2">
-                            {examWords.map(word => (
-                                <Badge key={word} variant="outline" className="text-lg font-medium px-3 py-1">
-                                    {word}
-                                </Badge>
-                            ))}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-            
-            <div className="mt-12 text-center">
-                 <Button size="lg" onClick={handleStartTraining} className="shadow-lg hover:shadow-primary/50 transition-shadow">
-                    Mashg'ulotni Boshlash <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {chapter.levels.map((level, index) => {
+                    const passed = isLevelPassed(level);
+                    const isUnlocked = index <= lastPassedLevelIndex + 1;
+                    const isExam = level.title.toLowerCase() === 'imtihon';
 
+                    return (
+                        <Card 
+                            key={level.id}
+                            onClick={() => handleLevelSelect(level)}
+                            className={`transition-all hover:shadow-lg relative overflow-hidden group ${isUnlocked ? 'cursor-pointer hover:border-primary hover:-translate-y-1' : 'bg-muted/50 cursor-not-allowed'}`}
+                        >
+                            <CardHeader>
+                                <div className="flex justify-between items-start">
+                                    <div className="space-y-1">
+                                        <CardTitle className={`text-xl ${isExam ? 'text-primary' : ''}`}>
+                                            {isExam && <Star className="inline-block w-5 h-5 mr-2 mb-1" />}
+                                            {level.title}
+                                        </CardTitle>
+                                        <CardDescription>{level.tasks.map(t => t.content).join(', ')}</CardDescription>
+                                    </div>
+                                    <div className="flex-shrink-0">
+                                        {passed ? (
+                                            <CheckCircle className="text-green-500" />
+                                        ) : !isUnlocked ? (
+                                            <Lock className="text-muted-foreground" />
+                                        ) : null}
+                                    </div>
+                                </div>
+                            </CardHeader>
+                            {isUnlocked && !passed && (
+                                <div className="absolute bottom-2 right-2 text-xs font-bold text-blue-500 bg-blue-500/10 px-2 py-1 rounded-full">
+                                    Boshlash
+                                </div>
+                            )}
+                        </Card>
+                    );
+                })}
+            </div>
         </div>
     );
 }
