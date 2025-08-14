@@ -147,7 +147,7 @@ const directedHausdorff = (setA: {x:number, y:number}[], setB: {x:number, y:numb
             }
         }
         if (minDist > maxDist) {
-            maxDist = minDis;
+            maxDist = minDist;
         }
     }
     return maxDist;
@@ -514,4 +514,3 @@ export default function LevelPage() {
     </div>
   );
 }
-

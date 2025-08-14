@@ -3,7 +3,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { levels, LEVEL_PASS_THRESHOLD, Level, Task } from '@/lib/levels';
-import { useSound } from './use-sound';
 
 interface GameState {
     totalScore: number;
