@@ -32,59 +32,85 @@ interface AnalysisResult {
   feedback: string;
 }
 
-// "Intelligent" shape comparison using a simplified pixel-matching approach
+// "Intelligent" shape comparison using paint coverage scoring
 const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): number => {
     const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
     const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
 
     if (!templateCtx || !userCtx) return 0;
 
-    const templateData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height).data;
-    const userData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
+    const width = templateCanvas.width;
+    const height = templateCanvas.height;
 
-    let intersection = 0;
-    let templatePixels = 0;
-    let userPixelsOutside = 0;
-    let totalUserPixels = 0;
+    const templateData = templateCtx.getImageData(0, 0, width, height).data;
+    const userData = userCtx.getImageData(0, 0, width, height).data;
+
+    let intersection = 0; // Pixels where both user and template are drawn
+    let userPixels = 0; // Total pixels drawn by the user
+    let templatePixels = 0; // Total pixels in the template shape
+    
+    // Morphological dilation: expand template to be more forgiving
+    const dilatedTemplateData = new Uint8ClampedArray(templateData.length);
+    const dilation = 2; // Expand by 2 pixels
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const i = (y * width + x) * 4;
+            if (templateData[i + 3] > 0) {
+                for (let dy = -dilation; dy <= dilation; dy++) {
+                    for (let dx = -dilation; dx <= dilation; dx++) {
+                        const nx = x + dx;
+                        const ny = y + dy;
+                        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                            const ni = (ny * width + nx) * 4;
+                            dilatedTemplateData[ni + 3] = 255;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
 
     for (let i = 0; i < templateData.length; i += 4) {
-        const templatePixelOn = templateData[i + 3] > 0; // Check alpha channel for template
-        const userPixelOn = userData[i + 3] > 0;       // Check alpha channel for user drawing
+        const templatePixelOn = dilatedTemplateData[i + 3] > 0;
+        const originalTemplatePixelOn = templateData[i + 3] > 0;
+        const userPixelOn = userData[i + 3] > 0;
 
-        if (templatePixelOn) {
-            templatePixels++;
-            if (userPixelOn) {
+        if (userPixelOn) {
+            userPixels++;
+            if (templatePixelOn) {
                 intersection++;
             }
         }
-
-        if (userPixelOn) {
-            totalUserPixels++;
-            if (!templatePixelOn) {
-                userPixelsOutside++;
-            }
+        if(originalTemplatePixelOn){
+            templatePixels++;
         }
     }
-    
-    if (templatePixels === 0 || totalUserPixels === 0) {
-      return 0; // Nothing to compare
+
+    if (userPixels === 0) {
+        return 0; // Nothing drawn
     }
+
+    // 1. Accuracy Score: How much of the user's paint is inside the (dilated) template
+    const accuracyScore = (intersection / userPixels) * 100;
     
-    // Score based on how much of the template is covered
-    const overlapScore = (intersection / templatePixels) * 100;
+    // 2. Coverage Score: How much of the original template area was covered by the user's paint
+    let coveredTemplatePixels = 0;
+     for (let i = 0; i < templateData.length; i += 4) {
+        if (templateData[i + 3] > 0 && userData[i + 3] > 0) {
+            coveredTemplatePixels++;
+        }
+    }
+    const coverageScore = templatePixels > 0 ? (coveredTemplatePixels / templatePixels) * 100 : 0;
 
-    // Penalize for drawing outside the template shape
-    // The penalty is proportional to the amount of "ink" wasted outside
-    const penalty = (userPixelsOutside / totalUserPixels) * 100;
-    
-    // Combine scores. We give more weight to the overlap.
-    const finalScore = Math.max(0, overlapScore - penalty * 0.75); // Penalty is significant
+    // Weighted final score
+    // 70% weight on accuracy, 30% on coverage
+    const finalScore = (accuracyScore * 0.7) + (coverageScore * 0.3);
 
-    // Boost score slightly to feel more generous for good attempts
-    const boostedScore = Math.min(100, finalScore * 1.2);
-
-    return boostedScore;
+    return Math.min(100, finalScore); // Ensure score doesn't exceed 100
 };
+
 
 
 export default function LevelPage() {
@@ -406,5 +432,3 @@ export default function LevelPage() {
     </div>
   );
 }
-
-    
