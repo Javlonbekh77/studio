@@ -3,13 +3,14 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, PencilRuler, Medal, User, BarChart4, LogOut, Settings, Feather } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, Settings, LogOut, Feather, Menu } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
+import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 
 const menuItems = [
     { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
@@ -17,7 +18,6 @@ const menuItems = [
     { href: '/statistics', label: 'Statistika', icon: BarChart4 },
     { href: '/profile', label: 'Profil', icon: User },
 ];
-
 
 function DesktopSidebar() {
   const pathname = usePathname();
@@ -49,7 +49,7 @@ function DesktopSidebar() {
         {menuItems.map(item => (
           <Button
             key={item.href}
-            variant={pathname === getHref(item.href) ? 'secondary' : 'ghost'}
+            variant={pathname.startsWith(item.href) && item.href !== '/' ? 'secondary' : 'ghost'}
             className="w-full justify-start"
             asChild
           >
@@ -62,11 +62,7 @@ function DesktopSidebar() {
       </nav>
       <div className="p-4 border-t space-y-2">
          <ThemeSwitcher />
-         <Button variant="ghost" className="w-full justify-start">
-          <Settings className="mr-2 h-5 w-5" />
-          Sozlamalar
-        </Button>
-        <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-500/10" onClick={handleLogout}>
+         <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-500/10" onClick={handleLogout}>
           <LogOut className="mr-2 h-5 w-5" />
           Chiqish
         </Button>
@@ -75,7 +71,7 @@ function DesktopSidebar() {
   );
 }
 
-function MobileBottomNav() {
+function MobileNav() {
     const pathname = usePathname();
     const { currentLevelId } = useGameState();
 
@@ -87,34 +83,49 @@ function MobileBottomNav() {
     };
 
     return (
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t shadow-t-lg z-50">
-            <div className="flex justify-around items-center h-16">
-                 {menuItems.map(item => {
-                    const isActive = pathname.startsWith(item.href.split('/')[1]); // more robust active check
-                    return (
-                        <Link key={item.href} href={getHref(item.href)} className={cn(
-                            "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
-                            isActive ? "text-primary" : "hover:text-primary/80"
-                        )}>
-                            <item.icon className="h-6 w-6"/>
-                            <span className="text-xs font-medium">{item.label}</span>
-                        </Link>
-                    )
-                 })}
+        <header className="md:hidden sticky top-0 z-40 w-full border-b bg-background">
+            <div className="container flex h-16 items-center justify-between">
+                <Link href="/dashboard" className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
+                    <Feather className="w-7 h-7 text-primary" />
+                    <span className="text-2xl font-bold font-cursive">HusniXat</span>
+                </Link>
+                <Sheet>
+                    <SheetTrigger asChild>
+                        <Button variant="outline" size="icon">
+                            <Menu className="h-6 w-6" />
+                            <span className="sr-only">Menyuni ochish</span>
+                        </Button>
+                    </SheetTrigger>
+                    <SheetContent side="left">
+                        <nav className="grid gap-6 text-lg font-medium mt-8">
+                        {menuItems.map(item => (
+                          <Link 
+                            key={item.href} 
+                            href={getHref(item.href)} 
+                            className={cn(
+                                "flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground",
+                                pathname.startsWith(item.href) && item.href !== '/' && "text-foreground"
+                            )}
+                          >
+                            <item.icon className="h-5 w-5" />
+                            {item.label}
+                          </Link>
+                        ))}
+                        </nav>
+                    </SheetContent>
+                </Sheet>
             </div>
-        </nav>
+        </header>
     );
 }
 
 export default function AppSidebar() {
   const isMobile = useIsMobile();
+  const { user } = useAuth();
+  
+  if (!user) {
+    return null;
+  }
 
-  return (
-    <>
-      <div className="hidden md:block w-64 flex-shrink-0">
-        <DesktopSidebar />
-      </div>
-      {isMobile && <MobileBottomNav />}
-    </>
-  );
+  return isMobile ? <MobileNav /> : <DesktopSidebar />;
 }

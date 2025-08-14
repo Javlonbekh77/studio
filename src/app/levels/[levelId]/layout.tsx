@@ -29,7 +29,7 @@ export default function LevelsLayout({
     <SidebarProvider>
       <div className="flex min-h-screen">
         <AppSidebar />
-        <main className="flex-1 h-full flex flex-col items-center justify-center bg-background p-4 sm:p-6 md:p-8 pb-20 md:pb-8">
+        <main className="flex-1 h-full flex flex-col items-center justify-center bg-background p-4 sm:p-6 md:p-8 pb-20 md:pb-8 md:ml-64">
           {children}
         </main>
       </div>
