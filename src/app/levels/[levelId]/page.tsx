@@ -32,45 +32,103 @@ interface AnalysisResult {
   feedback: string;
 }
 
-const getImageData = (canvas: HTMLCanvasElement): ImageData | null => {
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return null;
-    return ctx.getImageData(0, 0, canvas.width, canvas.height);
-};
+// Helper function to get the bounding box of the drawn content on a canvas
+const getBoundingBox = (imageData: ImageData): { minX: number; minY: number; maxX: number; maxY: number } | null => {
+    const { data, width, height } = imageData;
+    let minX = width, minY = height, maxX = -1, maxY = -1;
+    let foundPixel = false;
 
-const compareImages = (data1: ImageData, data2: ImageData): number => {
-    if (data1.width !== data2.width || data1.height !== data2.height) {
-        return 0;
-    }
-
-    const pixels1 = data1.data;
-    const pixels2 = data2.data;
-    let matchingPixels = 0;
-    let totalDrawnPixels = 0; // Pixels drawn by either user or template
-    let penalty = 0;
-    const penaltyFactor = 0.5; // How much to penalize for drawing outside template area
-
-    for (let i = 0; i < pixels1.length; i += 4) {
-        const isDrawn1 = pixels1[i + 3] > 128; // User drawing
-        const isDrawn2 = pixels2[i + 3] > 128; // Template drawing
-
-        if (isDrawn1 || isDrawn2) {
-            totalDrawnPixels++;
-            if (isDrawn1 && isDrawn2) {
-                matchingPixels++;
-            } else if (isDrawn1 && !isDrawn2) {
-                // User drew where they shouldn't have
-                penalty++;
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const alpha = data[(y * width + x) * 4 + 3];
+            if (alpha > 0) {
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+                foundPixel = true;
             }
         }
     }
 
-    if (totalDrawnPixels === 0) return 100;
+    return foundPixel ? { minX, minY, maxX, maxY } : null;
+};
 
-    const overlapScore = (matchingPixels / totalDrawnPixels) * 100;
-    const penaltyScore = (penalty / totalDrawnPixels) * 100 * penaltyFactor;
+// Creates a new canvas with the content normalized (scaled and centered)
+const normalizeCanvas = (sourceCanvas: HTMLCanvasElement): HTMLCanvasElement => {
+    const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+    if (!sourceCtx) throw new Error("Could not get source context for normalization");
 
-    return Math.max(0, overlapScore - penaltyScore);
+    const imageData = sourceCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+    const boundingBox = getBoundingBox(imageData);
+
+    const destCanvas = document.createElement('canvas');
+    destCanvas.width = sourceCanvas.width;
+    destCanvas.height = sourceCanvas.height;
+    const destCtx = destCanvas.getContext('2d');
+    if (!destCtx) throw new Error("Could not get destination context for normalization");
+
+    if (boundingBox) {
+        const { minX, minY, maxX, maxY } = boundingBox;
+        const contentWidth = maxX - minX;
+        const contentHeight = maxY - minY;
+
+        // Center the cropped content onto the destination canvas
+        const dx = (destCanvas.width - contentWidth) / 2;
+        const dy = (destCanvas.height - contentHeight) / 2;
+
+        destCtx.drawImage(
+            sourceCanvas,
+            minX, minY, contentWidth, contentHeight, // source rect
+            dx, dy, contentWidth, contentHeight      // destination rect
+        );
+    }
+    
+    return destCanvas;
+};
+
+// Intelligent shape comparison using Intersection over Union (IoU)
+const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): number => {
+    // 1. Normalize both canvases to center the drawing
+    const normalizedTemplate = normalizeCanvas(templateCanvas);
+    const normalizedUser = normalizeCanvas(userCanvas);
+
+    const templateCtx = normalizedTemplate.getContext('2d', { willReadFrequently: true });
+    const userCtx = normalizedUser.getContext('2d', { willReadFrequently: true });
+
+    if (!templateCtx || !userCtx) return 0;
+    
+    // Apply a blur for tolerance
+    templateCtx.filter = 'blur(5px)';
+    userCtx.filter = 'blur(5px)';
+    templateCtx.drawImage(normalizedTemplate, 0, 0);
+    userCtx.drawImage(normalizedUser, 0, 0);
+    templateCtx.filter = 'none'; // Clear filter for next draw
+    userCtx.filter = 'none';
+
+    const templateData = templateCtx.getImageData(0, 0, normalizedTemplate.width, normalizedTemplate.height).data;
+    const userData = userCtx.getImageData(0, 0, normalizedUser.width, normalizedUser.height).data;
+
+    let intersection = 0;
+    let union = 0;
+    
+    // 2. Compare the blurred, binary masks
+    for (let i = 0; i < templateData.length; i += 4) {
+        const templatePixelOn = templateData[i + 3] > 128; // Alpha channel
+        const userPixelOn = userData[i + 3] > 128; // Alpha channel
+
+        if (templatePixelOn && userPixelOn) {
+            intersection++;
+            union++;
+        } else if (templatePixelOn || userPixelOn) {
+            union++;
+        }
+    }
+
+    if (union === 0) return 100; // Both are empty, perfect match.
+
+    // 3. Calculate IoU and convert to percentage
+    return (intersection / union) * 100;
 };
 
 
@@ -116,6 +174,7 @@ export default function LevelPage() {
       router.replace(`/levels/${currentLevelId}`);
     }
     handleClear(false);
+    setAnalysis(null);
   }, [currentLevelId, currentTaskIndex, levelId, router, isClient]);
 
   if (!isClient) {
@@ -191,15 +250,8 @@ export default function LevelPage() {
         if (!userCanvas || !templateCanvas) {
             throw new Error("Canvas element topilmadi.");
         }
-
-        const userData = getImageData(userCanvas);
-        const templateData = getImageData(templateCanvas);
-
-        if (!userData || !templateData) {
-            throw new Error("Rasm ma'lumotlarini olib bo'lmadi.");
-        }
         
-        const score = compareImages(templateData, userData);
+        const score = compareImages(templateCanvas, userCanvas);
 
         let feedback = '';
         if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
