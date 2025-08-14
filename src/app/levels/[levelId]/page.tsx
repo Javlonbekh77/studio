@@ -32,7 +32,7 @@ interface AnalysisResult {
   feedback: string;
 }
 
-// "Intelligent" shape comparison using paint coverage scoring
+// "Intelligent" shape comparison using a penalty-based scoring model
 const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): number => {
     const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
     const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
@@ -45,32 +45,42 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     const templateData = templateCtx.getImageData(0, 0, width, height).data;
     const userData = userCtx.getImageData(0, 0, width, height).data;
 
-    let intersection = 0;
-    let userPixels = 0;
+    let totalTemplatePixels = 0;
+    let intersection = 0; // User paint inside template
+    let userPixelsOutside = 0; // User paint outside template
 
     for (let i = 0; i < templateData.length; i += 4) {
         const templatePixelOn = templateData[i + 3] > 0;
         const userPixelOn = userData[i + 3] > 0;
 
+        if (templatePixelOn) {
+            totalTemplatePixels++;
+        }
+
         if (userPixelOn) {
-            userPixels++;
             if (templatePixelOn) {
                 intersection++;
+            } else {
+                userPixelsOutside++;
             }
         }
     }
-    
-    if (userPixels === 0) {
-        return 0; // Nothing drawn
+
+    if (totalTemplatePixels === 0) {
+        return 0; // Should not happen if template is drawn
     }
 
-    // Score is primarily based on how much of the user's paint is inside the template
-    const accuracy = (intersection / userPixels) * 100;
+    // Calculate how much of the template was covered by the user
+    const coverageScore = (intersection / totalTemplatePixels) * 100;
     
-    // Add a small boost to be more encouraging
-    const boostedScore = Math.min(100, accuracy + 10);
+    // Calculate how much of the user's drawing was "wasted" outside
+    const totalUserPixels = intersection + userPixelsOutside;
+    const penalty = totalUserPixels > 0 ? (userPixelsOutside / totalUserPixels) * 100 : 0;
 
-    return Math.round(boostedScore);
+    // Final score is coverage minus penalty, clamped between 0 and 100
+    const finalScore = Math.max(0, coverageScore - penalty);
+
+    return Math.round(finalScore);
 };
 
 
