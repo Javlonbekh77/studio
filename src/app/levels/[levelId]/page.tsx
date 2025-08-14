@@ -24,6 +24,7 @@ import { Progress } from '@/components/ui/progress';
 import { useSound } from '@/hooks/use-sound';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
+import LevelLoading from './loading';
 
 
 interface AnalysisResult {
