@@ -4,8 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function LevelLoading() {
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-6 md:p-8">
-      <div className="w-full max-w-2xl mx-auto">
+    <div className="w-full max-w-2xl mx-auto">
         <Card className="w-full shadow-lg">
           <CardHeader className="items-center space-y-4">
              <Skeleton className="h-8 w-1/2" />
@@ -45,7 +44,6 @@ export default function LevelLoading() {
 
           </CardContent>
         </Card>
-      </div>
     </div>
   );
 }

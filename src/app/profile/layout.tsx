@@ -1,7 +1,7 @@
 'use client';
 import AppSidebar, { SidebarProvider } from '@/components/app-sidebar';
 
-export default function LevelsLayout({
+export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;

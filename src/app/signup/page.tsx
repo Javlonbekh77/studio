@@ -27,7 +27,6 @@ export default function SignupPage() {
     };
 
     return (
-     <div className="flex items-center justify-center min-h-screen bg-background p-4">
       <Card className="w-full max-w-sm mx-auto shadow-xl">
          <CardHeader className="text-center space-y-4">
             <Link href="/" className="flex justify-center items-center gap-2 text-foreground hover:text-primary transition-colors">
@@ -75,6 +74,5 @@ export default function SignupPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
   );
 }
