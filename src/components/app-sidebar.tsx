@@ -19,16 +19,12 @@ import {
 } from '@/components/ui/sidebar';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
-import { auth } from '@/lib/firebase';
-import { signOut } from 'firebase/auth';
-import { useToast } from '@/hooks/use-toast';
 
 
 export default function AppSidebar() {
   const pathname = usePathname();
   const { currentLevelId } = useGameState();
   const router = useRouter();
-  const { toast } = useToast();
 
   const menuItems = [
       { href: '/dashboard', label: 'Boshqaruv Paneli', icon: LayoutDashboard },
@@ -38,13 +34,8 @@ export default function AppSidebar() {
   ];
 
   const handleLogout = async () => {
-    try {
-        await signOut(auth);
-        toast({ title: "Muvaffaqiyatli", description: "Tizimdan chiqdingiz." });
-        router.push('/');
-    } catch (error) {
-        toast({ title: "Xatolik", description: "Tizimdan chiqishda xatolik yuz berdi.", variant: 'destructive' });
-    }
+    // Simple redirect for now
+    router.push('/');
   }
 
   return (
