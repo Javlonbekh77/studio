@@ -19,12 +19,14 @@ import {
 } from '@/components/ui/sidebar';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
+import { useAuth } from '@/hooks/use-auth';
 
 
 export default function AppSidebar() {
   const pathname = usePathname();
   const { currentLevelId } = useGameState();
   const router = useRouter();
+  const { logout } = useAuth();
 
   const menuItems = [
       { href: '/dashboard', label: 'Boshqaruv Paneli', icon: LayoutDashboard },
@@ -34,8 +36,8 @@ export default function AppSidebar() {
   ];
 
   const handleLogout = async () => {
-    // Simple redirect for now
-    router.push('/');
+    await logout();
+    router.push('/login');
   }
 
   return (

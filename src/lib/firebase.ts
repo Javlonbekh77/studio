@@ -8,7 +8,7 @@ import { getStorage } from "firebase/storage";
 const firebaseConfig = {
   projectId: "xusnixat",
   appId: "1:128170349693:web:0f7bcd14a0a1c533f9cd14",
-  storageBucket: "xusnixat.firebasestorage.app",
+  storageBucket: "xusnixat.appspot.com",
   apiKey: "AIzaSyCf1_FxZSRrs3mRSsYZrFza-aOKiWHdqeU",
   authDomain: "xusnixat.firebaseapp.com",
   messagingSenderId: "128170349693",

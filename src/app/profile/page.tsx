@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,11 +9,71 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
 import { levels } from "@/lib/levels";
-import { Camera, User, Edit } from "lucide-react";
+import { Camera, User, Edit, Loader2 } from "lucide-react";
+import { useAuth } from '@/hooks/use-auth';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
     const { totalScore, unlockedLevels } = useGameState();
+    const { user, updateUser, loading: authLoading } = useAuth();
+    const { toast } = useToast();
+
+    const [isEditing, setIsEditing] = useState(false);
+    const [formData, setFormData] = useState({
+        firstName: '',
+        lastName: '',
+        phone: '',
+        age: '',
+    });
+    const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        if (user) {
+            setFormData({
+                firstName: user.firstName,
+                lastName: user.lastName,
+                phone: user.phone,
+                age: user.age.toString(),
+            });
+        }
+    }, [user]);
+
+    if (!user) {
+        // This case should be handled by the layout's auth guard
+        return null;
+    }
+    
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setFormData({ ...formData, [e.target.id]: e.target.value });
+    };
+    
+    const handleSave = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSaving(true);
+        try {
+            await updateUser({
+                ...formData,
+                age: parseInt(formData.age, 10),
+            });
+            toast({
+                title: "Muvaffaqiyatli",
+                description: "Ma'lumotlaringiz yangilandi.",
+            });
+            setIsEditing(false);
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: "Xatolik",
+                description: "Ma'lumotlarni saqlashda xatolik yuz berdi.",
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+
     const progress = (unlockedLevels.length / levels.length) * 100;
+    const avatarFallback = (user.firstName?.[0] || '') + (user.lastName?.[0] || '');
 
     return (
         <div className="container mx-auto p-4 md:p-8">
@@ -26,10 +87,10 @@ export default function ProfilePage() {
                     <Card>
                         <CardHeader className="items-center text-center">
                             <div className="relative mb-4">
-                                <Avatar className="w-32 h-32 border-4 border-primary">
-                                    <AvatarImage src="https://placehold.co/128x128.png" alt="Foydalanuvchi" />
+                                <Avatar className="w-32 h-32 border-4 border-primary text-4xl">
+                                    <AvatarImage src="https://placehold.co/128x128.png" alt={user.firstName} />
                                     <AvatarFallback>
-                                        <User className="w-16 h-16" />
+                                        {avatarFallback || <User className="w-16 h-16" />}
                                     </AvatarFallback>
                                 </Avatar>
                                 <Button size="icon" className="absolute bottom-1 right-1 rounded-full h-8 w-8">
@@ -37,7 +98,7 @@ export default function ProfilePage() {
                                     <span className="sr-only">Rasmni o'zgartirish</span>
                                 </Button>
                             </div>
-                            <CardTitle className="text-2xl">Ali Valiyev</CardTitle>
+                            <CardTitle className="text-2xl">{user.firstName} {user.lastName}</CardTitle>
                             <CardDescription>O'quvchi</CardDescription>
                         </CardHeader>
                         <CardContent className="text-center">
@@ -58,41 +119,51 @@ export default function ProfilePage() {
 
                 <div className="md:col-span-2">
                      <Card>
-                        <CardHeader>
-                            <div className="flex justify-between items-center">
-                                <CardTitle>Shaxsiy ma'lumotlar</CardTitle>
-                                <Button variant="ghost" size="icon">
-                                    <Edit className="w-5 h-5"/>
-                                    <span className="sr-only">Tahrirlash</span>
-                                </Button>
-                            </div>
-                            <CardDescription>Hisobingiz ma'lumotlarini bu yerdan o'zgartirishingiz mumkin.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form className="space-y-4">
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="first-name">Ism</Label>
-                                        <Input id="first-name" defaultValue="Ali" />
+                        <form onSubmit={handleSave}>
+                            <CardHeader>
+                                <div className="flex justify-between items-center">
+                                    <CardTitle>Shaxsiy ma'lumotlar</CardTitle>
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => setIsEditing(!isEditing)}>
+                                        <Edit className="w-5 h-5"/>
+                                        <span className="sr-only">Tahrirlash</span>
+                                    </Button>
+                                </div>
+                                <CardDescription>Hisobingiz ma'lumotlarini bu yerdan o'zgartirishingiz mumkin.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-4">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="firstName">Ism</Label>
+                                            <Input id="firstName" value={formData.firstName} onChange={handleInputChange} disabled={!isEditing || isSaving} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="lastName">Familiya</Label>
+                                            <Input id="lastName" value={formData.lastName} onChange={handleInputChange} disabled={!isEditing || isSaving} />
+                                        </div>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="last-name">Familiya</Label>
-                                        <Input id="last-name" defaultValue="Valiyev" />
+                                        <Label htmlFor="phone">Telefon raqam</Label>
+                                        <Input id="phone" type="tel" value={formData.phone} onChange={handleInputChange} disabled={!isEditing || isSaving} />
                                     </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="age">Yosh</Label>
+                                        <Input id="age" type="number" value={formData.age} onChange={handleInputChange} disabled={!isEditing || isSaving} />
+                                    </div>
+                                    {isEditing && (
+                                        <div className="flex justify-end mt-4 gap-2">
+                                            <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}>
+                                                Bekor qilish
+                                            </Button>
+                                            <Button type="submit" disabled={isSaving}>
+                                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                Saqlash
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="phone">Telefon raqam</Label>
-                                    <Input id="phone" type="tel" defaultValue="+998 90 123 45 67" />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="age">Yosh</Label>
-                                    <Input id="age" type="number" defaultValue="7" />
-                                </div>
-                                <div className="flex justify-end mt-4">
-                                    <Button type="submit">Saqlash</Button>
-                                </div>
-                            </form>
-                        </CardContent>
+                            </CardContent>
+                        </form>
                     </Card>
                 </div>
             </div>

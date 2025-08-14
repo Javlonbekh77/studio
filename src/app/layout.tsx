@@ -3,6 +3,8 @@ import { Inter, Dancing_Script } from 'next/font/google';
 import { Toaster } from "@/components/ui/toaster";
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
+import { AuthProvider } from '@/hooks/use-auth';
+import { AppProvider } from '@/components/app-provider';
 
 
 const inter = Inter({
@@ -30,14 +32,18 @@ export default function RootLayout({
   return (
     <html lang="uz" className={`light ${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
       <body>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="light"
-            enableSystem
-            disableTransitionOnChange
-          >
-            {children}
-          </ThemeProvider>
+        <AuthProvider>
+          <AppProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="light"
+              enableSystem
+              disableTransitionOnChange
+            >
+              {children}
+            </ThemeProvider>
+          </AppProvider>
+        </AuthProvider>
         <Toaster />
       </body>
     </html>

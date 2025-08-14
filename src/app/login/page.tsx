@@ -8,43 +8,20 @@ import { Label } from "@/components/ui/label";
 import { Feather, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
-import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { useAuth } from '@/hooks/use-auth';
 
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { login, loading, error, clearError } = useAuth();
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone || !password) {
-        setError("Iltimos, barcha maydonlarni to'ldiring.");
-        return;
-    }
-    setIsLoading(true);
-    setError('');
-
-    try {
-        const usersRef = collection(db, "users");
-        const q = query(usersRef, where("phone", "==", phone), where("password", "==", password));
-        
-        const querySnapshot = await getDocs(q);
-        
-        if (querySnapshot.empty) {
-            setError("Telefon raqam yoki parol xato.");
-            setIsLoading(false);
-        } else {
-            // Assuming phone number is unique, so we just take the first result
-            // In a real app, you'd handle session/token management here
-            router.push('/dashboard');
-        }
-    } catch (err) {
-        console.error("Error during login: ", err);
-        setError("Kirishda xatolik yuz berdi. Iltimos, qayta urinib ko'ring.");
-        setIsLoading(false);
+    clearError();
+    const success = await login(phone, password);
+    if (success) {
+        router.push('/dashboard');
     }
   }
 
@@ -72,7 +49,7 @@ export default function LoginPage() {
                 required 
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                disabled={isLoading}
+                disabled={loading}
               />
             </div>
             <div className="space-y-2">
@@ -83,11 +60,11 @@ export default function LoginPage() {
                 required 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
+                disabled={loading}
               />
             </div>
-            <Button type="submit" className="w-full mt-6" disabled={isLoading}>
-              {isLoading ? <Loader2 className="animate-spin" /> : "Kirish"}
+            <Button type="submit" className="w-full mt-6" disabled={loading}>
+              {loading ? <Loader2 className="animate-spin" /> : "Kirish"}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">
