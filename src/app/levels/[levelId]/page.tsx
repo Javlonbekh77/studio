@@ -18,143 +18,18 @@ import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { TemplateAnimation } from '@/components/template-animation';
 import { useGameState } from '@/hooks/use-game-state';
 import { useParams, useRouter } from 'next/navigation';
 import { levels, LEVEL_PASS_THRESHOLD } from '@/lib/levels';
 import { Progress } from '@/components/ui/progress';
 import { useSound } from '@/hooks/use-sound';
+import { checkCalligraphy } from '@/ai/flows/check-calligraphy-flow';
+
 
 interface AnalysisResult {
   score: number;
   feedback: string;
 }
-
-// --- Start of New Scoring Logic ---
-
-// Helper to get image data as a binary matrix (0 or 1)
-const getBinaryMatrix = (imageData: ImageData): number[][] => {
-    const matrix: number[][] = Array(imageData.height).fill(0).map(() => Array(imageData.width).fill(0));
-    for (let y = 0; y < imageData.height; y++) {
-        for (let x = 0; x < imageData.width; x++) {
-            const i = (y * imageData.width + x) * 4;
-            if (imageData.data[i + 3] > 128) { // Check alpha channel
-                matrix[y][x] = 1;
-            }
-        }
-    }
-    return matrix;
-};
-
-// Zhang-Suen Thinning Algorithm to get the "skeleton" of the shape
-const thinning = (matrix: number[][]): number[][] => {
-    let tempMatrix = matrix.map(row => row.slice());
-    let hasChanged = true;
-
-    const at = (y: number, x: number) => (y >= 0 && y < tempMatrix.length && x >= 0 && x < tempMatrix[0].length) ? tempMatrix[y][x] : 0;
-
-    while (hasChanged) {
-        hasChanged = false;
-        
-        // --- Pass 1 ---
-        let pointsToErase: {y: number, x: number}[] = [];
-        for (let y = 1; y < tempMatrix.length - 1; y++) {
-            for (let x = 1; x < tempMatrix[0].length - 1; x++) {
-                if (at(y,x) !== 1) continue;
-
-                const p2 = at(y - 1, x), p3 = at(y - 1, x + 1), p4 = at(y, x + 1), 
-                      p5 = at(y + 1, x + 1), p6 = at(y + 1, x), p7 = at(y + 1, x - 1),
-                      p8 = at(y, x - 1), p9 = at(y - 1, x - 1);
-
-                const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
-                if (B < 2 || B > 6) continue;
-
-                const A = (p2 === 0 && p3 === 1) + (p3 === 0 && p4 === 1) + (p4 === 0 && p5 === 1) + 
-                          (p5 === 0 && p6 === 1) + (p6 === 0 && p7 === 1) + (p7 === 0 && p8 === 1) +
-                          (p8 === 0 && p9 === 1) + (p9 === 0 && p2 === 1);
-                if (A !== 1) continue;
-
-                if (p2 * p4 * p6 !== 0) continue;
-                if (p4 * p6 * p8 !== 0) continue;
-
-                pointsToErase.push({ y, x });
-            }
-        }
-        pointsToErase.forEach(({ y, x }) => {
-            if(tempMatrix[y][x] === 1) {
-                tempMatrix[y][x] = 0;
-                hasChanged = true;
-            }
-        });
-
-        // --- Pass 2 ---
-        pointsToErase = [];
-        for (let y = 1; y < tempMatrix.length - 1; y++) {
-            for (let x = 1; x < tempMatrix[0].length - 1; x++) {
-                if (at(y,x) !== 1) continue;
-                
-                const p2 = at(y - 1, x), p3 = at(y - 1, x + 1), p4 = at(y, x + 1), 
-                      p5 = at(y + 1, x + 1), p6 = at(y + 1, x), p7 = at(y + 1, x - 1),
-                      p8 = at(y, x - 1), p9 = at(y - 1, x - 1);
-
-                const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
-                if (B < 2 || B > 6) continue;
-                
-                const A = (p2 === 0 && p3 === 1) + (p3 === 0 && p4 === 1) + (p4 === 0 && p5 === 1) + 
-                          (p5 === 0 && p6 === 1) + (p6 === 0 && p7 === 1) + (p7 === 0 && p8 === 1) +
-                          (p8 === 0 && p9 === 1) + (p9 === 0 && p2 === 1);
-                if (A !== 1) continue;
-
-                if (p2 * p4 * p8 !== 0) continue;
-                if (p2 * p6 * p8 !== 0) continue;
-
-                pointsToErase.push({ y, x });
-            }
-        }
-        pointsToErase.forEach(({ y, x }) => {
-            if(tempMatrix[y][x] === 1) {
-                tempMatrix[y][x] = 0;
-                hasChanged = true;
-            }
-        });
-    }
-
-    return tempMatrix;
-};
-
-// Extracts points from a binary matrix
-const getPointsFromMatrix = (matrix: number[][]): {x: number, y: number}[] => {
-    const points: {x: number, y: number}[] = [];
-    for (let y = 0; y < matrix.length; y++) {
-        for (let x = 0; x < matrix[0].length; x++) {
-            if (matrix[y][x] === 1) {
-                points.push({ x, y });
-            }
-        }
-    }
-    return points;
-}
-
-// Calculates the directed Hausdorff distance from set A to set B
-const directedHausdorff = (setA: {x:number, y:number}[], setB: {x:number, y:number}[]): number => {
-    let maxDist = 0;
-    for (const pointA of setA) {
-        let minDist = Infinity;
-        for (const pointB of setB) {
-            const dist = Math.hypot(pointA.x - pointB.x, pointA.y - pointB.y);
-            if (dist < minDist) {
-                minDist = dist;
-            }
-        }
-        if (minDist > maxDist) {
-            maxDist = minDist;
-        }
-    }
-    return maxDist;
-};
-
-// --- End of New Scoring Logic ---
-
 
 export default function LevelPage() {
   const [strokeColor, setStrokeColor] = useState('#000000');
@@ -219,19 +94,18 @@ export default function LevelPage() {
   const displayContent = currentTask.content;
   const isWord = currentTask.type === 'word';
 
-  const checkCalligraphyLocally = async (): Promise<number> => {
-    return new Promise(async (resolve) => {
-        if (!canvasRef.current || !templateCanvasRef.current) return resolve(0);
-        
-        const userCanvas = canvasRef.current.getCanvasElement();
-        if (!userCanvas) return resolve(0);
+ const getTemplateImageUri = async (): Promise<string> => {
+    return new Promise((resolve) => {
+        if (!templateCanvasRef.current) return resolve('');
 
-        const { width, height } = userCanvas;
-        const templateCtx = templateCanvasRef.current.getContext('2d', { willReadFrequently: true });
-        if (!templateCtx) return resolve(0);
+        const canvas = templateCanvasRef.current;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve('');
 
-        // Render the template image
-        templateCtx.clearRect(0, 0, width, height);
+        const { width, height } = canvas;
+        ctx.clearRect(0, 0, width, height);
+
+        // Render the template image from the SVG text
         const fontSize = isWord ? '150px' : '250px';
         const svgText = `
         <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
@@ -258,43 +132,15 @@ export default function LevelPage() {
         const url = URL.createObjectURL(svgBlob);
 
         img.onload = () => {
-            templateCtx.drawImage(img, 0, 0);
+            ctx.drawImage(img, 0, 0);
             URL.revokeObjectURL(url);
-            
-            // Get image data for both canvases
-            const templateImageData = templateCtx.getImageData(0, 0, width, height);
-            const userImageData = userCanvas.getContext('2d')!.getImageData(0, 0, width, height);
-
-            // Get binary matrices and then "skeletons"
-            const templateMatrix = getBinaryMatrix(templateImageData);
-            const userMatrix = getBinaryMatrix(userImageData);
-
-            const templateSkeleton = thinning(templateMatrix);
-            const userSkeleton = thinning(userMatrix);
-
-            const templatePoints = getPointsFromMatrix(templateSkeleton);
-            const userPoints = getPointsFromMatrix(userSkeleton);
-            
-            if (userPoints.length < 20) return resolve(0); // Not enough points to be a letter
-
-            // Calculate Hausdorff distance
-            const hausdorffDist = Math.max(directedHausdorff(userPoints, templatePoints), directedHausdorff(templatePoints, userPoints));
-            
-            // Convert distance to a similarity score (0-100)
-            // This is an empirical formula, can be tuned.
-            // A smaller distance means a higher score.
-            const maxPossibleDist = Math.hypot(width, height) / 4; // A reasonable max distance for a bad match
-            const similarity = Math.max(0, 1 - (hausdorffDist / maxPossibleDist));
-            
-            const score = Math.round(similarity * 100);
-
-            resolve(score);
+            resolve(canvas.toDataURL('image/png'));
         };
-
-        img.onerror = () => resolve(0);
+        img.onerror = () => resolve('');
         img.src = url;
     });
 };
+
 
   const handleClear = (playSoundEffect = true) => {
     if(playSoundEffect) playSound('erase');
@@ -323,28 +169,29 @@ export default function LevelPage() {
     setAnalysis(null);
 
     try {
-        const score = await checkCalligraphyLocally();
+        const userDrawingDataUri = canvasRef.current.getCanvasDataURL();
+        const templateImageDataUri = await getTemplateImageUri();
         
-        let feedback = "";
-        if (score >= 90) {
-          feedback = "Barakalla! Mukammal o'xshashlik!";
-          playSound('success');
-        } else if (score >= LEVEL_PASS_THRESHOLD) {
-          feedback = "Yaxshi natija! Keyingi vazifaga o'tishingiz mumkin.";
-           playSound('success');
-        } else if (score >= 50) {
-          feedback = "Yomon emas! Harfning umumiy shakliga ko'proq e'tibor bering.";
-          playSound('error');
+        if (!templateImageDataUri) {
+            throw new Error("Namuna rasmini yuklab bo'lmadi.");
+        }
+
+        const result = await checkCalligraphy({
+            userDrawingDataUri,
+            templateImageDataUri,
+        });
+
+        if (result.score >= LEVEL_PASS_THRESHOLD) {
+            playSound('success');
         } else {
-          feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
-           playSound('error');
+            playSound('error');
         }
         
-        setAnalysis({ score, feedback });
+        setAnalysis(result);
         
         // Let the user see the feedback, then automatically handle completion.
         setTimeout(() => {
-            completeTask(score); // This will handle moving to the next task/level
+            completeTask(result.score); // This will handle moving to the next task/level
             setIsLoading(false);
         }, 2000);
 
@@ -466,7 +313,7 @@ export default function LevelPage() {
                 <div className="mt-4 space-y-2">
                     <Alert className={analysis.score >= LEVEL_PASS_THRESHOLD ? "border-green-500/50 text-green-700 [&>svg]:text-green-700" : "border-destructive/50"}>
                         <Award className="h-4 w-4" />
-                        <AlertTitle>Natija ( {analysis.score} / 100 )</AlertTitle>
+                        <AlertTitle>Natija ( {Math.round(analysis.score)} / 100 )</AlertTitle>
                         <AlertDescription>
                             {analysis.feedback}
                         </AlertDescription>
@@ -496,7 +343,7 @@ export default function LevelPage() {
                                     {score > 0 && (
                                         <div className={`flex items-center gap-2 font-bold ${passed ? 'text-green-600' : 'text-destructive'}`}>
                                             {passed ? <CheckCircle className="w-5 h-5"/> : <XCircle className="w-5 h-5"/>}
-                                            {score}%
+                                            {Math.round(score)}%
                                         </div>
                                     )}
                                 </div>
