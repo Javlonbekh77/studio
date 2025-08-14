@@ -33,63 +33,67 @@ interface AnalysisResult {
 }
 
 // Helper function to get the bounding box of the drawn content on a canvas
-const getBoundingBox = (imageData: ImageData): { minX: number; minY: number; maxX: number; maxY: number } | null => {
+const getBoundingBox = (ctx: CanvasRenderingContext2D, canvasWidth: number, canvasHeight: number): { minX: number; minY: number; maxX: number; maxY: number } | null => {
+    const imageData = ctx.getImageData(0, 0, canvasWidth, canvasHeight);
     const { data, width, height } = imageData;
     let minX = width, minY = height, maxX = -1, maxY = -1;
-    let foundPixel = false;
+    let hasContent = false;
 
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
-            const alpha = data[(y * width + x) * 4 + 3];
-            if (alpha > 0) {
+            // Alpha channel is at index 3
+            if (data[(y * width + x) * 4 + 3] > 0) {
                 minX = Math.min(minX, x);
                 minY = Math.min(minY, y);
                 maxX = Math.max(maxX, x);
                 maxY = Math.max(maxY, y);
-                foundPixel = true;
+                hasContent = true;
             }
         }
     }
-
-    return foundPixel ? { minX, minY, maxX, maxY } : null;
+    return hasContent ? { minX, minY, maxX, maxY } : null;
 };
+
 
 // Creates a new canvas with the content normalized (scaled and centered)
 const normalizeCanvas = (sourceCanvas: HTMLCanvasElement): HTMLCanvasElement => {
     const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
     if (!sourceCtx) throw new Error("Could not get source context for normalization");
 
-    const imageData = sourceCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
-    const boundingBox = getBoundingBox(imageData);
-
+    const boundingBox = getBoundingBox(sourceCtx, sourceCanvas.width, sourceCanvas.height);
+    
     const destCanvas = document.createElement('canvas');
     destCanvas.width = sourceCanvas.width;
     destCanvas.height = sourceCanvas.height;
-    const destCtx = destCanvas.getContext('2d');
-    if (!destCtx) throw new Error("Could not get destination context for normalization");
+    const destCtx = destCanvas.getContext('2d', { willReadFrequently: true });
+     if (!destCtx) throw new Error("Could not get destination context for normalization");
+
 
     if (boundingBox) {
-        const { minX, minY, maxX, maxY } = boundingBox;
-        const contentWidth = maxX - minX;
-        const contentHeight = maxY - minY;
+        const contentWidth = boundingBox.maxX - boundingBox.minX;
+        const contentHeight = boundingBox.maxY - boundingBox.minY;
 
         // Center the cropped content onto the destination canvas
-        const dx = (destCanvas.width - contentWidth) / 2;
-        const dy = (destCanvas.height - contentHeight) / 2;
+        const scale = Math.min(destCanvas.width / contentWidth, destCanvas.height / contentHeight) * 0.8; // 80% scale
+        const scaledWidth = contentWidth * scale;
+        const scaledHeight = contentHeight * scale;
 
+        const dx = (destCanvas.width - scaledWidth) / 2;
+        const dy = (destCanvas.height - scaledHeight) / 2;
+        
         destCtx.drawImage(
             sourceCanvas,
-            minX, minY, contentWidth, contentHeight, // source rect
-            dx, dy, contentWidth, contentHeight      // destination rect
+            boundingBox.minX, boundingBox.minY, contentWidth, contentHeight, // source rect
+            dx, dy, scaledWidth, scaledHeight      // destination rect
         );
     }
     
     return destCanvas;
 };
 
+
 // Intelligent shape comparison using Intersection over Union (IoU)
 const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): number => {
-    // 1. Normalize both canvases to center the drawing
     const normalizedTemplate = normalizeCanvas(templateCanvas);
     const normalizedUser = normalizeCanvas(userCanvas);
 
@@ -97,14 +101,6 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     const userCtx = normalizedUser.getContext('2d', { willReadFrequently: true });
 
     if (!templateCtx || !userCtx) return 0;
-    
-    // Apply a blur for tolerance
-    templateCtx.filter = 'blur(5px)';
-    userCtx.filter = 'blur(5px)';
-    templateCtx.drawImage(normalizedTemplate, 0, 0);
-    userCtx.drawImage(normalizedUser, 0, 0);
-    templateCtx.filter = 'none'; // Clear filter for next draw
-    userCtx.filter = 'none';
 
     const templateData = templateCtx.getImageData(0, 0, normalizedTemplate.width, normalizedTemplate.height).data;
     const userData = userCtx.getImageData(0, 0, normalizedUser.width, normalizedUser.height).data;
@@ -112,22 +108,20 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     let intersection = 0;
     let union = 0;
     
-    // 2. Compare the blurred, binary masks
     for (let i = 0; i < templateData.length; i += 4) {
         const templatePixelOn = templateData[i + 3] > 128; // Alpha channel
         const userPixelOn = userData[i + 3] > 128; // Alpha channel
 
         if (templatePixelOn && userPixelOn) {
             intersection++;
-            union++;
-        } else if (templatePixelOn || userPixelOn) {
+        }
+        if (templatePixelOn || userPixelOn) {
             union++;
         }
     }
-
+    
     if (union === 0) return 100; // Both are empty, perfect match.
 
-    // 3. Calculate IoU and convert to percentage
     return (intersection / union) * 100;
 };
 
