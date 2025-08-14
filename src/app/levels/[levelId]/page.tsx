@@ -105,34 +105,42 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
 
     let intersection = 0;
     let templatePixels = 0;
-    
-    // We iterate through each pixel of the canvases
+    let userPixelsOutside = 0;
+    let totalUserPixels = 0;
+
     for (let i = 0; i < templateData.length; i += 4) {
-        // Check if the pixel is "on" in the template image (alpha > threshold)
         const templatePixelOn = templateData[i + 3] > 128;
-        
+        const userPixelOn = userData[i + 3] > 128;
+
         if (templatePixelOn) {
-            templatePixels++; // Count the total number of pixels in the template shape
-            
-            // Check if the corresponding pixel is also "on" in the user's drawing
-            const userPixelOn = userData[i + 3] > 128;
+            templatePixels++;
             if (userPixelOn) {
-                intersection++; // Count as an overlapping pixel
+                intersection++;
+            }
+        }
+
+        if (userPixelOn) {
+            totalUserPixels++;
+            if (!templatePixelOn) {
+                userPixelsOutside++;
             }
         }
     }
     
     if (templatePixels === 0) {
-      const userPixelCount = userData.filter((val, index) => index % 4 === 3 && val > 128).length;
-      return userPixelCount > 0 ? 0 : 100;
+      return totalUserPixels > 0 ? 0 : 100;
     }
     
-    // The score is the ratio of overlapping pixels to the total pixels of the template shape
-    // This effectively measures how much of the template shape the user has "filled in" correctly
-    const matchPercentage = (intersection / templatePixels) * 100;
+    const overlapScore = (intersection / templatePixels) * 100;
+
+    // Penalize for drawing outside the template shape
+    const penalty = totalUserPixels > 0 ? (userPixelsOutside / totalUserPixels) * 100 : 0;
     
-    // A small boost to make scores feel more generous for decent attempts
-    const boostedScore = Math.min(100, matchPercentage * 1.2);
+    // Combine scores. We give more weight to the overlap.
+    const finalScore = Math.max(0, overlapScore - penalty * 0.5);
+
+    // Boost score slightly to feel more generous
+    const boostedScore = Math.min(100, finalScore * 1.2);
 
     return boostedScore;
 };
@@ -455,3 +463,5 @@ export default function LevelPage() {
     </div>
   );
 }
+
+    
