@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useGameState } from '@/hooks/use-game-state';
 import { useParams, useRouter } from 'next/navigation';
-import { levels, LEVEL_PASS_THRESHOLD } from '@/lib/levels';
+import { chapters, LEVEL_PASS_THRESHOLD } from '@/lib/chapters';
 import { Progress } from '@/components/ui/progress';
 import { useSound } from '@/hooks/use-sound';
 import Confetti from 'react-confetti';
@@ -292,9 +292,11 @@ export default function LevelPage() {
   
   const { 
     currentLevelId, 
-    currentTaskIndex, 
+    currentTaskIndex,
+    currentChapterId,
     getCurrentTask, 
     getCurrentLevel, 
+    getCurrentChapter,
     completeTask,
     getBestScoreForTask,
     goToTask,
@@ -320,11 +322,11 @@ export default function LevelPage() {
   if (!isClient) {
     return <LevelLoading />;
   }
-
-  const currentTask = getCurrentTask();
+  const currentChapter = getCurrentChapter();
   const currentLevel = getCurrentLevel();
+  const currentTask = getCurrentTask();
 
-  if (!currentTask || !currentLevel) {
+  if (!currentTask || !currentLevel || !currentChapter) {
     if(typeof window !== "undefined") {
       router.push('/dashboard');
     }
@@ -436,7 +438,7 @@ export default function LevelPage() {
         <Card className="w-full shadow-lg">
           <CardHeader>
              <CardTitle className="text-center text-xl sm:text-2xl font-semibold">"{displayContent}" yozing</CardTitle>
-             <CardDescription className="text-center">Bosqich: {currentLevel.title} ({currentTaskIndex + 1}/{currentLevel.tasks.length})</CardDescription>
+             <CardDescription className="text-center">{currentChapter.title} / {currentLevel.title} ({currentTaskIndex + 1}/{currentLevel.tasks.length})</CardDescription>
              <Progress value={levelProgress} className="w-full h-2" />
           </CardHeader>
           <CardContent>
@@ -537,7 +539,7 @@ export default function LevelPage() {
              
             <Card className="mt-6">
                 <CardHeader>
-                    <CardTitle className="text-lg">Bosqich Vazifalari</CardTitle>
+                    <CardTitle className="text-lg">Bo'limdagi Mashqlar: {currentLevel.title}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                     {currentLevel.tasks.map((task, index) => {
@@ -575,5 +577,3 @@ export default function LevelPage() {
     </div>
   );
 }
-
-    

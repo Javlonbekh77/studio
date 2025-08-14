@@ -2,34 +2,54 @@
 'use client';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { levels, LEVEL_PASS_THRESHOLD, Level, Task } from '@/lib/levels';
+import { chapters, LEVEL_PASS_THRESHOLD, Level, Task, Chapter } from '@/lib/chapters';
+
+// Find the first level of the first chapter to use as a default
+const firstChapter = chapters[0];
+const firstLevel = firstChapter?.levels[0];
+const defaultLevelId = firstLevel?.id ?? 'level-1-task-1';
 
 interface GameState {
     totalScore: number;
-    levelScores: Record<string, number>; // Stores score for levels and tasks, e.g., { 'level-1': 85, 'level-1-task-1': 90, 'level-1-task-2': 80 }
+    // Stores best score for each TASK, e.g., { 'level-1-task-1': 90 }
+    taskScores: Record<string, number>; 
+    
+    // Current location
+    currentChapterId: string;
     currentLevelId: string;
     currentTaskIndex: number;
-    unlockedLevels: string[];
+
+    // Progress
+    unlockedChapters: string[];
 
     // Actions
     completeTask: (score: number) => void;
+    
+    // Getters
+    getCurrentChapter: () => Chapter;
     getCurrentLevel: () => Level;
     getCurrentTask: () => Task;
-    isLevelUnlocked: (levelId: string) => boolean;
-    getBestScoreForLevel: (levelId: string) => number;
+    isChapterUnlocked: (chapterId: string) => boolean;
+    getChapterProgress: (chapterId: string) => number;
     getBestScoreForTask: (levelId: string, taskId: string) => number;
-    resetProgress: () => void;
-    goToLevel: (levelId: string) => void;
+    
+    // Navigation
+    goToChapter: (chapterId: string) => void;
     goToTask: (taskIndex: number) => void;
     setCurrentLevelId: (levelId: string) => void; 
+    
+    // Reset
+    resetProgress: () => void;
 }
+
 
 const getInitialState = () => ({
     totalScore: 0,
-    levelScores: {},
-    currentLevelId: levels[0].id,
+    taskScores: {},
+    currentChapterId: firstChapter.id,
+    currentLevelId: defaultLevelId,
     currentTaskIndex: 0,
-    unlockedLevels: [levels[0].id],
+    unlockedChapters: [firstChapter.id],
 });
 
 export const useGameState = create<GameState>()(
@@ -37,9 +57,15 @@ export const useGameState = create<GameState>()(
         (set, get) => ({
             ...getInitialState(),
 
+            getCurrentChapter: () => {
+                const { currentChapterId } = get();
+                return chapters.find(c => c.id === currentChapterId) || firstChapter;
+            },
+            
             getCurrentLevel: () => {
                 const { currentLevelId } = get();
-                return levels.find(l => l.id === currentLevelId) || levels[0];
+                const chapter = get().getCurrentChapter();
+                return chapter.levels.find(l => l.id === currentLevelId) || chapter.levels[0];
             },
 
             getCurrentTask: () => {
@@ -48,26 +74,41 @@ export const useGameState = create<GameState>()(
                 return level.tasks[currentTaskIndex] || level.tasks[0];
             },
 
-            isLevelUnlocked: (levelId) => {
-                return get().unlockedLevels.includes(levelId);
+            isChapterUnlocked: (chapterId) => {
+                return get().unlockedChapters.includes(chapterId);
             },
             
-            getBestScoreForLevel: (levelId: string) => {
-                const level = levels.find(l => l.id === levelId);
-                if (!level) return 0;
-                const taskScores = level.tasks.map(task => get().getBestScoreForTask(levelId, task.id));
-                if (taskScores.length === 0) return 0;
-                const totalScore = taskScores.reduce((a, b) => a + b, 0);
-                return totalScore / taskScores.length;
+            getChapterProgress: (chapterId: string) => {
+                const chapter = chapters.find(c => c.id === chapterId);
+                if (!chapter) return 0;
+                
+                const allTasks = chapter.levels.flatMap(l => l.tasks.map(t => ({...t, levelId: l.id})));
+                if (allTasks.length === 0) return 0;
+
+                const totalBestScore = allTasks.reduce((sum, task) => {
+                    const score = get().getBestScoreForTask(task.levelId, task.id);
+                    return sum + score;
+                }, 0);
+
+                return totalBestScore / allTasks.length;
             },
             
             getBestScoreForTask: (levelId: string, taskId: string) => {
-                return get().levelScores[`${levelId}-${taskId}`] || 0;
+                const taskKey = `${levelId}-${taskId}`;
+                return get().taskScores[taskKey] || 0;
             },
 
-            goToLevel: (levelId: string) => {
-                if (get().isLevelUnlocked(levelId)) {
-                    set({ currentLevelId: levelId, currentTaskIndex: 0 });
+            goToChapter: (chapterId: string) => {
+                if (get().isChapterUnlocked(chapterId)) {
+                    const chapter = chapters.find(c => c.id === chapterId);
+                    if (chapter && chapter.levels.length > 0) {
+                        const firstLevel = chapter.levels[0];
+                        set({ 
+                            currentChapterId: chapterId,
+                            currentLevelId: firstLevel.id,
+                            currentTaskIndex: 0 
+                        });
+                    }
                 }
             },
             
@@ -79,9 +120,16 @@ export const useGameState = create<GameState>()(
             },
 
             setCurrentLevelId: (levelId: string) => {
-                const levelExists = levels.some(l => l.id === levelId);
-                if (levelExists && get().isLevelUnlocked(levelId)) {
-                    set({ currentLevelId: levelId, currentTaskIndex: 0 });
+                for (const chapter of chapters) {
+                    const level = chapter.levels.find(l => l.id === levelId);
+                    if (level && get().isChapterUnlocked(chapter.id)) {
+                        set({
+                            currentChapterId: chapter.id,
+                            currentLevelId: levelId,
+                            currentTaskIndex: 0
+                        });
+                        return;
+                    }
                 }
             },
 
@@ -91,62 +139,74 @@ export const useGameState = create<GameState>()(
                     const currentTask = prevState.getCurrentTask();
                     const taskKey = `${currentLevel.id}-${currentTask.id}`;
                     
-                    const oldTaskScore = prevState.levelScores[taskKey] || 0;
+                    const oldTaskScore = prevState.taskScores[taskKey] || 0;
                     const newTaskScore = Math.max(oldTaskScore, score);
                     
-                    const newLevelScores = { ...prevState.levelScores, [taskKey]: newTaskScore };
+                    const newTaskScores = { ...prevState.taskScores, [taskKey]: newTaskScore };
 
-                    // Recalculate total score
-                    const allLevelIds = [...new Set(Object.keys(newLevelScores).map(k => k.split('-task-')[0]))];
-                    const newTotalScore = allLevelIds.reduce((sum, levelId) => {
-                        const level = levels.find(l => l.id === levelId);
-                        if (!level) return sum;
-
-                        const taskScores = level.tasks.map(task => newLevelScores[`${levelId}-${task.id}`] || 0);
-                        const average = taskScores.length > 0 ? taskScores.reduce((a,b) => a + b, 0) / taskScores.length : 0;
-                        return sum + (average || 0); // Ensure not NaN
+                    // Recalculate total score based on average progress of all chapters
+                    const newTotalScore = chapters.reduce((sum, chapter) => {
+                        return sum + prevState.getChapterProgress(chapter.id);
                     }, 0);
 
+                    // --- UNLOCKING LOGIC ---
+                    let newUnlockedChapters = [...prevState.unlockedChapters];
+                    const currentChapter = prevState.getCurrentChapter();
+                    const chapterIndex = chapters.findIndex(c => c.id === currentChapter.id);
 
-                    // Unlock next level if needed
-                    const levelIndex = levels.findIndex(l => l.id === currentLevel.id);
-                    const allTasksInLevel = currentLevel.tasks;
-                    const allTasksPassed = allTasksInLevel.every(
-                        task => (newLevelScores[`${currentLevel.id}-${task.id}`] || 0) >= LEVEL_PASS_THRESHOLD
-                    );
+                    // Check if current chapter is now complete
+                    const chapterTasks = currentChapter.levels.flatMap(l => l.tasks.map(t => ({...t, levelId: l.id})));
+                    const chapterComplete = chapterTasks.every(task => {
+                        const key = `${task.levelId}-${task.id}`;
+                        // Check against the *new* scores
+                        return (newTaskScores[key] || 0) >= LEVEL_PASS_THRESHOLD;
+                    });
                     
-                    let newUnlockedLevels = [...prevState.unlockedLevels];
-
-                    if (allTasksPassed && levelIndex < levels.length - 1) {
-                        const nextLevel = levels[levelIndex + 1];
-                        if (!newUnlockedLevels.includes(nextLevel.id)) {
-                            newUnlockedLevels.push(nextLevel.id);
+                    if (chapterComplete && chapterIndex < chapters.length - 1) {
+                        const nextChapter = chapters[chapterIndex + 1];
+                        if (!newUnlockedChapters.includes(nextChapter.id)) {
+                            newUnlockedChapters.push(nextChapter.id);
                         }
                     }
 
-                    // Move to next task or level only if the current one was passed
+                    // --- NAVIGATION LOGIC ---
                     if (score >= LEVEL_PASS_THRESHOLD) {
-                        if (prevState.currentTaskIndex < currentLevel.tasks.length - 1) {
-                           setTimeout(() => {
-                               set({ currentTaskIndex: prevState.currentTaskIndex + 1 });
-                           }, 2000); // 2-second delay for celebration
-                        } else { // Level finished
-                           const isLastLevel = levelIndex === levels.length - 1;
-                           if(!isLastLevel) {
-                             const nextLevel = levels[levelIndex + 1];
-                             if (newUnlockedLevels.includes(nextLevel.id)) {
-                                setTimeout(() => {
+                        setTimeout(() => {
+                            const levelTasks = currentLevel.tasks;
+                            const chapterLevels = currentChapter.levels;
+                            const currentLevelIndex = chapterLevels.findIndex(l => l.id === currentLevel.id);
+
+                            // If there are more tasks in the current level
+                            if (prevState.currentTaskIndex < levelTasks.length - 1) {
+                                set({ currentTaskIndex: prevState.currentTaskIndex + 1 });
+                            } 
+                            // If it was the last task of the level
+                            else {
+                                // If there are more levels in the current chapter
+                                if (currentLevelIndex < chapterLevels.length - 1) {
+                                    const nextLevel = chapterLevels[currentLevelIndex + 1];
                                     set({ currentLevelId: nextLevel.id, currentTaskIndex: 0 });
-                                }, 2000); // 2-second delay
-                             }
-                           }
-                        }
+                                }
+                                // If it was the last level of the chapter
+                                else {
+                                    if (chapterComplete && chapterIndex < chapters.length - 1) {
+                                        const nextChapter = chapters[chapterIndex + 1];
+                                        const firstLevelOfNextChapter = nextChapter.levels[0];
+                                        set({
+                                            currentChapterId: nextChapter.id,
+                                            currentLevelId: firstLevelOfNextChapter.id,
+                                            currentTaskIndex: 0,
+                                        });
+                                    }
+                                }
+                            }
+                        }, 2000); // 2-second delay for celebration
                     }
 
                     return {
-                        levelScores: newLevelScores,
+                        taskScores: newTaskScores,
                         totalScore: newTotalScore,
-                        unlockedLevels: newUnlockedLevels,
+                        unlockedChapters: newUnlockedChapters,
                     };
                 });
             },
@@ -157,7 +217,7 @@ export const useGameState = create<GameState>()(
 
         }),
         {
-            name: 'xusnixat-game-storage',
+            name: 'xusnixat-game-storage-v2', // v2 to avoid conflicts with old structure
             storage: createJSONStorage(() => localStorage),
         }
     )

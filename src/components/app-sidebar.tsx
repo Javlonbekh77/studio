@@ -24,7 +24,7 @@ import {
 
 const menuItems = [
     { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
-    { href: `/levels/level-1`, label: "Mashg'ulot", icon: Medal },
+    { href: `/levels/level-1-task-1`, label: "Mashg'ulot", icon: Medal }, // Default to first level of first chapter
     { href: '/statistics', label: 'Statistika', icon: BarChart4 },
     { href: '/profile', label: 'Profil', icon: User },
 ];
@@ -42,7 +42,7 @@ function DesktopSidebar() {
 
   const getHref = (href: string) => {
     if (href.startsWith('/levels/')) {
-      return `/levels/${currentLevelId || 'level-1'}`;
+      return `/levels/${currentLevelId || 'level-1-task-1'}`;
     }
     return href;
   };
@@ -105,7 +105,7 @@ function MobileNav() {
 
      const getHref = (href: string) => {
         if (href.startsWith('/levels/')) {
-            return `/levels/${currentLevelId || 'level-1'}`;
+            return `/levels/${currentLevelId || 'level-1-task-1'}`;
         }
         return href;
     };

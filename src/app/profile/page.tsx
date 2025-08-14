@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
-import { levels } from "@/lib/levels";
+import { chapters } from "@/lib/chapters";
 import { User, Edit, Loader2, LogOut } from "lucide-react";
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useToast } from '@/hooks/use-toast';
@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/alert-dialog"
 
 export default function ProfilePage() {
-    const { totalScore, unlockedLevels } = useGameState();
+    const { unlockedChapters, totalScore } = useGameState();
     const { user, updateUser, loading: authLoading, logout } = useAuth();
     const { toast } = useToast();
     const isMobile = useIsMobile();
@@ -93,7 +93,7 @@ export default function ProfilePage() {
         router.push('/');
     };
 
-    const progress = (unlockedLevels.length / levels.length) * 100;
+    const progress = (unlockedChapters.length / chapters.length) * 100;
     const avatarFallback = (user.firstName?.[0] || '') + (user.lastName?.[0] || '');
 
     return (
@@ -122,8 +122,8 @@ export default function ProfilePage() {
                                     <span className="text-primary font-bold">{Math.round(totalScore)}</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="font-medium">Bosqich</span>
-                                    <span className="font-bold">{unlockedLevels.length} / {levels.length}</span>
+                                    <span className="font-medium">Bo'limlar</span>
+                                    <span className="font-bold">{unlockedChapters.length} / {chapters.length}</span>
                                 </div>
                                  <Progress value={progress} className="h-2 mt-2"/>
                              </div>

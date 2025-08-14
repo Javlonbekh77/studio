@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGameState } from "@/hooks/use-game-state";
-import { levels, LEVEL_PASS_THRESHOLD, Task } from "@/lib/levels";
+import { chapters, LEVEL_PASS_THRESHOLD, Task } from "@/lib/chapters";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Check, Star, TrendingUp, X } from "lucide-react";
 import { motion } from "framer-motion";
@@ -39,15 +39,20 @@ const AnimatedNumber = ({ value }: { value: number }) => {
 };
 
 export default function StatisticsPage() {
-    const { getBestScoreForLevel, getBestScoreForTask, totalScore } = useGameState();
+    const { getChapterProgress, getBestScoreForTask, totalScore } = useGameState();
 
-    const levelPerformanceData = levels.map(level => ({
-        name: level.title.replace('Harf: ', '').replace('Soʻz: ', ''),
-        score: getBestScoreForLevel(level.id),
-        passed: getBestScoreForLevel(level.id) >= LEVEL_PASS_THRESHOLD,
+    const chapterPerformanceData = chapters.map(chapter => ({
+        name: chapter.title.replace('Bo\'lim: ', ''),
+        score: getChapterProgress(chapter.id),
+        passed: getChapterProgress(chapter.id) >= 100,
     }));
 
-    const allTasks: (Task & {levelId: string})[] = levels.flatMap(level => level.tasks.map(task => ({ ...task, levelId: level.id })));
+    const allTasks: (Task & {levelId: string, chapterId: string})[] = chapters.flatMap(chapter => 
+        chapter.levels.flatMap(level => 
+            level.tasks.map(task => ({ ...task, levelId: level.id, chapterId: chapter.id }))
+        )
+    );
+
     const hardestTasks = allTasks
         .map(task => ({
             name: task.content,
@@ -66,12 +71,12 @@ export default function StatisticsPage() {
         .sort((a, b) => b.score - a.score)
         .slice(0, 5);
         
-    const passedCount = levelPerformanceData.filter(l => l.passed).length;
-    const failedCount = levels.length - passedCount;
+    const passedCount = chapterPerformanceData.filter(l => l.passed).length;
+    const failedCount = chapters.length - passedCount;
 
     const passRateData = [
-        { name: "O'tilgan", value: passedCount, fill: 'hsl(var(--primary))' },
-        { name: "O'tilmagan", value: failedCount, fill: 'hsl(var(--muted))' },
+        { name: "Yakunlangan", value: passedCount, fill: 'hsl(var(--primary))' },
+        { name: "Boshlanmagan/Tugallanmagan", value: failedCount, fill: 'hsl(var(--muted))' },
     ];
 
 
@@ -98,22 +103,22 @@ export default function StatisticsPage() {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <Check className="text-green-500" />
-                            O'tilgan Bosqichlar
+                            Yakunlangan Bo'limlar
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-4xl font-bold"><AnimatedNumber value={passedCount} /> / {levels.length}</p>
+                        <p className="text-4xl font-bold"><AnimatedNumber value={passedCount} /> / {chapters.length}</p>
                     </CardContent>
                 </Card>
                  <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <TrendingUp className="text-blue-500" />
-                            O'tish Foizi
+                            O'zlashtirish Foizi
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-4xl font-bold"><AnimatedNumber value={Math.round((passedCount / levels.length) * 100)} />%</p>
+                        <p className="text-4xl font-bold"><AnimatedNumber value={Math.round((passedCount / chapters.length) * 100)} />%</p>
                     </CardContent>
                 </Card>
             </div>
@@ -121,18 +126,18 @@ export default function StatisticsPage() {
             <div className="grid gap-6 lg:grid-cols-5 mb-8">
                 <Card className="lg:col-span-3">
                     <CardHeader>
-                        <CardTitle>Bosqichlar Bo'yicha Natijalar</CardTitle>
-                        <CardDescription>Har bir bosqich uchun eng yaxshi natijangiz.</CardDescription>
+                        <CardTitle>Bo'limlar Bo'yicha O'zlashtirish</CardTitle>
+                        <CardDescription>Har bir bo'lim uchun umumiy o'zlashtirish foizingiz.</CardDescription>
                     </CardHeader>
                     <CardContent>
                          <ResponsiveContainer width="100%" height={300}>
-                            <BarChart data={levelPerformanceData}>
+                            <BarChart data={chapterPerformanceData}>
                                 <CartesianGrid strokeDasharray="3 3" />
                                 <XAxis dataKey="name" fontSize={12} />
-                                <YAxis />
+                                <YAxis unit="%" />
                                 <Tooltip />
                                 <Legend />
-                                <Bar dataKey="score" name="Ball" fill="hsl(var(--primary))" />
+                                <Bar dataKey="score" name="O'zlashtirish" fill="hsl(var(--primary))" unit="%" />
                             </BarChart>
                         </ResponsiveContainer>
                     </CardContent>
@@ -140,7 +145,7 @@ export default function StatisticsPage() {
                 <Card className="lg:col-span-2">
                     <CardHeader>
                         <CardTitle>Umumiy O'zlashtirish</CardTitle>
-                         <CardDescription>O'tilgan va o'tilmagan bosqichlar nisbati.</CardDescription>
+                         <CardDescription>Yakunlangan va boshlanmagan bo'limlar nisbati.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <ResponsiveContainer width="100%" height={300}>
@@ -177,7 +182,7 @@ export default function StatisticsPage() {
                            {bestTasks.length > 0 ? bestTasks.map((task, index) => (
                                <li key={index} className="flex justify-between items-center p-2 rounded-md bg-green-500/10">
                                    <span className="font-bold text-lg text-green-800">{task.name}</span>
-                                   <span className="font-mono text-green-800">{task.score}%</span>
+                                   <span className="font-mono text-green-800">{Math.round(task.score)}%</span>
                                </li>
                            )) : <p className="text-muted-foreground">Hozircha mukammal bajarilgan vazifalar yo'q.</p>}
                        </ul>
@@ -193,7 +198,7 @@ export default function StatisticsPage() {
                            {hardestTasks.length > 0 ? hardestTasks.map((task, index) => (
                                <li key={index} className="flex justify-between items-center p-2 rounded-md bg-destructive/10">
                                    <span className="font-bold text-lg text-destructive">{task.name}</span>
-                                   <span className="font-mono text-destructive">{task.score}%</span>
+                                   <span className="font-mono text-destructive">{Math.round(task.score)}%</span>
                                </li>
                            )) : <p className="text-muted-foreground">Barcha vazifalar a'lo darajada bajarilgan!</p>}
                        </ul>
