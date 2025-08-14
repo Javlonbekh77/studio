@@ -135,12 +135,12 @@ export default function HomePage() {
                      <h2 className="text-4xl sm:text-5xl font-bold">Afzalliklarimiz</h2>
                      <p className="mt-4 text-lg text-muted-foreground">Nima uchun HusniXat eng yaxshi tanlov?</p>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
                     <FeatureCard
                         index={0}
                         icon={<Wand2 className="h-8 w-8" />}
                         title="Interaktiv Mashqlar"
-                        description="Harflarni to'g'ri chizishni o'rgatuvchi aqlli andozalar va sun'iy intellektdan real vaqtli tahlil."
+                        description="Harflarni to'g'ri chizishni o'rgatuvchi aqlli andozalar va real vaqtli tahlil."
                     />
                     <FeatureCard
                         index={1}
@@ -189,4 +189,3 @@ export default function HomePage() {
     </div>
   );
 }
-

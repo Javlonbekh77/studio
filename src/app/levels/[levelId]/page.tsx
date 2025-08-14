@@ -107,7 +107,7 @@ export default function LevelPage() {
     if (levelId && levelId !== currentLevelId) {
         setCurrentLevelId(levelId);
     }
-  }, []);
+  }, [levelId, currentLevelId, setCurrentLevelId]);
 
   useEffect(() => {
     if (!isClient) return;
@@ -118,7 +118,7 @@ export default function LevelPage() {
   }, [currentLevelId, currentTaskIndex, levelId, router, isClient]);
 
   if (!isClient) {
-    return <div className="text-center">Yuklanmoqda...</div>;
+    return <LevelLoading />;
   }
 
   const currentTask = getCurrentTask();
@@ -134,11 +134,11 @@ export default function LevelPage() {
 
   const renderTemplateToCanvas = () => {
     return new Promise<void>((resolve, reject) => {
-        if (!templateCanvasRef.current) return reject();
+        if (!templateCanvasRef.current) return reject(new Error("Template canvas ref not found"));
 
         const canvas = templateCanvasRef.current;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return reject();
+        if (!ctx) return reject(new Error("Could not get 2D context"));
 
         const { width, height } = canvas;
         ctx.clearRect(0, 0, width, height);
@@ -210,19 +210,18 @@ export default function LevelPage() {
         const result = { score, feedback };
         
         setAnalysis(result);
-
-        if (result.score >= LEVEL_PASS_THRESHOLD) {
-            playSound('success');
-            setShowConfetti(true);
-            setTimeout(() => setShowConfetti(false), 4000); 
-        } else {
-            playSound('error');
-        }
         
         setTimeout(() => {
-            completeTask(result.score);
-            setIsLoading(false);
-        }, 2000);
+          completeTask(result.score);
+          if (result.score >= LEVEL_PASS_THRESHOLD) {
+              playSound('success');
+              setShowConfetti(true);
+              setTimeout(() => setShowConfetti(false), 4000); 
+          } else {
+              playSound('error');
+          }
+          setIsLoading(false);
+        }, 1000);
 
 
     } catch (error) {

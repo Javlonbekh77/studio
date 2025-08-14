@@ -22,41 +22,39 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [isNavigating, setIsNavigating] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   const publicRoutes = ['/', '/login', '/signup'];
   const isPublicRoute = publicRoutes.includes(pathname);
 
   useEffect(() => {
-    if (loading) {
-      return; 
-    }
-
-    const targetPath = (user && isPublicRoute) ? '/dashboard' : (!user && !isPublicRoute) ? '/login' : null;
-
-    if (targetPath && pathname !== targetPath) {
-        setIsNavigating(true);
-        router.push(targetPath);
-        // A small timeout to allow the route change to begin before we stop showing the loader
-        setTimeout(() => setIsNavigating(false), 500);
+    // Only run this logic after the initial auth state has been determined.
+    if (!loading) {
+      setIsInitialLoad(false);
+      // If user is logged in but on a public route (and not the root), redirect to dashboard.
+      if (user && isPublicRoute && pathname !== '/') {
+        router.push('/dashboard');
+      }
+      // If user is not logged in and tries to access a protected route, redirect to login.
+      else if (!user && !isPublicRoute) {
+        router.push('/login');
+      }
     }
   }, [user, loading, router, pathname, isPublicRoute]);
 
-  if (loading || isNavigating) {
+  // Show a loader during the initial auth check.
+  if (isInitialLoad || loading) {
      return <FullPageLoader />;
   }
   
-  // This case handles when the user is not logged in and trying to access a protected route
-  // The useEffect above will trigger a redirect, so we show a loader in the meantime.
+  // If we are redirecting, show a loader to avoid flashing content.
   if (!user && !isPublicRoute) {
      return <FullPageLoader />;
   }
 
-  // This case handles when a logged-in user is on a public route.
-  // The useEffect will redirect.
-   if (user && isPublicRoute) {
+  if (user && isPublicRoute && pathname !== '/') {
       return <FullPageLoader />;
-   }
+  }
 
   return <>{children}</>;
 };

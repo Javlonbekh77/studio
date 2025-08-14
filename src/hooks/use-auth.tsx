@@ -199,7 +199,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await signOut(auth);
         setUser(null);
         setFirebaseUser(null);
-        setLoading(false);
+        // No need to set loading to false, as the onAuthStateChanged listener will handle it
     };
     
     const updateUser = async (data: Partial<Omit<UserData, 'uid' | 'email'>>) => {
