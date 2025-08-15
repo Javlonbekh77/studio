@@ -13,7 +13,7 @@ import { useAuth } from "@/hooks/use-auth";
 export default function DashboardPage() {
     const { totalScore, isChapterUnlocked, getChapterProgress } = useGameState();
     const router = useRouter();
-    const { user } = useAuth();
+    const { user, isAdmin } = useAuth();
 
     const handleChapterSelect = (chapterId: string) => {
         if (isChapterUnlocked(chapterId)) {
@@ -108,7 +108,7 @@ export default function DashboardPage() {
                                             <CardTitle className="text-xl">{chapter.title}</CardTitle>
                                             <CardDescription>{chapter.description}</CardDescription>
                                         </div>
-                                        {passed ? (
+                                        {passed && !isAdmin ? (
                                             <CheckCircle2 className="text-green-500 flex-shrink-0" />
                                         ) : !unlocked ? (
                                             <Lock className="text-muted-foreground flex-shrink-0" />

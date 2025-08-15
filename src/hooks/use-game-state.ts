@@ -5,8 +5,6 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { chapters, LEVEL_PASS_THRESHOLD, Level, Task, Chapter } from '@/lib/chapters';
 import { useAuth } from '@/hooks/use-auth';
 import { useStore } from 'zustand';
-import { useEffect, useState } from 'react';
-
 
 // Find the first level of the first chapter to use as a default
 const firstChapter = chapters[0];
@@ -33,7 +31,7 @@ interface GameState {
     getCurrentChapter: () => Chapter;
     getCurrentLevel: () => Level;
     getCurrentTask: () => Task;
-    isChapterUnlocked: (chapterId: string) => boolean;
+    isChapterUnlocked: (chapterId: string, isAdmin?: boolean) => boolean;
     getChapterProgress: (chapterId: string) => number;
     getBestScoreForTask: (levelId: string, taskId: string) => number;
     
@@ -88,7 +86,8 @@ const createGameStateStore = (userId: string) => {
                     return level.tasks[currentTaskIndex] || level.tasks[0];
                 },
 
-                isChapterUnlocked: (chapterId) => {
+                isChapterUnlocked: (chapterId, isAdmin = false) => {
+                    if(isAdmin) return true;
                     return get().unlockedChapters.includes(chapterId);
                 },
                 
@@ -136,7 +135,7 @@ const createGameStateStore = (userId: string) => {
                 setCurrentLevelId: (levelId: string) => {
                     for (const chapter of chapters) {
                         const level = chapter.levels.find(l => l.id === levelId);
-                        if (level && get().isChapterUnlocked(chapter.id)) {
+                        if (level && get().isChapterUnlocked(chapter.id)) { // isChapterUnlocked doesn't need isAdmin here because we check it on the page
                             set({
                                 currentChapterId: chapter.id,
                                 currentLevelId: levelId,
@@ -249,8 +248,9 @@ const createGameStateStore = (userId: string) => {
 
 
 // A placeholder store for when no user is logged in
-const useNullStore = create<GameState>(() => ({
+const useNullStore = create<GameState>()(() => ({
   ...getInitialState(),
+  isChapterUnlocked: () => false,
   setUserId: () => {},
   completeTask: () => {},
   goToChapter: () => {},
@@ -259,8 +259,18 @@ const useNullStore = create<GameState>(() => ({
   resetProgress: () => {},
 }));
 
+
 export const useGameState = () => {
-    const { user } = useAuth();
-    const store = user && user.uid ? createGameStateStore(user.uid) : useNullStore;
-    return useStore(store);
+    const { user, isAdmin } = useAuth();
+    // Use a memoized store instance based on the user ID
+    const store = user?.uid ? createGameStateStore(user.uid) : useNullStore;
+    const state = useStore(store);
+
+    // Override the isChapterUnlocked function for the admin
+    const isChapterUnlocked = (chapterId: string) => {
+        if (isAdmin) return true;
+        return state.isChapterUnlocked(chapterId);
+    };
+    
+    return { ...state, isChapterUnlocked };
 };

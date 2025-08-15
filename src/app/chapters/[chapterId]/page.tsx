@@ -7,12 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, CheckCircle, Lock, BookCopy, Star } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function ChapterDetailPage() {
     const router = useRouter();
     const params = useParams();
     const { chapterId } = params as { chapterId: string };
     const { getBestScoreForTask, isChapterUnlocked } = useGameState();
+    const { isAdmin } = useAuth();
 
     const chapter = chapters.find(c => c.id === chapterId);
 
@@ -39,7 +41,7 @@ export default function ChapterDetailPage() {
 
     const handleLevelSelect = (level: Level) => {
         const levelIndex = chapter.levels.findIndex(l => l.id === level.id);
-        const isUnlocked = levelIndex <= lastPassedLevelIndex + 1;
+        const isUnlocked = isAdmin || levelIndex <= lastPassedLevelIndex + 1;
         if (isUnlocked) {
             router.push(`/levels/${level.id}`);
         }
@@ -68,7 +70,7 @@ export default function ChapterDetailPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {chapter.levels.map((level, index) => {
                     const passed = isLevelPassed(level);
-                    const isUnlocked = index <= lastPassedLevelIndex + 1;
+                    const isUnlocked = isAdmin || index <= lastPassedLevelIndex + 1;
                     const isExam = level.title.toLowerCase() === 'imtihon';
 
                     return (

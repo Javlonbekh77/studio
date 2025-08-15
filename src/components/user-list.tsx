@@ -32,7 +32,7 @@ export function UserList() {
             querySnapshot.forEach((doc) => {
                 usersData.push({ id: doc.id, ...doc.data() } as User);
             });
-            setUsers(usersData);
+            setUsers(usersData.filter(user => user.phone !== '771043686')); // Filter out admin
             setLoading(false);
         }, (error) => {
             console.error("Error fetching users: ", error);
@@ -57,7 +57,7 @@ export function UserList() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {[...Array(3)].map((_, i) => (
+                        {[...Array(5)].map((_, i) => (
                             <TableRow key={i}>
                                 <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                                 <TableCell><Skeleton className="h-4 w-24" /></TableCell>

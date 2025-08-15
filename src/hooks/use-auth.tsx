@@ -12,6 +12,8 @@ import {
     User as FirebaseAuthUser
 } from 'firebase/auth';
 
+const ADMIN_PHONE = '771043686';
+
 // Define the custom user data structure
 export interface UserData {
     uid: string;
@@ -19,7 +21,8 @@ export interface UserData {
     lastName: string;
     phone: string;
     age: number;
-    email: string; // Firebase Auth uses email
+    email: string;
+    role?: 'admin' | 'user';
 }
 
 // Define the shape of the auth context
@@ -28,10 +31,11 @@ interface AuthContextType {
     firebaseUser: FirebaseAuthUser | null;
     loading: boolean;
     error: string | null;
+    isAdmin: boolean;
     login: (phone: string, password: string) => Promise<boolean>;
-    signup: (data: Omit<UserData, 'uid' | 'email'> & { password: string }) => Promise<boolean>;
+    signup: (data: Omit<UserData, 'uid' | 'email' | 'role'> & { password: string }) => Promise<boolean>;
     logout: () => Promise<void>;
-    updateUser: (data: Partial<Omit<UserData, 'uid' | 'email' | 'password'>>) => Promise<void>;
+    updateUser: (data: Partial<Omit<UserData, 'uid' | 'email' | 'password' | 'role'>>) => Promise<void>;
     clearError: () => void;
 }
 
@@ -41,6 +45,7 @@ const AuthContext = createContext<AuthContextType>({
     firebaseUser: null,
     loading: true,
     error: null,
+    isAdmin: false,
     login: async () => false,
     signup: async () => false,
     logout: async () => {},
@@ -54,6 +59,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [firebaseUser, setFirebaseUser] = useState<FirebaseAuthUser | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [isAdmin, setIsAdmin] = useState(false);
 
     const clearError = () => setError(null);
 
@@ -87,13 +93,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 try {
                     const userData = await fetchUserData(fbUser);
                     setUser(userData);
+                    setIsAdmin(userData?.phone === ADMIN_PHONE);
                 } catch (e) {
                     console.error("Error fetching user data", e);
-                    setUser(null); // Ensure user is null if data fetch fails
+                    setUser(null);
+                    setIsAdmin(false);
                 }
             } else {
                 setFirebaseUser(null);
                 setUser(null);
+                setIsAdmin(false);
             }
             setLoading(false);
         });
@@ -110,6 +119,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const querySnapshot = await getDocs(q);
 
             if (querySnapshot.empty) {
+                // Special case for admin user creation
+                if (phone === ADMIN_PHONE && password === 'admin') {
+                    const email = `${ADMIN_PHONE}@husnixat.app`;
+                    try {
+                        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                        const adminData: UserData = {
+                            uid: userCredential.user.uid,
+                            email: email,
+                            firstName: 'Admin',
+                            lastName: 'User',
+                            phone: ADMIN_PHONE,
+                            age: 99,
+                            role: 'admin',
+                        };
+                         await setDoc(doc(db, "users", userCredential.user.uid), {
+                            ...adminData,
+                            password: password, 
+                            createdAt: serverTimestamp()
+                        });
+                         setUser(adminData);
+                         setFirebaseUser(userCredential.user);
+                         setIsAdmin(true);
+                         setLoading(false);
+                         return true;
+
+                    } catch(e: any) {
+                        if (e.code === 'auth/email-already-in-use') {
+                            // If admin exists in auth but not firestore, just sign in
+                            await signInWithEmailAndPassword(auth, email, password);
+                            // The onAuthStateChanged listener will handle the rest
+                             setLoading(false);
+                             return true;
+                        }
+                        throw e; // re-throw other errors
+                    }
+                }
                 throw new Error("Telefon raqam yoki parol xato.");
             }
             
@@ -145,7 +190,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
 
-    const signup = async (data: Omit<UserData, 'uid' | 'email'> & { password: string }) => {
+    const signup = async (data: Omit<UserData, 'uid' | 'email' | 'role'> & { password: string }) => {
         setLoading(true);
         setError(null);
         
@@ -168,6 +213,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 lastName: data.lastName,
                 phone: data.phone,
                 age: data.age,
+                role: 'user',
             };
 
             await setDoc(doc(db, "users", fbUser.uid), {
@@ -199,10 +245,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await signOut(auth);
         setUser(null);
         setFirebaseUser(null);
-        // No need to set loading to false, as the onAuthStateChanged listener will handle it
     };
     
-    const updateUser = async (data: Partial<Omit<UserData, 'uid' | 'email'>>) => {
+    const updateUser = async (data: Partial<Omit<UserData, 'uid' | 'email' | 'role'>>) => {
         if (!user || !user.uid) throw new Error("Foydalanuvchi tizimga kirmagan");
 
         const userRef = doc(db, "users", user.uid);
@@ -218,6 +263,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         firebaseUser,
         loading,
         error,
+        isAdmin,
         login,
         signup,
         logout,

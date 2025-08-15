@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
@@ -23,16 +23,17 @@ import {
 } from "@/components/ui/alert-dialog"
 
 const menuItems = [
-    { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
-    { href: `/levels/level-1-task-1`, label: "Mashg'ulot", icon: Medal }, // Default to first level of first chapter
-    { href: '/statistics', label: 'Statistika', icon: BarChart4 },
-    { href: '/profile', label: 'Profil', icon: User },
+    { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard, admin: false },
+    { href: `/levels/level-1-task-1`, label: "Mashg'ulot", icon: Medal, admin: false },
+    { href: '/statistics', label: 'Statistika', icon: BarChart4, admin: false },
+    { href: '/profile', label: 'Profil', icon: User, admin: false },
+    { href: '/admin', label: 'Admin Paneli', icon: Shield, admin: true },
 ];
 
 function DesktopSidebar() {
   const pathname = usePathname();
   const { currentLevelId } = useGameState();
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -56,7 +57,7 @@ function DesktopSidebar() {
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
-        {menuItems.map(item => (
+        {menuItems.filter(item => !item.admin || isAdmin).map(item => (
           <Button
             key={item.href}
             variant={pathname.startsWith(item.href) && item.href !== '/' ? 'secondary' : 'ghost'}
@@ -102,6 +103,7 @@ function DesktopSidebar() {
 function MobileNav() {
     const pathname = usePathname();
     const { currentLevelId } = useGameState();
+    const { isAdmin } = useAuth();
 
      const getHref = (href: string) => {
         if (href.startsWith('/levels/')) {
@@ -110,11 +112,10 @@ function MobileNav() {
         return href;
     };
     
-    // Bottom Tab Bar for mobile
     return (
          <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t border-border md:hidden">
-            <div className="grid h-full max-w-lg grid-cols-4 mx-auto font-medium">
-                {menuItems.map(item => (
+            <div className={`grid h-full max-w-lg mx-auto font-medium ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'}`}>
+                {menuItems.filter(item => !item.admin || isAdmin).map(item => (
                     <Link 
                         key={item.label}
                         href={getHref(item.href)} 
