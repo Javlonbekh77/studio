@@ -112,6 +112,7 @@ export default function LevelPage() {
     getCurrentChapter,
     completeTask,
     getBestScoreForTask,
+    isChapterPassed,
     isLevelPassed,
     goToTask,
     setCurrentLevelId,
@@ -151,8 +152,6 @@ export default function LevelPage() {
   
   const chapterIndex = chapters.findIndex(c => c.id === currentChapterId);
   const nextChapter = (chapterIndex !== -1 && chapterIndex < chapters.length - 1) ? chapters[chapterIndex + 1] : null;
-
-  const chapterIsPassedNow = isExam && isLevelPassed(currentLevel.id) && currentLevel.tasks[currentLevel.tasks.length-1].id === currentTask.id;
 
 
   const renderTemplateToCanvas = () => {
@@ -215,39 +214,42 @@ export default function LevelPage() {
         }
         
         const result = compareImages(templateCanvas, userCanvas);
-        
         setAnalysis(result);
-
-        const chapterWasPassed = isChapterPassed(currentChapter.id);
-        
         completeTask(result.score);
-
+        
         if (result.score >= LEVEL_PASS_THRESHOLD) {
             playSound('success');
             setShowConfetti(true);
-            setIsLoading(true); // Disable button during confetti
-
-            const chapterIsPassedNow = isLevelPassed(currentLevel.id) && currentLevel.tasks[currentLevel.tasks.length-1].id === currentTask.id;
             
             setTimeout(() => {
                 setShowConfetti(false);
+                const chapterIsPassedNow = isLevelPassed(currentLevel.id);
+                
                 if (isExam && chapterIsPassedNow) {
                      setShowCertificateView(true);
                 } else {
                     const levelTasks = currentLevel.tasks;
-                    if (currentTaskIndex < levelTasks.length - 1) {
+                    const isLastTask = currentTaskIndex >= levelTasks.length - 1;
+
+                    if (!isLastTask) {
                          goToTask(currentTaskIndex + 1);
                     } else {
                          const chapterLevels = currentChapter.levels;
                          const currentLevelIndex = chapterLevels.findIndex(l => l.id === currentLevel.id);
-                          if (currentLevelIndex < chapterLevels.length - 1) {
+                         const isLastLevel = currentLevelIndex >= chapterLevels.length - 1;
+                         
+                          if (!isLastLevel) {
                                 const nextLevel = chapterLevels[currentLevelIndex + 1];
                                 setCurrentLevelId(nextLevel.id);
+                          } else {
+                                // This case should ideally not be hit if exam is the last level
+                                router.push(`/chapters/${currentChapter.id}`);
                           }
                     }
                 }
                 setIsLoading(false);
             }, 2000); // 2-second delay for celebration
+
         } else {
             playSound('error');
             setIsLoading(false);
@@ -285,16 +287,18 @@ export default function LevelPage() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
                     transition={{ duration: 0.5 }}
-                    className="p-6 text-center"
+                    className="p-4 sm:p-6"
                 >
-                     <h2 className="text-4xl font-bold font-cursive text-primary mb-2">Tabriklaymiz!</h2>
-                     <p className="text-muted-foreground mb-6">Siz ushbu bo'limni muvaffaqiyatli yakunladingiz!</p>
                      <Certificate 
                         studentName={`${user.firstName} ${user.lastName}`}
                         chapterTitle={currentChapter.title}
                         date={new Date()}
                     />
-                    <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
+                    <div className="mt-6 flex flex-col sm:flex-row gap-4 justify-center">
+                        <Button size="lg" onClick={() => router.push(`/certificate/${currentChapter.id}`)}>
+                            <Trophy className="mr-2 h-5 w-5" />
+                            Sertifikatni Yuklab Olish
+                        </Button>
                         {nextChapter ? (
                             <Button size="lg" variant="default" onClick={() => router.push(`/chapters/${nextChapter.id}`)}>
                                 Keyingi bo'limga o'tish
@@ -419,6 +423,32 @@ export default function LevelPage() {
             </div>
         )}
             
+        {!showCertificateView && isExam && (
+            <Card className="mt-6">
+                <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                        <Trophy className="text-yellow-500" />
+                        Bo'lim Sertifikati
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="text-center">
+                    {isChapterPassed(currentChapter.id) ? (
+                        <div className="space-y-3">
+                             <p className="text-muted-foreground">Tabriklaymiz! Siz imtihondan o'tdingiz va ushbu yutuqni qo'lga kiritdingiz!</p>
+                             <Button onClick={() => router.push(`/certificate/${currentChapter.id}`)}>
+                                Sertifikatni Ko'rish
+                             </Button>
+                        </div>
+                    ) : (
+                         <div className="flex flex-col items-center space-y-2 text-muted-foreground">
+                            <Lock className="w-8 h-8"/>
+                            <p>Imtihonni muvaffaqiyatli yakunlab, ushbu yutuqni oching.</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        )}
+
         {!showCertificateView && (
             <Card className="mt-6">
                 <CardHeader>
@@ -458,3 +488,5 @@ export default function LevelPage() {
     </div>
   );
 }
+
+    
