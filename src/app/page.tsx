@@ -1,7 +1,7 @@
 
 'use client';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users, BookOpen, Wand2, Trophy } from 'lucide-react';
+import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users, BookOpen, Wand2, Trophy, Menu } from 'lucide-react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useAuth } from '@/hooks/use-auth';
@@ -10,7 +10,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Certificate } from '@/components/certificate';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { chapters } from '@/lib/chapters';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
@@ -51,6 +52,7 @@ const ParallaxSection = ({ children, className }: { children: React.ReactNode, c
 export default function HomePage() {
   const { user } = useAuth();
   const isMobile = useIsMobile();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -75,6 +77,26 @@ export default function HomePage() {
                 </>
             )}
         </nav>
+         {isMobile && !user && (
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                <SheetTrigger asChild>
+                    <Button variant="ghost" size="icon">
+                        <Menu className="h-6 w-6" />
+                        <span className="sr-only">Menyuni ochish</span>
+                    </Button>
+                </SheetTrigger>
+                <SheetContent side="right">
+                    <div className="flex flex-col gap-4 pt-10">
+                         <Button asChild variant="outline" onClick={() => setMobileMenuOpen(false)}>
+                            <Link href="/login">Kirish</Link>
+                        </Button>
+                        <Button asChild onClick={() => setMobileMenuOpen(false)}>
+                            <Link href="/signup">Ro'yxatdan o'tish</Link>
+                        </Button>
+                    </div>
+                </SheetContent>
+            </Sheet>
+        )}
       </header>
 
       <main className="flex-1">
@@ -107,16 +129,6 @@ export default function HomePage() {
                     {user ? 'Boshqaruv Paneli' : "Mashg'ulotni Boshlash"} <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
                 </Button>
-                 { !user && 
-                    <div className="sm:hidden w-full flex-col gap-2">
-                        <Button variant="outline" asChild className="w-full hidden">
-                            <Link href="/signup">Ro'yxatdan o'tish</Link>
-                        </Button>
-                         <Button variant="ghost" asChild className="w-full hidden">
-                            <Link href="/login">Kirish</Link>
-                        </Button>
-                    </div>
-                }
             </motion.div>
         </section>
 
@@ -248,8 +260,8 @@ export default function HomePage() {
                         </div>
                     </CarouselItem>
                 </CarouselContent>
-                <CarouselPrevious className="ml-12 flex sm:flex" />
-                <CarouselNext className="mr-12 flex sm:flex" />
+                <CarouselPrevious className="ml-12 hidden sm:flex" />
+                <CarouselNext className="mr-12 hidden sm:flex" />
             </Carousel>
         </ParallaxSection>
       </main>
@@ -259,5 +271,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-    
