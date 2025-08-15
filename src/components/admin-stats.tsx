@@ -9,12 +9,29 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Users, FileText, BarChart, Trophy, Smile } from "lucide-react";
 import { UserData } from '@/hooks/use-auth';
 import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts"
-import { chapters } from '@/lib/chapters';
+import { chapters, LEVEL_PASS_THRESHOLD } from '@/lib/chapters';
 
 
 interface UserWithState extends UserData {
     id: string;
     gameState?: any;
+}
+
+const getChapterProgressFromState = (chapterId: string, state: any): number => {
+    if (!state?.taskScores) return 0;
+
+    const chapter = chapters.find(c => c.id === chapterId);
+    if (!chapter) return 0;
+    
+    const allTasks = chapter.levels.flatMap(l => l.tasks.map(t => ({...t, levelId: l.id})));
+    if (allTasks.length === 0) return 100;
+
+    const passedTasksCount = allTasks.filter(task => {
+        const score = state.taskScores[`${task.levelId}-${task.id}`] || 0;
+        return score >= LEVEL_PASS_THRESHOLD;
+    }).length;
+
+    return (passedTasksCount / allTasks.length) * 100;
 }
 
 export function AdminStats() {
@@ -29,7 +46,6 @@ export function AdminStats() {
             querySnapshot.forEach((doc) => {
                 const data = doc.data();
                 if (data.phone !== '771033686') { // Filter out admin
-                     // Try to get gameState from localStorage
                     const rawState = localStorage.getItem(`xusnixat-game-storage-${data.uid}`);
                     let gameState;
                     if(rawState) {
@@ -49,7 +65,6 @@ export function AdminStats() {
             setLoading(false);
         });
 
-        // Cleanup subscription on unmount
         return () => unsubscribe();
     }, []);
 
@@ -68,21 +83,18 @@ export function AdminStats() {
         const totalCerts = users.reduce((acc, user) => acc + (user.gameState?.earnedCertificates?.length || 0), 0);
         
         const chapterProgressData = chapters.map(chapter => {
-            let totalProgress = 0;
+            let totalProgressSum = 0;
+            let usersWithState = 0;
             users.forEach(user => {
-                if (user.gameState?.getChapterProgress) { // This will not work as it is a function
-                    // This logic would need to be re-calculated here or stored directly in the state.
-                    // For simplicity, we check for certificate earned as a proxy for 100% completion.
-                     if (user.gameState?.earnedCertificates?.includes(chapter.id)) {
-                        totalProgress += 100;
-                    }
-                } else if (user.gameState?.earnedCertificates?.includes(chapter.id)) {
-                     totalProgress += 100;
+                if (user.gameState) {
+                    totalProgressSum += getChapterProgressFromState(chapter.id, user.gameState);
+                    usersWithState++;
                 }
             });
+            const averageProgress = usersWithState > 0 ? totalProgressSum / usersWithState : 0;
             return {
-                name: chapter.title.slice(0, 8),
-                "O'rtacha o'zlashtirish": totalProgress / totalUsers
+                name: chapter.title.replace("Bo'lim", "").trim(),
+                "O'rtacha o'zlashtirish": Math.round(averageProgress)
             }
         });
 
@@ -158,6 +170,7 @@ export function AdminStats() {
                                 tickLine={false}
                                 axisLine={false}
                                 unit="%"
+                                domain={[0, 100]}
                             />
                             <Tooltip />
                             <Bar dataKey="O'rtacha o'zlashtirish" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />

@@ -2,7 +2,7 @@
 'use client';
 import { useAuth } from '@/hooks/use-auth';
 import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useState } from 'react';
 import DashboardLoading from '@/app/dashboard/loading';
 
 
@@ -26,9 +26,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [pathname, authLoading, user, isPublicRoute, router]);
   
-  // Show a generic loader during initial auth check or while redirecting
   if (authLoading || (!user && !isPublicRoute) || (user && isPublicRoute && pathname !== '/')) {
-     return <DashboardLoading />; // Or a more generic full-page loader
+     return <DashboardLoading />;
   }
 
   return <>{children}</>;

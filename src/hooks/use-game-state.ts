@@ -2,7 +2,7 @@
 'use client';
 import React from 'react';
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist, createJSONStorage, StateStorage } from 'zustand/middleware';
 import { chapters, LEVEL_PASS_THRESHOLD, Level, Task, Chapter } from '@/lib/chapters';
 import { useAuth, UserData } from '@/hooks/use-auth';
 import { useStore } from 'zustand';
@@ -12,14 +12,14 @@ const firstLevel = firstChapter?.levels[0];
 const defaultLevelId = firstLevel?.id ?? 'level-1-task-1';
 
 interface GameState {
-    user: UserData | null; // Add user to the state
+    user: UserData | null;
     totalScore: number;
     taskScores: Record<string, number>; 
     currentChapterId: string;
     currentLevelId: string;
     currentTaskIndex: number;
     unlockedChapters: string[];
-    earnedCertificates: string[]; // chapterIds for which certs are earned
+    earnedCertificates: string[];
 
     completeTask: (score: number) => void;
     
@@ -40,7 +40,7 @@ interface GameState {
     resetProgress: () => void;
 }
 
-const getInitialState = (user: UserData | null) => ({
+const getInitialState = (user: UserData | null): GameState => ({
     user: user,
     totalScore: 0,
     taskScores: {},
@@ -49,17 +49,39 @@ const getInitialState = (user: UserData | null) => ({
     currentTaskIndex: 0,
     unlockedChapters: [firstChapter.id],
     earnedCertificates: [],
+    // Functions will be added by the store creator
+    completeTask: () => {},
+    getCurrentChapter: () => undefined,
+    getCurrentLevel: () => undefined,
+    getCurrentTask: () => undefined,
+    isChapterUnlocked: () => false,
+    isChapterPassed: () => false,
+    areAllChaptersPassed: () => false,
+    isLevelPassed: () => false,
+    getChapterProgress: () => 0,
+    getBestScoreForTask: () => 0,
+    goToChapter: () => {},
+    goToTask: () => {},
+    setCurrentLevelId: () => {},
+    resetProgress: () => {},
 });
 
 const stores: Record<string, ReturnType<typeof createGameStateStore>> = {};
 
+// Create a dummy storage that does nothing, for the null store
+const dummyStorage: StateStorage = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
+
 const createGameStateStore = (user: UserData) => {
     const userId = user.uid;
     if (stores[userId]) {
-        // Update user object in existing store if it has changed
         stores[userId].setState({ user });
         return stores[userId];
     }
+    
     const useActualStore = create<GameState>()(
         persist(
             (set, get) => ({
@@ -72,7 +94,6 @@ const createGameStateStore = (user: UserData) => {
                 
                 getCurrentLevel: () => {
                     const { currentLevelId } = get();
-                    // We need to search through ALL chapters, not just the current one, because of admin access.
                     for (const chapter of chapters) {
                         const level = chapter.levels.find(l => l.id === currentLevelId);
                         if (level) return level;
@@ -111,7 +132,7 @@ const createGameStateStore = (user: UserData) => {
                     if (!chapter) return 0;
                     
                     const allTasks = chapter.levels.flatMap(l => l.tasks.map(t => ({...t, levelId: l.id})));
-                    if (allTasks.length === 0) return 100; // Empty chapter is complete
+                    if (allTasks.length === 0) return 100;
 
                     const passedTasksCount = allTasks.filter(task => {
                         const score = get().getBestScoreForTask(task.levelId, task.id);
@@ -182,15 +203,15 @@ const createGameStateStore = (user: UserData) => {
                             totalScore: newTotalScore,
                         };
 
-                        // --- UNLOCK LOGIC ---
                         const wasChapterPassedBefore = prev.isChapterPassed(currentChapter.id);
                         
-                        // Create a temporary state to check for pass status with the new score
-                        const tempState = { ...get(), taskScores: updatedTaskScores, getBestScoreForTask: (levelId: string, taskId: string) => updatedTaskScores[`${levelId}-${taskId}`] || 0 };
-                        
-                        const isChapterPassedNow = currentChapter.levels.every(level => {
-                            return level.tasks.every(task => tempState.getBestScoreForTask(level.id, task.id) >= LEVEL_PASS_THRESHOLD);
-                        });
+                        const tempGet = () => ({ ...get(), taskScores: updatedTaskScores });
+                        const isLevelPassedNow = (levelId: string) => {
+                           const level = chapters.flatMap(c => c.levels).find(l => l.id === levelId);
+                           if (!level) return false;
+                           return level.tasks.every(task => (tempGet().taskScores[`${level.id}-${task.id}`] || 0) >= LEVEL_PASS_THRESHOLD);
+                        }
+                         const isChapterPassedNow = currentChapter.levels.every(level => isLevelPassedNow(level.id));
 
                         if (isChapterPassedNow && !wasChapterPassedBefore) {
                             const nextChapterIndex = chapters.findIndex(c => c.id === currentChapter.id) + 1;
@@ -225,33 +246,13 @@ const createGameStateStore = (user: UserData) => {
     return useActualStore;
 };
 
-
-const useNullStore = create<GameState>()((set) => ({
-  ...getInitialState(null),
-  isChapterUnlocked: () => false,
-  isChapterPassed: () => false,
-  isLevelPassed: () => false,
-  areAllChaptersPassed: () => false,
-  completeTask: () => {},
-  goToChapter: () => {},
-  goToTask: () => {},
-  setCurrentLevelId: () => {},
-  resetProgress: () => {},
-  getCurrentChapter: () => undefined,
-  getCurrentLevel: () => undefined,
-  getCurrentTask: () => undefined,
-  getChapterProgress: () => 0,
-  getBestScoreForTask: () => 0,
-}));
-
+const useNullStore = create<GameState>()(persist(() => getInitialState(null), { name: 'null-store', storage: dummyStorage }));
 
 export const useGameState = () => {
     const { user, isAdmin } = useAuth();
-    // Use React.useMemo to ensure the store is created only when the user changes.
     const storeHook = React.useMemo(() => (user?.uid ? createGameStateStore(user) : useNullStore), [user]);
     const state = useStore(storeHook);
 
-    // Override isChapterUnlocked for admin users
     const isChapterUnlocked = React.useCallback((chapterId: string) => {
         if (isAdmin) return true;
         return state.isChapterUnlocked(chapterId);
@@ -259,5 +260,3 @@ export const useGameState = () => {
     
     return { ...state, isChapterUnlocked, user: state.user };
 };
-
-    
