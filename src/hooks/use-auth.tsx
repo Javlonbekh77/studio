@@ -12,7 +12,7 @@ import {
     User as FirebaseAuthUser
 } from 'firebase/auth';
 
-const ADMIN_PHONE = '771043686';
+const ADMIN_PHONE = '771033686';
 
 // Define the custom user data structure
 export interface UserData {
@@ -115,7 +115,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setError(null);
         try {
             // Handle admin login separately
-            if (phone === ADMIN_PHONE) {
+            if (phone.replace(/[^0-9]/g, '').endsWith(ADMIN_PHONE)) {
                 if (password !== 'admin123') {
                     throw new Error("Telefon raqam yoki parol xato.");
                 }
