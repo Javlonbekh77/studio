@@ -141,7 +141,7 @@ const createGameStateStore = (userId: string) => {
                 setCurrentLevelId: (levelId: string) => {
                     for (const chapter of chapters) {
                         const level = chapter.levels.find(l => l.id === levelId);
-                        if (level && get().isChapterUnlocked(chapter.id)) {
+                        if (level) { // Removed isChapterUnlocked check for admin purposes handled in useGameState
                             set({
                                 currentChapterId: chapter.id,
                                 currentLevelId: levelId,
@@ -295,10 +295,11 @@ export const useGameState = () => {
     const storeHook = React.useMemo(() => (user?.uid ? createGameStateStore(user.uid) : useNullStore), [user?.uid]);
     const state = useStore(storeHook);
 
+    // Override isChapterUnlocked for admin users
     const isChapterUnlocked = React.useCallback((chapterId: string) => {
         if (isAdmin) return true;
-        return state.unlockedChapters.includes(chapterId);
-    }, [isAdmin, state.unlockedChapters]);
+        return state.isChapterUnlocked(chapterId);
+    }, [isAdmin, state.isChapterUnlocked]);
     
     return { ...state, isChapterUnlocked };
 };

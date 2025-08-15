@@ -14,13 +14,11 @@ export default function ChapterDetailPage() {
     const router = useRouter();
     const params = useParams();
     const { chapterId } = params as { chapterId: string };
-    const { isLevelPassed, isChapterUnlocked, isChapterPassed, setCurrentLevelId } = useGameState();
+    const { isLevelPassed, isChapterUnlocked, isChapterPassed } = useGameState();
     const { isAdmin } = useAuth();
 
     const chapter = chapters.find(c => c.id === chapterId);
     
-    // Previous logic for isLevelPassed directly in the component is now in the hook
-    // We can use it to determine the last passed level index
     let lastPassedLevelIndex = -1;
     if (chapter) {
         lastPassedLevelIndex = chapter.levels.findLastIndex(level => isLevelPassed(level.id));
