@@ -148,10 +148,11 @@ export default function LevelPage() {
 
   const displayContent = currentTask.content;
   const isExam = currentLevel.id.includes('word');
-  const examPassed = isExam && isLevelPassed(currentLevel.id);
   
   const chapterIndex = chapters.findIndex(c => c.id === currentChapterId);
   const nextChapter = (chapterIndex !== -1 && chapterIndex < chapters.length - 1) ? chapters[chapterIndex + 1] : null;
+
+  const chapterIsPassedNow = isExam && isLevelPassed(currentLevel.id) && currentLevel.tasks[currentLevel.tasks.length-1].id === currentTask.id;
 
 
   const renderTemplateToCanvas = () => {
@@ -218,14 +219,14 @@ export default function LevelPage() {
         setAnalysis(result);
 
         const chapterWasPassed = isChapterPassed(currentChapter.id);
-
+        
         completeTask(result.score);
 
         if (result.score >= LEVEL_PASS_THRESHOLD) {
             playSound('success');
             setShowConfetti(true);
+            setIsLoading(true); // Disable button during confetti
 
-            // This check is to see if the whole chapter was just passed with this task
             const chapterIsPassedNow = isLevelPassed(currentLevel.id) && currentLevel.tasks[currentLevel.tasks.length-1].id === currentTask.id;
             
             setTimeout(() => {
@@ -246,7 +247,7 @@ export default function LevelPage() {
                     }
                 }
                 setIsLoading(false);
-            }, 3000); // 3-second delay for celebration
+            }, 2000); // 2-second delay for celebration
         } else {
             playSound('error');
             setIsLoading(false);
@@ -276,13 +277,7 @@ export default function LevelPage() {
     <div className="w-full max-w-2xl mx-auto">
         {showConfetti && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} />}
         <Card className="w-full shadow-lg">
-          <CardHeader>
-             <CardTitle className="text-center text-xl sm:text-2xl font-semibold">"{displayContent}" yozing</CardTitle>
-             <CardDescription className="text-center">{currentChapter.title} / {currentLevel.title} ({currentTaskIndex + 1}/{currentLevel.tasks.length})</CardDescription>
-             <Progress value={levelProgress} className="w-full h-2" />
-          </CardHeader>
-          <CardContent>
-            <AnimatePresence mode="wait">
+           <AnimatePresence mode="wait">
              {showCertificateView ? (
                  <motion.div
                     key="certificate"
@@ -290,7 +285,10 @@ export default function LevelPage() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
                     transition={{ duration: 0.5 }}
+                    className="p-6 text-center"
                 >
+                     <h2 className="text-4xl font-bold font-cursive text-primary mb-2">Tabriklaymiz!</h2>
+                     <p className="text-muted-foreground mb-6">Siz ushbu bo'limni muvaffaqiyatli yakunladingiz!</p>
                      <Certificate 
                         studentName={`${user.firstName} ${user.lastName}`}
                         chapterTitle={currentChapter.title}
@@ -316,103 +314,112 @@ export default function LevelPage() {
                 initial={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
              >
-                <div
-                className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
-                aria-label="Drawing area"
-                >
-                <canvas ref={templateCanvasRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="absolute inset-0 pointer-events-none opacity-0" />
-                <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
-                    <text
-                        x="50%"
-                        y="50%"
-                        dy="0.35em"
-                        textAnchor="middle"
-                        className={`font-cursive stroke-gray-300 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'} fill-none`}
-                        strokeWidth="2"
-                        strokeDasharray="5 5"
-                        >
-                        {displayContent}
-                    </text>
-                </svg>
-                
-                <DrawingCanvas 
-                    ref={canvasRef} 
-                    width={CANVAS_SIZE} 
-                    height={CANVAS_SIZE}
-                    strokeColor={strokeColor}
-                    strokeWidth={strokeWidth}
-                />
-                </div>
-
-                <div className="mt-6 grid grid-cols-2 gap-4 items-center">
-                    <div className="space-y-2">
-                        <Label htmlFor="stroke-color">Rang</Label>
-                        <Select value={strokeColor} onValueChange={setStrokeColor}>
-                            <SelectTrigger id="stroke-color" onClick={() => playSound('click')}>
-                                <SelectValue placeholder="Select color" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="#000000">Qora</SelectItem>
-                                <SelectItem value="#e53e3e">Qizil</SelectItem>
-                                <SelectItem value="#3182ce">Ko'k</SelectItem>
-                                <SelectItem value="#38a169">Yashil</SelectItem>
-                            </SelectContent>
-                        </Select>
+                <CardHeader>
+                    <CardTitle className="text-center text-xl sm:text-2xl font-semibold">"{displayContent}" yozing</CardTitle>
+                    <CardDescription className="text-center">{currentChapter.title} / {currentLevel.title} ({currentTaskIndex + 1}/{currentLevel.tasks.length})</CardDescription>
+                    <Progress value={levelProgress} className="w-full h-2" />
+                </CardHeader>
+                <CardContent>
+                    <div
+                    className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
+                    aria-label="Drawing area"
+                    >
+                    <canvas ref={templateCanvasRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="absolute inset-0 pointer-events-none opacity-0" />
+                    <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
+                        <text
+                            x="50%"
+                            y="50%"
+                            dy="0.35em"
+                            textAnchor="middle"
+                            className={`font-cursive stroke-gray-300 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'} fill-none`}
+                            strokeWidth="2"
+                            strokeDasharray="5 5"
+                            >
+                            {displayContent}
+                        </text>
+                    </svg>
+                    
+                    <DrawingCanvas 
+                        ref={canvasRef} 
+                        width={CANVAS_SIZE} 
+                        height={CANVAS_SIZE}
+                        strokeColor={strokeColor}
+                        strokeWidth={strokeWidth}
+                    />
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="stroke-width">Qalam qalinligi: {strokeWidth}px</Label>
-                        <Slider
-                            id="stroke-width"
-                            min={5}
-                            max={50}
-                            step={1}
-                            value={[strokeWidth]}
-                            onValueChange={(value) => setStrokeWidth(value[0])}
-                        />
-                    </div>
-                </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2">
-                <Button variant="outline" onClick={handleUndo} disabled={isLoading}>
-                    <Undo2 className="mr-2 h-4 w-4" />
-                    Ortga
-                </Button>
-                <Button variant="outline" onClick={() => handleClear()} disabled={isLoading}>
-                    <Eraser className="mr-2 h-4 w-4" />
-                    Tozalash
-                </Button>
-                <Button onClick={handleCheck} disabled={isLoading} className="col-span-1">
-                    {isLoading ? (
-                        <>
-                            <span className="animate-spin mr-2">
-                                <Sparkles className="h-4 w-4" />
-                            </span>
-                            ...
-                        </>
-                    ) : (
-                        <>
-                            <Sparkles className="mr-2 h-4 w-4" />
-                            Tekshirish
-                        </>
-                    )}
+                    <div className="mt-6 grid grid-cols-2 gap-4 items-center">
+                        <div className="space-y-2">
+                            <Label htmlFor="stroke-color">Rang</Label>
+                            <Select value={strokeColor} onValueChange={setStrokeColor}>
+                                <SelectTrigger id="stroke-color" onClick={() => playSound('click')}>
+                                    <SelectValue placeholder="Select color" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="#000000">Qora</SelectItem>
+                                    <SelectItem value="#e53e3e">Qizil</SelectItem>
+                                    <SelectItem value="#3182ce">Ko'k</SelectItem>
+                                    <SelectItem value="#38a169">Yashil</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="stroke-width">Qalam qalinligi: {strokeWidth}px</Label>
+                            <Slider
+                                id="stroke-width"
+                                min={5}
+                                max={50}
+                                step={1}
+                                value={[strokeWidth]}
+                                onValueChange={(value) => setStrokeWidth(value[0])}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-3 gap-2">
+                    <Button variant="outline" onClick={handleUndo} disabled={isLoading}>
+                        <Undo2 className="mr-2 h-4 w-4" />
+                        Ortga
                     </Button>
-                </div>
+                    <Button variant="outline" onClick={() => handleClear()} disabled={isLoading}>
+                        <Eraser className="mr-2 h-4 w-4" />
+                        Tozalash
+                    </Button>
+                    <Button onClick={handleCheck} disabled={isLoading} className="col-span-1">
+                        {isLoading ? (
+                            <>
+                                <span className="animate-spin mr-2">
+                                    <Sparkles className="h-4 w-4" />
+                                </span>
+                                ...
+                            </>
+                        ) : (
+                            <>
+                                <Sparkles className="mr-2 h-4 w-4" />
+                                Tekshirish
+                            </>
+                        )}
+                        </Button>
+                    </div>
+                </CardContent>
             </motion.div>
             )}
            </AnimatePresence>
+        </Card>
+        
+        {analysis && !showCertificateView && (
+            <div className="mt-4 space-y-2">
+                <Alert className={analysis.score >= LEVEL_PASS_THRESHOLD ? "border-green-500/50 text-green-700 [&>svg]:text-green-700" : "border-destructive/50"}>
+                    <Award className="h-4 w-4" />
+                    <AlertTitle>Natija ( {Math.round(analysis.score)} / 100 )</AlertTitle>
+                    <AlertDescription>
+                        {analysis.feedback}
+                    </AlertDescription>
+                </Alert>
+            </div>
+        )}
             
-            {analysis && !showCertificateView && (
-                <div className="mt-4 space-y-2">
-                    <Alert className={analysis.score >= LEVEL_PASS_THRESHOLD ? "border-green-500/50 text-green-700 [&>svg]:text-green-700" : "border-destructive/50"}>
-                        <Award className="h-4 w-4" />
-                        <AlertTitle>Natija ( {Math.round(analysis.score)} / 100 )</AlertTitle>
-                        <AlertDescription>
-                            {analysis.feedback}
-                        </AlertDescription>
-                    </Alert>
-                </div>
-            )}
-             
+        {!showCertificateView && (
             <Card className="mt-6">
                 <CardHeader>
                     <CardTitle className="text-lg">Bo'limdagi Mashqlar: {currentLevel.title}</CardTitle>
@@ -425,11 +432,11 @@ export default function LevelPage() {
                         const taskName = task.content.length > 1 ? `So'z: ${task.content}` : (task.content === task.content.toUpperCase() ? "Katta harf: " : "Kichik harf: ") + task.content;
 
                         return (
-                             <div 
+                                <div 
                                 key={task.id} 
                                 className={`p-3 rounded-md transition-all cursor-pointer hover:bg-primary/20 ${isCurrent ? 'bg-primary/10 border border-primary' : 'bg-muted/50'}`}
                                 onClick={() => handleTaskSelect(index)}
-                              >
+                                >
                                 <div className="flex justify-between items-center">
                                     <p className={`font-semibold ${isCurrent ? 'text-primary' : 'text-foreground'}`}>{taskName}</p>
                                     {score > 0 && (
@@ -442,66 +449,12 @@ export default function LevelPage() {
                                 {score > 0 && !passed && (
                                     <p className="text-xs text-muted-foreground mt-1">O'tish uchun minimal talab: {LEVEL_PASS_THRESHOLD}%</p>
                                 )}
-                             </div>
+                                </div>
                         )
                     })}
                 </CardContent>
             </Card>
-
-            {isExam && !showCertificateView && (
-                 <Card className="mt-6 transition-all duration-500 ease-in-out">
-                    <CardHeader>
-                        <CardTitle className="text-lg flex items-center gap-2">
-                             <AnimatePresence mode="wait">
-                                {examPassed ? (
-                                    <motion.div key="trophy" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}>
-                                        <Trophy className="w-6 h-6 text-yellow-500" />
-                                    </motion.div>
-                                ) : (
-                                    <motion.div key="lock" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}>
-                                        <Lock className="w-6 h-6 text-muted-foreground" />
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                           Bo'lim Sertifikati
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-center">
-                        <AnimatePresence mode="wait">
-                            {examPassed ? (
-                                <motion.div
-                                    key="unlocked"
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.2 }}
-                                    className="flex flex-col items-center space-y-4"
-                                >
-                                    <p className="text-lg font-semibold text-green-600">Tabriklaymiz! Siz imtihondan o'tdingiz!</p>
-                                    <p className="text-muted-foreground">Endi siz ushbu bo'lim uchun maxsus sertifikatga egasiz.</p>
-                                    <Button onClick={() => setShowCertificateView(true)}>
-                                        Sertifikatni Ko'rish
-                                        <ArrowRight className="ml-2 h-4 w-4" />
-                                    </Button>
-                                </motion.div>
-                            ) : (
-                                 <motion.div
-                                    key="locked"
-                                    initial={{ opacity: 0, y: -10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.2 }}
-                                >
-                                    <p className="text-muted-foreground">Imtihonni muvaffaqiyatli yakunlab, ushbu yutuqni oching.</p>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </CardContent>
-                </Card>
-            )}
-
-          </CardContent>
-        </Card>
+        )}
     </div>
   );
 }
-
-    
