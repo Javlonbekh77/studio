@@ -68,7 +68,7 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
                         {bodyText}
                     </p>
                     {!isFinal && (
-                         <p className="font-bold text-yellow-600 text-[10px] sm:text-base md:text-lg tracking-widest my-1 sm:my-2 inline-block break-words max-w-full">
+                         <p className="font-bold text-yellow-600 text-base sm:text-lg md:text-xl tracking-widest my-1 sm:my-2 inline-block break-words max-w-full">
                            {learnedLetters}
                         </p>
                     )}
@@ -82,12 +82,12 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
 
                  <div className="mt-auto w-full flex justify-between items-end text-[8px] sm:text-xs">
                     <div className="text-left">
-                        <p className="font-bold font-cursive text-[10px] sm:text-base text-yellow-700">HusniXat.uz</p>
+                        <p className="font-bold font-cursive text-sm sm:text-base text-yellow-700">HusniXat.uz</p>
                         <p className="text-gray-500 text-[6px] sm:text-[10px]">Ta'lim platformasi</p>
                     </div>
                     <div className="text-center">
-                        <p className="font-cursive text-lg sm:text-2xl -mb-1 sm:-mb-2 text-gray-700">J</p>
-                        <p className="border-t border-gray-600 pt-1 px-1 sm:px-4 font-semibold text-[8px] sm:text-xs">Imzo</p>
+                        <p className="font-cursive text-xl sm:text-2xl -mb-1 sm:-mb-2 text-gray-700">J</p>
+                        <p className="border-t border-gray-600 pt-1 px-2 sm:px-4 font-semibold text-[8px] sm:text-xs">Imzo</p>
                     </div>
                     <div className="text-right">
                         <p className="font-bold text-[8px] sm:text-xs">{format(date, 'd-MMMM, yyyy', { locale: uz })}</p>
