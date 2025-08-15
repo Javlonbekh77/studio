@@ -109,6 +109,8 @@ function MobileNav() {
     const { isAdmin } = useAuth();
     
     const filteredMenuItems = menuItems.filter(item => !item.admin || isAdmin);
+    const gridColsClass = isAdmin ? 'grid-cols-6' : 'grid-cols-5';
+
 
      const getHref = (href: string) => {
         if (href.startsWith('/levels/')) {
@@ -119,7 +121,7 @@ function MobileNav() {
     
     return (
          <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t border-border md:hidden">
-            <div className={`grid h-full max-w-lg mx-auto font-medium grid-cols-${filteredMenuItems.length}`}>
+            <div className={cn("grid h-full max-w-lg mx-auto font-medium", gridColsClass)}>
                 {filteredMenuItems.map(item => (
                     <Link 
                         key={item.label}
