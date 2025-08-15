@@ -22,7 +22,7 @@ export default function AdminLayout({
     }, [user, loading, isAdmin, router]);
 
     if (loading || !user || !isAdmin) {
-        return null; // The AppProvider will show a loader
+        return null;
     }
 
   return (

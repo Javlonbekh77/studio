@@ -40,18 +40,44 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   }, [authLoading, user, pathname, router]);
 
   // This effect tracks navigation changes to show the loader
-  useLayoutEffect(() => {
-    setIsNavigating(true);
-    const timer = setTimeout(() => setIsNavigating(false), 500); // Failsafe timeout
-    return () => clearTimeout(timer);
-  }, [pathname]);
-  
-  useEffect(()=> {
-    setIsNavigating(false);
-  },[pathname, children])
+   useLayoutEffect(() => {
+    let timer: NodeJS.Timeout;
+    const handleStart = () => {
+        setIsNavigating(true);
+    };
+    const handleComplete = () => {
+        // Delay hiding the loader slightly to avoid flickering
+        timer = setTimeout(() => setIsNavigating(false), 200); 
+    };
+
+    // This is a simplified way to track navigation. For a more robust solution,
+    // you might need to wrap next/link and router.push.
+    const originalPush = router.push;
+    (router as any).push = (...args: Parameters<typeof originalPush>) => {
+        handleStart();
+        return originalPush(...args);
+    };
+    
+    // Listen to popstate for back/forward browser button navigation
+    window.addEventListener('popstate', handleStart);
+
+    handleComplete(); // Call once to set initial state
+
+    return () => {
+        (router as any).push = originalPush;
+        window.removeEventListener('popstate', handleStart);
+        clearTimeout(timer);
+    };
+  }, [pathname, router]);
+
+  // Hide loader when the children re-render (which means navigation is complete)
+  useEffect(() => {
+      setIsNavigating(false);
+  }, [children]);
 
 
   const isPublicRoute = publicRoutes.includes(pathname);
+  // Show loader if we are in the initial auth check phase, or if a navigation is in progress.
   const shouldShowLoader = initialLoading || isNavigating || (!user && !isPublicRoute);
 
   return (
