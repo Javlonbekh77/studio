@@ -5,7 +5,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import StatisticsLoading from '../statistics/loading'; // Can reuse this
+import AchievementsLoading from './loading';
 
 
 export default function AchievementsLayout({
@@ -23,7 +23,7 @@ export default function AchievementsLayout({
     }, [user, loading, router]);
 
     if (loading || !user) {
-        return <StatisticsLoading />;
+        return <AchievementsLoading />;
     }
   return (
     <SidebarProvider>

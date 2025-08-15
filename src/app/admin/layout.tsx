@@ -5,7 +5,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import StatisticsLoading from '../statistics/loading';
+import AdminLoading from './loading';
 
 
 export default function AdminLayout({
@@ -27,7 +27,7 @@ export default function AdminLayout({
     }, [user, loading, isAdmin, router]);
 
     if (loading || !user || !isAdmin) {
-        return <StatisticsLoading />;
+        return <AdminLoading />;
     }
 
   return (
