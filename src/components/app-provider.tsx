@@ -3,7 +3,7 @@
 import { useAuth } from '@/hooks/use-auth';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useState, startTransition, useLayoutEffect } from 'react';
-import { Feather, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 
 const publicRoutes = ['/', '/login', '/signup'];
@@ -12,12 +12,8 @@ const FullPageLoader = () => {
     return (
          <div className="flex min-h-screen items-center justify-center bg-background">
              <div className="flex flex-col justify-center items-center text-foreground transition-colors space-y-4">
-                <div className="relative">
-                    <Feather className="w-16 h-16 text-primary" />
-                    <Loader2 className="w-20 h-20 text-primary/50 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
-                </div>
-                <h1 className="text-5xl font-bold font-cursive">HusniXat</h1>
-                <p className='text-lg text-muted-foreground animate-pulse'>Yuklanmoqda...</p>
+                <Loader2 className="w-16 h-16 text-primary animate-spin" />
+                <p className='text-lg text-muted-foreground'>Yuklanmoqda...</p>
             </div>
         </div>
     )
