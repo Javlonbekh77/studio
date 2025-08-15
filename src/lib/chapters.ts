@@ -66,9 +66,9 @@ export const chapters: Chapter[] = [
                 id: 'level-word-2',
                 title: 'Imtihon',
                 tasks: [
-                    { id: 'task-word-2-1', type: 'word', content: 'dada' },
-                    { id: 'task-word-2-2', type: 'word', content: 'ona' },
-                    { id: 'task-word-2-3', type: 'word', content: 'maktab' },
+                    { id: 'task-word-2-1', type: 'word', content: 'asal' },
+                    { id: 'task-word-2-2', type: 'word', content: 'maktab' },
+                    { id: 'task-word-2-3', type: 'word', content: 'daftar' },
                 ]
             }
         ]
@@ -84,9 +84,9 @@ export const chapters: Chapter[] = [
                 id: 'level-word-3',
                 title: 'Imtihon',
                 tasks: [
-                     { id: 'task-word-3-1', type: 'word', content: 'gul' },
-                     { id: 'task-word-3-2', type: 'word', content: 'hayot' },
-                     { id: 'task-word-3-3', type: 'word', content: 'paxta' },
+                     { id: 'task-word-3-1', type: 'word', content: 'hayot' },
+                     { id: 'task-word-3-2', type: 'word', content: 'paxta' },
+                     { id: 'task-word-3-3', type: 'word', content: 'vatan' },
                 ]
             }
         ]

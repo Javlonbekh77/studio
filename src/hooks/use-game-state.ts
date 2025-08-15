@@ -178,6 +178,7 @@ const createGameStateStore = (userId: string) => {
 
                         // Check if the current level is an exam and if it's now passed
                         const isExam = currentLevel.id.includes('word');
+                        
                         const wasLevelPassedBefore = prevState.isLevelPassed(currentLevel.id);
                         
                         const levelTasks = currentLevel.tasks;

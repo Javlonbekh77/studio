@@ -8,12 +8,13 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, CheckCircle, Lock, BookCopy, Star } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { useAuth } from '@/hooks/use-auth';
+import { useEffect } from 'react';
 
 export default function ChapterDetailPage() {
     const router = useRouter();
     const params = useParams();
     const { chapterId } = params as { chapterId: string };
-    const { isLevelPassed, isChapterUnlocked, isChapterPassed } = useGameState();
+    const { isLevelPassed, isChapterUnlocked, isChapterPassed, setCurrentLevelId } = useGameState();
     const { isAdmin } = useAuth();
 
     const chapter = chapters.find(c => c.id === chapterId);
