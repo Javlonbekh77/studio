@@ -210,11 +210,11 @@ export default function HomePage() {
                         align: "start",
                         loop: true,
                     }}
-                    className="w-full"
+                    className="w-full max-w-sm sm:max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto"
                 >
                     <CarouselContent className="-ml-4">
                         {chapters.map((chapter) => (
-                            <CarouselItem key={chapter.id} className="md:basis-1/2 lg:basis-1/2 pl-4">
+                            <CarouselItem key={chapter.id} className="md:basis-1/2 pl-4">
                                 <div className="p-1">
                                     <Certificate 
                                         studentName="Namunaviy O'quvchi"
@@ -225,7 +225,7 @@ export default function HomePage() {
                                 </div>
                             </CarouselItem>
                         ))}
-                         <CarouselItem className="md:basis-1/2 lg:basis-1/2 pl-4">
+                         <CarouselItem className="md:basis-1/2 pl-4">
                             <div className="p-1">
                                 <Certificate 
                                     studentName="Namunaviy O'quvchi"
