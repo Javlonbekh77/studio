@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { chapters, LEVEL_PASS_THRESHOLD, Level, Task, Chapter } from '@/lib/chapters';
 import { useAuth } from '@/hooks/use-auth';
 import { useStore } from 'zustand';
+import React from 'react';
 
 const firstChapter = chapters[0];
 const firstLevel = firstChapter?.levels[0];
@@ -269,6 +270,11 @@ const useNullStore = create<GameState>()((set) => ({
   goToTask: () => {},
   setCurrentLevelId: () => {},
   resetProgress: () => {},
+  getCurrentChapter: () => firstChapter,
+  getCurrentLevel: () => firstLevel,
+  getCurrentTask: () => firstLevel.tasks[0],
+  getChapterProgress: () => 0,
+  getBestScoreForTask: () => 0,
 }));
 
 export const useGameState = () => {
