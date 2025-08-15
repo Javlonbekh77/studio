@@ -1,7 +1,7 @@
 
 'use client';
 
-import { CheckCircle2, Lock, Star, BookOpen, ArrowRight } from "lucide-react";
+import { CheckCircle2, Lock, Star, BookOpen, ArrowRight, Award } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 
 export default function DashboardPage() {
-    const { totalScore, isChapterUnlocked, getChapterProgress } = useGameState();
+    const { totalScore, isChapterUnlocked, getChapterProgress, areAllChaptersPassed } = useGameState();
     const router = useRouter();
     const { user, isAdmin } = useAuth();
 
@@ -22,10 +22,12 @@ export default function DashboardPage() {
     }
 
     const passedChaptersCount = chapters.filter(chapter => getChapterProgress(chapter.id) === 100).length;
-    const lastUnlockedChapter = chapters.slice().reverse().find(chapter => isChapterUnlocked(chapter.id));
+    const allPassed = areAllChaptersPassed();
     
     let nextChapterToComplete = chapters.find(c => getChapterProgress(c.id) < 100);
+    
     if(nextChapterToComplete && !isChapterUnlocked(nextChapterToComplete.id)) {
+        const lastUnlockedChapter = chapters.slice().reverse().find(chapter => isChapterUnlocked(chapter.id));
         nextChapterToComplete = chapters.find(c => c.id === lastUnlockedChapter?.id);
     }
 
@@ -70,10 +72,17 @@ export default function DashboardPage() {
                 </Card>
                  <Card className="md:col-span-2 lg:col-span-1 bg-primary text-primary-foreground">
                     <CardHeader>
-                        <CardTitle>Keyingi Qadam</CardTitle>
+                        <CardTitle>{allPassed ? "Tabriklaymiz!" : "Keyingi Qadam"}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        {nextChapterToComplete ? (
+                        {allPassed ? (
+                             <>
+                                <p className="text-primary-foreground/80">Siz barcha bo'limlarni muvaffaqiyatli yakunladingiz!</p>
+                                <Button onClick={() => router.push('/certificate/final')} variant="secondary" className="mt-4 w-full">
+                                    Yakuniy Sertifikatni Ko'rish <Award className="ml-2 h-4 w-4" />
+                                </Button>
+                            </>
+                        ) : nextChapterToComplete ? (
                             <>
                                 <p className="text-primary-foreground/80">Keyingi vazifa: "{nextChapterToComplete.title}"ni yakunlang.</p>
                                 <Button onClick={() => handleChapterSelect(nextChapterToComplete!.id)} variant="secondary" className="mt-4 w-full">
@@ -81,7 +90,7 @@ export default function DashboardPage() {
                                 </Button>
                             </>
                         ) : (
-                             <p className="text-primary-foreground/80">Tabriklaymiz! Siz barcha bo'limlarni yakunladingiz!</p>
+                             <p className="text-primary-foreground/80">Barcha bo'limlar yakunlandi! Tez orada yangilari qo'shiladi.</p>
                         )}
                         
                     </CardContent>

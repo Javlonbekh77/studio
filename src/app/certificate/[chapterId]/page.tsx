@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useParams, useRouter } from "next/navigation";
 import { chapters } from "@/lib/chapters";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowRight, Download, Award } from "lucide-react";
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import { useGameState } from "@/hooks/use-game-state";
@@ -19,20 +19,28 @@ export default function CertificatePage() {
     const router = useRouter();
     const { chapterId } = params;
     const { width, height } = useWindowSize();
-    const { isChapterPassed } = useGameState();
+    const { isChapterPassed, areAllChaptersPassed } = useGameState();
 
     const certificateRef = useRef<HTMLDivElement>(null);
-
-    const chapter = chapters.find(c => c.id === chapterId);
     
-    const chapterIndex = chapters.findIndex(c => c.id === chapterId);
-    const nextChapter = chapterIndex !== -1 && chapterIndex < chapters.length - 1 ? chapters[chapterIndex + 1] : null;
+    const isFinalCertificate = chapterId === 'final';
+    const chapter = isFinalCertificate ? null : chapters.find(c => c.id === chapterId);
+    
+    const chapterIndex = isFinalCertificate ? -1 : chapters.findIndex(c => c.id === chapterId);
+    const nextChapter = (chapterIndex !== -1 && chapterIndex < chapters.length - 1) ? chapters[chapterIndex + 1] : null;
 
-    if (!chapter || !user || !isChapterPassed(chapter.id as string)) {
+    const canView = () => {
+        if (!user) return false;
+        if (isFinalCertificate) return areAllChaptersPassed();
+        if (chapter) return isChapterPassed(chapter.id);
+        return false;
+    }
+
+    if (!canView()) {
         return (
              <div className="flex flex-col items-center justify-center min-h-screen text-center">
                 <h1 className="text-2xl font-bold">Sertifikat topilmadi</h1>
-                <p className="text-muted-foreground">Siz bu bo'limni hali yakunlamagansiz.</p>
+                <p className="text-muted-foreground">Siz bu yutuqqa hali erishmagansiz.</p>
                 <Button onClick={() => router.push('/dashboard')} className="mt-4">
                     Boshqaruv Paneliga Qaytish
                 </Button>
@@ -45,10 +53,10 @@ export default function CertificatePage() {
             return;
         }
 
-        toPng(certificateRef.current, { cacheBust: true, })
+        toPng(certificateRef.current, { cacheBust: true, pixelRatio: 2 })
             .then((dataUrl) => {
                 const link = document.createElement('a');
-                link.download = `sertifikat-${chapter.id}.png`;
+                link.download = `sertifikat-${chapter?.id || 'final'}.png`;
                 link.href = dataUrl;
                 link.click();
             })
@@ -58,13 +66,14 @@ export default function CertificatePage() {
     };
 
     return (
-        <div className="w-full max-w-4xl mx-auto flex flex-col items-center">
+        <div className="w-full max-w-5xl mx-auto flex flex-col items-center">
             <Confetti width={width} height={height} recycle={false} numberOfPieces={600} />
             
-            <div ref={certificateRef}>
+            <div ref={certificateRef} className="w-full">
                  <Certificate 
                     studentName={`${user.firstName} ${user.lastName}`}
-                    chapterTitle={chapter.title}
+                    chapterTitle={chapter?.title}
+                    isFinal={isFinalCertificate}
                     date={new Date()}
                 />
             </div>

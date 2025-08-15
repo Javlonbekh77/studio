@@ -7,6 +7,9 @@ import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Certificate } from '@/components/certificate';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { chapters } from '@/lib/chapters';
 
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
@@ -96,8 +99,50 @@ export default function HomePage() {
                 }
             </motion.div>
         </section>
+        
+        <section className="py-20 sm:py-24 bg-muted/50">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="text-center mb-16">
+                     <h2 className="text-4xl sm:text-5xl font-bold">Yutuqlar va Maqtovlar</h2>
+                     <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">Har bir bosqichni muvaffaqiyatli yakunlab, shunday chiroyli sertifikatlarga ega bo'ling!</p>
+                </div>
+                <Carousel
+                    opts={{
+                        align: "start",
+                        loop: true,
+                    }}
+                    className="w-full"
+                >
+                    <CarouselContent className="-ml-4">
+                        {chapters.map((chapter) => (
+                            <CarouselItem key={chapter.id} className="md:basis-1/2 lg:basis-1/2 pl-4">
+                                <div className="p-1">
+                                    <Certificate 
+                                        studentName="Namunaviy O'quvchi"
+                                        chapterTitle={chapter.title}
+                                        date={new Date()}
+                                        isFinal={false}
+                                    />
+                                </div>
+                            </CarouselItem>
+                        ))}
+                         <CarouselItem className="md:basis-1/2 lg:basis-1/2 pl-4">
+                            <div className="p-1">
+                                <Certificate 
+                                    studentName="Namunaviy O'quvchi"
+                                    isFinal={true}
+                                    date={new Date()}
+                                />
+                            </div>
+                        </CarouselItem>
+                    </CarouselContent>
+                    <CarouselPrevious className="ml-12 hidden sm:flex" />
+                    <CarouselNext className="mr-12 hidden sm:flex" />
+                </Carousel>
+            </div>
+        </section>
 
-        <section className="bg-muted/50 py-20 sm:py-24">
+        <section className="bg-background py-20 sm:py-24">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-16">
                      <h2 className="text-4xl sm:text-5xl font-bold">Qanday ishlaydi?</h2>
@@ -142,7 +187,7 @@ export default function HomePage() {
             </div>
         </section>
 
-        <section className="py-20 sm:py-24">
+        <section className="py-20 sm:py-24 bg-muted/50">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-16">
                      <h2 className="text-4xl sm:text-5xl font-bold">Afzalliklarimiz</h2>
@@ -171,7 +216,7 @@ export default function HomePage() {
             </div>
         </section>
         
-         <section className="bg-muted/50 py-20 sm:py-24">
+         <section className="bg-background py-20 sm:py-24">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-16">
                      <h2 className="text-4xl sm:text-5xl font-bold">HusniXat kimlar uchun?</h2>
