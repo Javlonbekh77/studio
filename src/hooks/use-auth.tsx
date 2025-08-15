@@ -120,7 +120,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
             if (querySnapshot.empty) {
                 // Special case for admin user creation
-                if (phone === ADMIN_PHONE && password === 'admin') {
+                if (phone === ADMIN_PHONE && password === 'admin123') {
                     const email = `${ADMIN_PHONE}@husnixat.app`;
                     try {
                         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
