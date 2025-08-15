@@ -32,7 +32,7 @@ export default function HomePage() {
             <Feather className="w-8 h-8 text-primary" />
             <span className="text-4xl font-bold font-cursive text-primary">HusniXat</span>
         </Link>
-        <nav className="flex items-center gap-2 sm:gap-4">
+        <nav className="hidden sm:flex items-center gap-2 sm:gap-4">
             {user ? (
                  <Button asChild>
                     <Link href="/dashboard">Boshqaruv Paneli</Link>
@@ -74,13 +74,23 @@ export default function HomePage() {
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5, delay: 0.6 }}
-                className="mt-10 flex justify-center"
+                className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
             >
-                <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow">
-                <Link href="/signup">
-                    Mashg'ulotni Boshlash <ArrowRight className="ml-2 h-5 w-5" />
+                <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow w-full sm:w-auto">
+                <Link href={user ? "/dashboard" : "/signup"}>
+                    {user ? 'Boshqaruv Paneli' : "Mashg'ulotni Boshlash"} <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
                 </Button>
+                 { !user && 
+                    <div className="sm:hidden w-full flex flex-col gap-2">
+                        <Button variant="outline" asChild className="w-full">
+                            <Link href="/signup">Ro'yxatdan o'tish</Link>
+                        </Button>
+                         <Button variant="ghost" asChild className="w-full">
+                            <Link href="/login">Kirish</Link>
+                        </Button>
+                    </div>
+                }
             </motion.div>
         </section>
 

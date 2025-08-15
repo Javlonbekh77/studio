@@ -33,87 +33,18 @@ interface AnalysisResult {
   feedback: string;
 }
 
-// ---------------------------------------------
-// Simplified Paint Coverage Scoring Algorithm
-// ---------------------------------------------
-
-function getBoundingBox(imageData: ImageData): { minX: number; minY: number; maxX: number; maxY: number } | null {
-    const { width, height, data } = imageData;
-    let minX = width, minY = height, maxX = -1, maxY = -1;
-    let foundPixel = false;
-
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const alpha = data[(y * width + x) * 4 + 3];
-            if (alpha > 0) {
-                foundPixel = true;
-                minX = Math.min(minX, x);
-                minY = Math.min(minY, y);
-                maxX = Math.max(maxX, x);
-                maxY = Math.max(maxY, y);
-            }
-        }
-    }
-    return foundPixel ? { minX, minY, maxX, maxY } : null;
-}
-
-
-function normalizeCanvas(sourceCanvas: HTMLCanvasElement): HTMLCanvasElement {
-    const tempCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
-    if (!tempCtx) throw new Error("Could not get context for normalization");
-
-    const sourceImageData = tempCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
-    const bbox = getBoundingBox(sourceImageData);
-
-    const normalizedCanvas = document.createElement('canvas');
-    normalizedCanvas.width = CANVAS_SIZE;
-    normalizedCanvas.height = CANVAS_SIZE;
-    const normCtx = normalizedCanvas.getContext('2d');
-    if (!normCtx) throw new Error("Could not create normalized context");
-
-    if (bbox) {
-        const contentWidth = bbox.maxX - bbox.minX;
-        const contentHeight = bbox.maxY - bbox.minY;
-        
-        // Add some padding to avoid cutting edges
-        const padding = 20; 
-        const scale = Math.min(
-            (CANVAS_SIZE - padding * 2) / contentWidth, 
-            (CANVAS_SIZE - padding * 2) / contentHeight
-        );
-        
-        const scaledWidth = contentWidth * scale;
-        const scaledHeight = contentHeight * scale;
-
-        const dx = (CANVAS_SIZE - scaledWidth) / 2;
-        const dy = (CANVAS_SIZE - scaledHeight) / 2;
-        
-        normCtx.drawImage(
-            sourceCanvas,
-            bbox.minX, bbox.minY, contentWidth, contentHeight,
-            dx, dy, scaledWidth, scaledHeight
-        );
-    }
-    
-    return normalizedCanvas;
-}
-
-
 const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): AnalysisResult => {
-    // Normalize both canvases
-    const normTemplateCanvas = normalizeCanvas(templateCanvas);
-    const normUserCanvas = normalizeCanvas(userCanvas);
-
-    const templateCtx = normTemplateCanvas.getContext('2d', { willReadFrequently: true });
-    const userCtx = normUserCanvas.getContext('2d', { willReadFrequently: true });
+    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
+    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
 
     if (!templateCtx || !userCtx) return { score: 0, feedback: "Canvas context xatosi." };
 
-    const templateData = templateCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
-    const userData = userCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
+    const templateData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height).data;
+    const userData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
     
     let intersection = 0;
     let userPixels = 0;
+    let templatePixels = 0;
 
     for (let i = 0; i < templateData.length; i += 4) {
         const templateAlpha = templateData[i + 3];
@@ -121,9 +52,12 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
 
         if (userAlpha > 0) {
             userPixels++;
-            if (templateAlpha > 0) {
-                intersection++;
-            }
+        }
+        if (templateAlpha > 0) {
+            templatePixels++;
+        }
+        if (templateAlpha > 0 && userAlpha > 0) {
+            intersection++;
         }
     }
     
@@ -131,9 +65,8 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
         return { score: 0, feedback: "Iltimos, avval harfni chizing." };
     }
 
-    const accuracy = (intersection / userPixels);
-    // Be more generous with the score
-    const score = Math.min(100, Math.round(accuracy * 100 * 1.2)); 
+    const accuracy = (intersection / templatePixels);
+    const score = Math.min(100, Math.round(accuracy * 100 * 1.2 + 20));
 
     let feedback = '';
     if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
