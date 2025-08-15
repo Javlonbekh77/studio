@@ -157,101 +157,68 @@ const createGameStateStore = (userId: string) => {
                 },
 
                 completeTask: (score, onChapterComplete) => {
-                    set(prevState => {
-                        const currentLevel = prevState.getCurrentLevel();
-                        const currentChapter = prevState.getCurrentChapter();
-                        const currentTask = prevState.getCurrentTask();
+                    const { currentTaskIndex, taskScores, unlockedChapters, earnedCertificates } = get();
+                    const currentLevel = get().getCurrentLevel();
+                    const currentChapter = get().getCurrentChapter();
+                    const currentTask = get().getCurrentTask();
 
-                        if (!currentLevel || !currentTask || !currentChapter) return {};
+                    if (!currentLevel || !currentTask || !currentChapter) return;
 
-                        const taskKey = `${currentLevel.id}-${currentTask.id}`;
-                        
-                        const oldTaskScore = prevState.taskScores[taskKey] || 0;
-                        const newTaskScore = Math.max(oldTaskScore, score);
-                        
-                        const updatedTaskScores = { ...prevState.taskScores, [taskKey]: newTaskScore };
+                    const taskKey = `${currentLevel.id}-${currentTask.id}`;
+                    const oldTaskScore = taskScores[taskKey] || 0;
+                    const newTaskScore = Math.max(oldTaskScore, score);
+                    
+                    const updatedTaskScores = { ...taskScores, [taskKey]: newTaskScore };
 
-                        // Recalculate total score
-                        const newTotalScore = Object.values(updatedTaskScores).reduce((sum, s) => sum + s, 0);
-                        
-                        let newUnlockedChapters = [...prevState.unlockedChapters];
-                        let newEarnedCertificates = [...prevState.earnedCertificates];
+                    const newTotalScore = Object.values(updatedTaskScores).reduce((sum, s) => sum + s, 0);
 
-                        const chapterIndex = chapters.findIndex(c => c.id === currentChapter.id);
-                        
-                        // Temporarily create a new game state to check for pass status
-                        const tempState = { 
-                            ...get(), 
-                            taskScores: updatedTaskScores,
-                            getBestScoreForTask: (levelId: string, taskId: string) => updatedTaskScores[`${levelId}-${taskId}`] || 0
-                        };
-                         const isLevelPassedNow = tempState.isLevelPassed(currentLevel.id);
-                         const wasChapterPassedBefore = prevState.isChapterPassed(currentChapter.id);
-                         const isChapterPassedNow = chapter.levels.every(level => {
-                           if (level.id === currentLevel.id) return isLevelPassedNow;
-                           return prevState.isLevelPassed(level.id);
-                         });
+                    // --- NAVIGATION & UNLOCK LOGIC ---
+                    if (score >= LEVEL_PASS_THRESHOLD) {
+                        setTimeout(() => {
+                           set(prev => {
+                                const level = prev.getCurrentLevel();
+                                const chapter = prev.getCurrentChapter();
+                                if (!level || !chapter) return {};
 
-                        let shouldTriggerCallback = false;
+                                const levelTasks = level.tasks;
+                                const chapterLevels = chapter.levels;
+                                const currentLevelIndex = chapterLevels.findIndex(l => l.id === level.id);
 
-                        // If the chapter is now passed, and wasn't before, grant certificate and unlock next.
-                        if (isChapterPassedNow && !wasChapterPassedBefore) {
-                             if (!newEarnedCertificates.includes(currentChapter.id)) {
-                                newEarnedCertificates.push(currentChapter.id);
-                                shouldTriggerCallback = true; // Trigger navigation to certificate page
-                            }
-                            // Unlock the next chapter
-                            if (chapterIndex < chapters.length - 1) {
-                                const nextChapterId = chapters[chapterIndex + 1].id;
-                                if (!newUnlockedChapters.includes(nextChapterId)) {
-                                    newUnlockedChapters.push(nextChapterId);
+                                // Check if chapter is completed NOW
+                                const wasChapterPassedBefore = prev.isChapterPassed(chapter.id);
+                                const tempState = { ...get(), taskScores: updatedTaskScores, getBestScoreForTask: (levelId: string, taskId: string) => updatedTaskScores[`${levelId}-${taskId}`] || 0 };
+                                const isChapterPassedNow = chapter.levels.every(lvl => tempState.isLevelPassed(lvl.id));
+
+                                if (isChapterPassedNow && !wasChapterPassedBefore) {
+                                    if (onChapterComplete) onChapterComplete();
+                                    const nextChapterIndex = chapters.findIndex(c => c.id === chapter.id) + 1;
+                                    const newUnlocked = [...prev.unlockedChapters];
+                                    const newCerts = [...prev.earnedCertificates];
+
+                                    if (!newCerts.includes(chapter.id)) newCerts.push(chapter.id);
+                                    if (nextChapterIndex < chapters.length) {
+                                        const nextChapterId = chapters[nextChapterIndex].id;
+                                        if (!newUnlocked.includes(nextChapterId)) newUnlocked.push(nextChapterId);
+                                    }
+                                    return { earnedCertificates: newCerts, unlockedChapters: newUnlocked };
                                 }
-                            }
-                        }
-                        
-                        // --- NAVIGATION LOGIC ---
-                        if (score >= LEVEL_PASS_THRESHOLD) {
-                             setTimeout(() => {
-                                 set(prev => {
-                                    if(shouldTriggerCallback && onChapterComplete) {
-                                        onChapterComplete();
-                                        return {}; // Prevent further state changes here as we are navigating away
+                                
+                                // Navigate to next task or level if chapter not completed
+                                if (prev.currentTaskIndex < levelTasks.length - 1) {
+                                    return { currentTaskIndex: prev.currentTaskIndex + 1 };
+                                } else {
+                                    if (currentLevelIndex < chapterLevels.length - 1) {
+                                        const nextLevel = chapterLevels[currentLevelIndex + 1];
+                                        return { currentLevelId: nextLevel.id, currentTaskIndex: 0 };
                                     }
+                                }
+                                return {};
+                           });
+                        }, 2000); // 2-second delay for celebration
+                    }
 
-                                    const level = prev.getCurrentLevel();
-                                    const chapter = prev.getCurrentChapter();
-                                    if (!level || !chapter) return {};
-
-                                    const levelTasks = level.tasks;
-                                    const chapterLevels = chapter.levels;
-                                    const currentLevelIndex = chapterLevels.findIndex(l => l.id === level.id);
-
-                                    // If there are more tasks in the current level
-                                    if (prev.currentTaskIndex < levelTasks.length - 1) {
-                                        return { currentTaskIndex: prev.currentTaskIndex + 1 };
-                                    } 
-                                    // If it was the last task of the level
-                                    else {
-                                        // If there are more levels in the current chapter
-                                        if (currentLevelIndex < chapterLevels.length - 1) {
-                                            const nextLevel = chapterLevels[currentLevelIndex + 1];
-                                            return { currentLevelId: nextLevel.id, currentTaskIndex: 0 };
-                                        }
-                                        // If it was the last level of the chapter, do nothing, wait for navigation.
-                                        // The user should manually go back to dashboard to see the unlocked chapter.
-                                    }
-                                    return {};
-                                 });
-                            }, 2000); // 2-second delay for celebration
-                        }
-
-                        return {
-                            taskScores: updatedTaskScores,
-                            totalScore: newTotalScore,
-                            unlockedChapters: newUnlockedChapters,
-                            earnedCertificates: newEarnedCertificates
-                        };
-                    });
+                    // Always update scores immediately
+                    set({ taskScores: updatedTaskScores, totalScore: newTotalScore });
                 },
                 
                 resetProgress: () => {

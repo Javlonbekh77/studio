@@ -12,6 +12,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { chapters } from '@/lib/chapters';
 import { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { ThemeSwitcher } from '@/components/theme-switcher';
 
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
@@ -62,6 +63,7 @@ export default function HomePage() {
             <span className="text-4xl font-bold font-cursive text-primary">HusniXat</span>
         </Link>
         <nav className={cn(isMobile ? "hidden" : "flex", "items-center gap-2 sm:gap-4")}>
+            <ThemeSwitcher />
             {user ? (
                  <Button asChild>
                     <Link href="/dashboard">Boshqaruv Paneli</Link>
@@ -77,7 +79,7 @@ export default function HomePage() {
                 </>
             )}
         </nav>
-         {isMobile && !user && (
+         {isMobile && (
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <SheetTrigger asChild>
                     <Button variant="ghost" size="icon">
@@ -87,12 +89,23 @@ export default function HomePage() {
                 </SheetTrigger>
                 <SheetContent side="right">
                     <div className="flex flex-col gap-4 pt-10">
-                         <Button asChild variant="outline" onClick={() => setMobileMenuOpen(false)}>
-                            <Link href="/login">Kirish</Link>
-                        </Button>
-                        <Button asChild onClick={() => setMobileMenuOpen(false)}>
-                            <Link href="/signup">Ro'yxatdan o'tish</Link>
-                        </Button>
+                        {user ? (
+                             <Button asChild onClick={() => setMobileMenuOpen(false)}>
+                                <Link href="/dashboard">Boshqaruv Paneli</Link>
+                            </Button>
+                        ): (
+                             <>
+                                <Button asChild variant="outline" onClick={() => setMobileMenuOpen(false)}>
+                                    <Link href="/login">Kirish</Link>
+                                </Button>
+                                <Button asChild onClick={() => setMobileMenuOpen(false)}>
+                                    <Link href="/signup">Ro'yxatdan o'tish</Link>
+                                </Button>
+                             </>
+                        )}
+                       <div className='pt-4'>
+                         <ThemeSwitcher />
+                       </div>
                     </div>
                 </SheetContent>
             </Sheet>

@@ -204,22 +204,25 @@ export default function LevelPage() {
         const result = compareImages(templateCanvas, userCanvas);
         
         setAnalysis(result);
-        
-        setTimeout(() => {
-          // Pass the router callback to the state manager
-          completeTask(result.score, () => {
-              router.push(`/certificate/${currentChapterId}`);
-          });
 
-          if (result.score >= LEVEL_PASS_THRESHOLD) {
-              playSound('success');
-              setShowConfetti(true);
-              setTimeout(() => setShowConfetti(false), 4000); 
-          } else {
-              playSound('error');
-          }
+        // Pass the router callback to the state manager
+        completeTask(result.score, () => {
+            router.push(`/certificate/${currentChapterId}`);
+        });
+
+        if (result.score >= LEVEL_PASS_THRESHOLD) {
+            playSound('success');
+            setShowConfetti(true);
+        } else {
+            playSound('error');
+        }
+        
+        // This timeout is just for visual feedback (e.g., showing the score and confetti)
+        // The actual state progression happens immediately in completeTask.
+        setTimeout(() => {
+          setShowConfetti(false); 
           setIsLoading(false);
-        }, 1000);
+        }, 2000);
 
 
     } catch (error) {
