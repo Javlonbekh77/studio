@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useParams, useRouter } from "next/navigation";
 import { chapters } from "@/lib/chapters";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Download, Award } from "lucide-react";
+import { ArrowRight, Download, Award, Trophy } from "lucide-react";
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import { useGameState } from "@/hooks/use-game-state";
@@ -111,3 +111,5 @@ export default function CertificatePage() {
         </div>
     )
 }
+
+    

@@ -4,7 +4,7 @@ import React from 'react';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { chapters, LEVEL_PASS_THRESHOLD, Level, Task, Chapter } from '@/lib/chapters';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth, UserData } from '@/hooks/use-auth';
 import { useStore } from 'zustand';
 
 const firstChapter = chapters[0];
@@ -12,6 +12,7 @@ const firstLevel = firstChapter?.levels[0];
 const defaultLevelId = firstLevel?.id ?? 'level-1-task-1';
 
 interface GameState {
+    user: UserData | null; // Add user to the state
     totalScore: number;
     taskScores: Record<string, number>; 
     currentChapterId: string;
@@ -20,7 +21,7 @@ interface GameState {
     unlockedChapters: string[];
     earnedCertificates: string[]; // chapterIds for which certs are earned
 
-    completeTask: (score: number, onChapterComplete?: () => void) => void;
+    completeTask: (score: number) => void;
     
     getCurrentChapter: () => Chapter | undefined;
     getCurrentLevel: () => Level | undefined;
@@ -39,7 +40,8 @@ interface GameState {
     resetProgress: () => void;
 }
 
-const getInitialState = () => ({
+const getInitialState = (user: UserData | null) => ({
+    user: user,
     totalScore: 0,
     taskScores: {},
     currentChapterId: firstChapter.id,
@@ -51,14 +53,17 @@ const getInitialState = () => ({
 
 const stores: Record<string, ReturnType<typeof createGameStateStore>> = {};
 
-const createGameStateStore = (userId: string) => {
+const createGameStateStore = (user: UserData) => {
+    const userId = user.uid;
     if (stores[userId]) {
+        // Update user object in existing store if it has changed
+        stores[userId].setState({ user });
         return stores[userId];
     }
     const useActualStore = create<GameState>()(
         persist(
             (set, get) => ({
-                ...getInitialState(),
+                ...getInitialState(user),
 
                 getCurrentChapter: () => {
                     const { currentChapterId } = get();
@@ -156,12 +161,12 @@ const createGameStateStore = (userId: string) => {
                     }
                 },
 
-                completeTask: (score, onChapterComplete) => {
+                completeTask: (score) => {
                     set(prev => {
-                        const { currentTaskIndex, taskScores } = prev;
+                        const { taskScores } = prev;
                         const currentLevel = prev.getCurrentLevel();
-                        const currentChapter = prev.getCurrentChapter();
                         const currentTask = prev.getCurrentTask();
+                        const currentChapter = prev.getCurrentChapter();
 
                         if (!currentLevel || !currentTask || !currentChapter) return {};
 
@@ -170,8 +175,6 @@ const createGameStateStore = (userId: string) => {
                         const newTaskScore = Math.max(oldTaskScore, score);
                         
                         const updatedTaskScores = { ...taskScores, [taskKey]: newTaskScore };
-
-                        // Recalculate total score based on the new scores
                         const newTotalScore = Object.values(updatedTaskScores).reduce((sum, s) => sum + s, 0);
                         
                         let stateUpdate: Partial<GameState> = {
@@ -179,55 +182,28 @@ const createGameStateStore = (userId: string) => {
                             totalScore: newTotalScore,
                         };
 
-                        // --- NAVIGATION & UNLOCK LOGIC ---
-                        if (score >= LEVEL_PASS_THRESHOLD) {
-                             setTimeout(() => {
-                                set(current => {
-                                    const level = current.getCurrentLevel();
-                                    const chapter = current.getCurrentChapter();
-                                    if (!level || !chapter) return {};
+                        // --- UNLOCK LOGIC ---
+                        const wasChapterPassedBefore = prev.isChapterPassed(currentChapter.id);
+                        
+                        // Create a temporary state to check for pass status with the new score
+                        const tempState = { ...get(), taskScores: updatedTaskScores, getBestScoreForTask: (levelId: string, taskId: string) => updatedTaskScores[`${levelId}-${taskId}`] || 0 };
+                        
+                        const isChapterPassedNow = currentChapter.levels.every(level => {
+                            return level.tasks.every(task => tempState.getBestScoreForTask(level.id, task.id) >= LEVEL_PASS_THRESHOLD);
+                        });
 
-                                    const levelTasks = level.tasks;
-                                    const chapterLevels = chapter.levels;
-                                    const currentLevelIndex = chapterLevels.findIndex(l => l.id === level.id);
+                        if (isChapterPassedNow && !wasChapterPassedBefore) {
+                            const nextChapterIndex = chapters.findIndex(c => c.id === currentChapter.id) + 1;
+                            const newUnlocked = [...prev.unlockedChapters];
+                            const newCerts = [...prev.earnedCertificates];
 
-                                    // Move to next task or level
-                                    if (current.currentTaskIndex < levelTasks.length - 1) {
-                                        return { currentTaskIndex: current.currentTaskIndex + 1 };
-                                    } else { // Last task in level
-                                        if (currentLevelIndex < chapterLevels.length - 1) {
-                                            const nextLevel = chapterLevels[currentLevelIndex + 1];
-                                            return { currentLevelId: nextLevel.id, currentTaskIndex: 0 };
-                                        }
-                                        // End of chapter - do nothing here, handled by isChapterPassedNow
-                                    }
-                                    return {};
-                                });
-                             }, 2000); // 2-second delay for celebration
-
-                             // Check if chapter is completed NOW
-                            const wasChapterPassedBefore = prev.isChapterPassed(currentChapter.id);
-                            // Create a temporary state to check for pass status with the new score
-                             const tempState = { ...get(), taskScores: updatedTaskScores, getBestScoreForTask: (levelId: string, taskId: string) => updatedTaskScores[`${levelId}-${taskId}`] || 0 };
-                            const isChapterPassedNow = currentChapter.levels.every(level => {
-                                return level.tasks.every(task => tempState.getBestScoreForTask(level.id, task.id) >= LEVEL_PASS_THRESHOLD);
-                            });
-
-
-                            if (isChapterPassedNow && !wasChapterPassedBefore) {
-                                if (onChapterComplete) onChapterComplete();
-
-                                const nextChapterIndex = chapters.findIndex(c => c.id === currentChapter.id) + 1;
-                                const newUnlocked = [...prev.unlockedChapters];
-                                const newCerts = [...prev.earnedCertificates];
-
-                                if (!newCerts.includes(currentChapter.id)) newCerts.push(currentChapter.id);
-                                if (nextChapterIndex < chapters.length) {
-                                    const nextChapterId = chapters[nextChapterIndex].id;
-                                    if (!newUnlocked.includes(nextChapterId)) newUnlocked.push(nextChapterId);
-                                }
-                                stateUpdate = { ...stateUpdate, earnedCertificates: newCerts, unlockedChapters: newUnlocked };
+                            if (!newCerts.includes(currentChapter.id)) newCerts.push(currentChapter.id);
+                            
+                            if (nextChapterIndex < chapters.length) {
+                                const nextChapterId = chapters[nextChapterIndex].id;
+                                if (!newUnlocked.includes(nextChapterId)) newUnlocked.push(nextChapterId);
                             }
+                            stateUpdate = { ...stateUpdate, earnedCertificates: newCerts, unlockedChapters: newUnlocked };
                         }
 
                         return stateUpdate;
@@ -235,7 +211,7 @@ const createGameStateStore = (userId: string) => {
                 },
                 
                 resetProgress: () => {
-                    set(getInitialState());
+                    set(getInitialState(get().user));
                 }
 
             }),
@@ -251,7 +227,7 @@ const createGameStateStore = (userId: string) => {
 
 
 const useNullStore = create<GameState>()((set) => ({
-  ...getInitialState(),
+  ...getInitialState(null),
   isChapterUnlocked: () => false,
   isChapterPassed: () => false,
   isLevelPassed: () => false,
@@ -271,7 +247,8 @@ const useNullStore = create<GameState>()((set) => ({
 
 export const useGameState = () => {
     const { user, isAdmin } = useAuth();
-    const storeHook = React.useMemo(() => (user?.uid ? createGameStateStore(user.uid) : useNullStore), [user?.uid]);
+    // Use React.useMemo to ensure the store is created only when the user changes.
+    const storeHook = React.useMemo(() => (user?.uid ? createGameStateStore(user) : useNullStore), [user]);
     const state = useStore(storeHook);
 
     // Override isChapterUnlocked for admin users
@@ -280,18 +257,7 @@ export const useGameState = () => {
         return state.isChapterUnlocked(chapterId);
     }, [isAdmin, state.isChapterUnlocked]);
     
-    const chapter = state.getCurrentChapter();
-
-    // Fix for admin user being stuck on the wrong chapter's level
-    const getCurrentLevel = React.useCallback(() => {
-        const { currentLevelId } = state;
-        for (const chap of chapters) {
-            const level = chap.levels.find(l => l.id === currentLevelId);
-            if(level) return level;
-        }
-        return undefined;
-    }, [state]);
-
-
-    return { ...state, isChapterUnlocked, getCurrentLevel };
+    return { ...state, isChapterUnlocked, user: state.user };
 };
+
+    
