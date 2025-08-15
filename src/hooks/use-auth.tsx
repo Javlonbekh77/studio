@@ -3,7 +3,7 @@
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { db, auth } from '@/lib/firebase';
-import { collection, query, where, getDocs, serverTimestamp, doc, updateDoc, setDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, serverTimestamp, doc, updateDoc, setDoc, getDoc } from "firebase/firestore";
 import { 
     onAuthStateChanged, 
     createUserWithEmailAndPassword, 
@@ -65,23 +65,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const fetchUserData = async (fbUser: FirebaseAuthUser): Promise<UserData | null> => {
         const userRef = doc(db, "users", fbUser.uid);
-        const userSnap = await getDocs(query(collection(db, "users"), where("uid", "==", fbUser.uid)));
+        const userSnap = await getDoc(userRef);
         
-        if (!userSnap.empty) {
-            const userData = userSnap.docs[0].data() as Omit<UserData, 'uid'>;
-            return { uid: fbUser.uid, ...userData };
-        } else {
-             // Fallback for users created before UID was linked correctly
-            const q = query(collection(db, "users"), where("email", "==", fbUser.email));
-            const querySnapshot = await getDocs(q);
-             if (!querySnapshot.empty) {
-                const doc = querySnapshot.docs[0];
-                const userData = doc.data() as Omit<UserData, 'uid'>;
-                // Let's correct the doc by adding the UID
-                await updateDoc(doc.ref, { uid: fbUser.uid });
-                return { uid: fbUser.uid, ...userData };
-            }
+        if (userSnap.exists()) {
+             const userData = userSnap.data() as Omit<UserData, 'uid'>;
+             return { uid: fbUser.uid, ...userData };
         }
+        
+        // Fallback for cases where the document might not be found by UID
+        // (e.g., legacy data structure)
+        const q = query(collection(db, "users"), where("email", "==", fbUser.email));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            const doc = querySnapshot.docs[0];
+            const userData = doc.data() as Omit<UserData, 'uid'>;
+            // Correct the document by adding the UID for future lookups
+            await updateDoc(doc.ref, { uid: fbUser.uid });
+            return { uid: fbUser.uid, ...userData };
+        }
+
         return null;
     };
     
@@ -142,7 +144,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                         throw e; // Re-throw other auth errors
                      }
                 }
-                // onAuthStateChanged will handle setting the user state.
                 setLoading(false);
                 return true;
             }
@@ -219,9 +220,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                  password: data.password, 
                  createdAt: serverTimestamp()
             });
-
-            setUser(userData);
-            setFirebaseUser(fbUser);
             setLoading(false);
             return true;
 
@@ -241,8 +239,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const logout = async () => {
         setLoading(true);
         await signOut(auth);
-        setUser(null);
-        setFirebaseUser(null);
+        // State will be cleared by the onAuthStateChanged listener
     };
     
     const updateUser = async (data: Partial<Omit<UserData, 'uid' | 'email' | 'role'>>) => {

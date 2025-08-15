@@ -17,12 +17,8 @@ export default function AdminLayout({
     const router = useRouter();
 
     useEffect(() => {
-        if (!loading) {
-            if(!user) {
-                 router.push('/login');
-            } else if (!isAdmin) {
-                router.push('/dashboard');
-            }
+        if (!loading && !isAdmin) {
+             router.push('/dashboard');
         }
     }, [user, loading, isAdmin, router]);
 
@@ -41,3 +37,4 @@ export default function AdminLayout({
     </SidebarProvider>
   );
 }
+

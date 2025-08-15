@@ -2,10 +2,6 @@
 'use client';
 import AppSidebar from '@/components/app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { useAuth } from '@/hooks/use-auth';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import StatisticsLoading from './loading';
 
 
 export default function StatisticsLayout({
@@ -13,18 +9,6 @@ export default function StatisticsLayout({
 }: {
   children: React.ReactNode;
 }) {
-    const { user, loading } = useAuth();
-    const router = useRouter();
-
-    useEffect(() => {
-        if (!loading && !user) {
-            router.push('/login');
-        }
-    }, [user, loading, router]);
-
-    if (loading || !user) {
-        return <StatisticsLoading />;
-    }
   return (
     <SidebarProvider>
       <div className="flex min-h-screen">
@@ -36,3 +20,4 @@ export default function StatisticsLayout({
     </SidebarProvider>
   );
 }
+

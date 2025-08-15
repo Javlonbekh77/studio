@@ -2,28 +2,12 @@
 'use client';
 import AppSidebar from '@/components/app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { useAuth } from '@/hooks/use-auth';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import ProfileLoading from './loading';
 
 export default function ProfileLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-    const { user, loading } = useAuth();
-    const router = useRouter();
-
-   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
-    }
-  }, [user, loading, router]);
-
-  if (loading || !user) {
-    return <ProfileLoading />;
-  }
 
   return (
     <SidebarProvider>
@@ -36,3 +20,4 @@ export default function ProfileLayout({
     </SidebarProvider>
   );
 }
+
