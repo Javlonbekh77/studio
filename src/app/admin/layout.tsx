@@ -5,7 +5,6 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import AdminLoading from './loading';
 
 
 export default function AdminLayout({
@@ -23,7 +22,7 @@ export default function AdminLayout({
     }, [user, loading, isAdmin, router]);
 
     if (loading || !user || !isAdmin) {
-        return <AdminLoading />;
+        return null; // The AppProvider will show a loader
     }
 
   return (
@@ -37,4 +36,3 @@ export default function AdminLayout({
     </SidebarProvider>
   );
 }
-

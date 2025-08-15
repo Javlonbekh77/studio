@@ -2,7 +2,6 @@
 'use client';
 import AppSidebar from '@/components/app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import LevelLoading from '@/app/levels/[levelId]/loading';
 
 export default function ChapterLayout({
   children,
@@ -21,5 +20,3 @@ export default function ChapterLayout({
     </SidebarProvider>
   );
 }
-
-

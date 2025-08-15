@@ -2,7 +2,6 @@
 'use client';
 import AppSidebar from '@/components/app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import AchievementsLoading from './loading';
 
 
 export default function AchievementsLayout({

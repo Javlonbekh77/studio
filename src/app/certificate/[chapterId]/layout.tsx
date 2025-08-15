@@ -2,7 +2,6 @@
 'use client';
 import AppSidebar from '@/components/app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import StatisticsLoading from '@/app/statistics/loading'; // Can reuse this
 
 export default function CertificateLayout({
   children,
@@ -20,4 +19,3 @@ export default function CertificateLayout({
     </SidebarProvider>
   );
 }
-
