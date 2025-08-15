@@ -40,58 +40,58 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
     return (
         <Card className="w-full max-w-none aspect-[1.414] p-4 sm:p-6 md:p-8 bg-white border-8 border-yellow-400 relative flex flex-col justify-between items-center shadow-2xl bg-gradient-to-br from-slate-50 to-yellow-50/20 text-gray-800">
              {/* Decorative corners */}
-            <div className="absolute top-1 left-1 w-6 h-6 sm:w-12 sm:h-12 border-t-4 border-l-4 border-yellow-300"></div>
-            <div className="absolute top-1 right-1 w-6 h-6 sm:w-12 sm:h-12 border-t-4 border-r-4 border-yellow-300"></div>
-            <div className="absolute bottom-1 left-1 w-6 h-6 sm:w-12 sm:h-12 border-b-4 border-l-4 border-yellow-300"></div>
-            <div className="absolute bottom-1 right-1 w-6 h-6 sm:w-12 sm:h-12 border-b-4 border-r-4 border-yellow-300"></div>
+            <div className="absolute top-1 left-1 w-8 h-8 sm:w-12 sm:h-12 border-t-4 border-l-4 border-yellow-300"></div>
+            <div className="absolute top-1 right-1 w-8 h-8 sm:w-12 sm:h-12 border-t-4 border-r-4 border-yellow-300"></div>
+            <div className="absolute bottom-1 left-1 w-8 h-8 sm:w-12 sm:h-12 border-b-4 border-l-4 border-yellow-300"></div>
+            <div className="absolute bottom-1 right-1 w-8 h-8 sm:w-12 sm:h-12 border-b-4 border-r-4 border-yellow-300"></div>
              
              {/* Semi-transparent background letters */}
              <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-                <span className="font-cursive text-4xl sm:text-6xl md:text-8xl text-gray-200/20 select-none -rotate-12 break-words opacity-50">
+                <span className="font-cursive text-5xl sm:text-7xl md:text-9xl text-gray-200/20 select-none -rotate-12 break-words opacity-50">
                      {isFinal ? "G'alaba" : learnedLetters.replaceAll(',',' ')}
                 </span>
              </div>
 
              <div className="relative z-10 text-center flex flex-col items-center h-full w-full">
-                <div className="flex items-center gap-1 text-yellow-600">
-                    <Feather className="w-3 h-3" />
-                    <h1 className="text-[10px] sm:text-xs font-bold font-cursive">HusniXat</h1>
+                <div className="flex items-center gap-2 text-yellow-600">
+                    <Feather className="w-4 h-4" />
+                    <h1 className="text-sm sm:text-base font-bold font-cursive">HusniXat</h1>
                 </div>
 
-                <p className="text-xl sm:text-2xl md:text-3xl font-bold font-cursive text-yellow-500 my-1 sm:my-2 tracking-wider">{titleText}</p>
+                <p className="text-2xl sm:text-3xl md:text-4xl font-bold font-cursive text-yellow-500 my-2 sm:my-4 tracking-wider">{titleText}</p>
                 
-                <p className="text-[8px] sm:text-[10px] md:text-xs text-gray-600">Ushbu sertifikat</p>
-                <h2 className="text-base sm:text-lg md:text-xl font-bold my-1 text-gray-800 break-words max-w-full px-2">{studentName}ga</h2>
+                <p className="text-xs sm:text-sm md:text-base text-gray-600">Ushbu sertifikat</p>
+                <h2 className="text-lg sm:text-xl md:text-2xl font-bold my-1 text-gray-800 break-words max-w-full px-2">{studentName}ga</h2>
                 
-                <div className="text-[8px] sm:text-[10px] md:text-xs max-w-full mx-auto text-gray-700 space-y-1 my-auto px-2">
+                <div className="text-xs sm:text-sm md:text-base max-w-full mx-auto text-gray-700 space-y-2 my-auto px-4">
                     <p>
                         {bodyText}
                     </p>
                     {!isFinal && (
-                         <p className="font-bold text-yellow-600 text-[10px] sm:text-sm md:text-base tracking-widest my-1 inline-block break-words max-w-full">
+                         <p className="font-bold text-yellow-600 text-sm sm:text-base md:text-lg tracking-widest my-2 inline-block break-words max-w-full">
                            {learnedLetters}
                         </p>
                     )}
-                    <p className="font-semibold italic text-[7px] sm:text-[9px] md:text-[11px] px-4">
+                    <p className="font-semibold italic text-[10px] sm:text-xs md:text-sm px-4">
                         {motivationalText}
                     </p>
                 </div>
 
 
-                <Award className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-yellow-400 my-1 sm:my-2"/>
+                <Award className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 text-yellow-400 my-2 sm:my-4"/>
 
-                 <div className="mt-auto w-full flex justify-between items-end text-[7px] sm:text-[10px]">
+                 <div className="mt-auto w-full flex justify-between items-end text-[9px] sm:text-xs">
                     <div className="text-left">
-                        <p className="font-bold font-cursive text-[10px] sm:text-sm text-yellow-700">HusniXat.uz</p>
-                        <p className="text-gray-500 text-[6px] sm:text-[9px]">Ta'lim platformasi</p>
+                        <p className="font-bold font-cursive text-sm sm:text-base text-yellow-700">HusniXat.uz</p>
+                        <p className="text-gray-500 text-[8px] sm:text-[10px]">Ta'lim platformasi</p>
                     </div>
                     <div className="text-center">
-                        <p className="font-cursive text-lg sm:text-xl -mb-2 sm:-mb-3 text-gray-700">J</p>
-                        <p className="border-t-2 border-gray-600 pt-1 px-2 font-semibold text-[7px] sm:text-[10px]">Imzo</p>
+                        <p className="font-cursive text-xl sm:text-2xl -mb-2 sm:-mb-3 text-gray-700">J</p>
+                        <p className="border-t-2 border-gray-600 pt-1 px-3 font-semibold text-[9px] sm:text-xs">Imzo</p>
                     </div>
                     <div className="text-right">
-                        <p className="font-bold text-[7px] sm:text-[10px]">{format(date, 'd-MMMM, yyyy', { locale: uz })}</p>
-                        <p className="text-gray-500 text-[6px] sm:text-[9px]">Berilgan sana</p>
+                        <p className="font-bold text-[9px] sm:text-xs">{format(date, 'd-MMMM, yyyy', { locale: uz })}</p>
+                        <p className="text-gray-500 text-[8px] sm:text-[10px]">Berilgan sana</p>
                     </div>
                 </div>
             </div>

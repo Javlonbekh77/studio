@@ -239,10 +239,10 @@ export default function HomePage() {
             >
                 <CarouselContent className="-ml-4">
                     {chapters.map((chapter) => (
-                        <CarouselItem key={chapter.id} className="pl-4">
+                        <CarouselItem key={chapter.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
                             <div className="p-1">
                                 <Certificate 
-                                    studentName="Namunaviy O'quvchi"
+                                    studentName="Aliyev Vali"
                                     chapterTitle={chapter.title}
                                     date={new Date()}
                                     isFinal={false}
@@ -250,10 +250,10 @@ export default function HomePage() {
                             </div>
                         </CarouselItem>
                     ))}
-                        <CarouselItem className="pl-4">
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3">
                         <div className="p-1">
                             <Certificate 
-                                studentName="Namunaviy O'quvchi"
+                                studentName="Aliyev Vali"
                                 isFinal={true}
                                 date={new Date()}
                             />
