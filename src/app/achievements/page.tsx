@@ -33,7 +33,7 @@ export default function AchievementsPage() {
             return;
         }
 
-        toPng(certificateRef.current, { cacheBust: true, })
+        toPng(certificateRef.current, { cacheBust: true, pixelRatio: 2 })
             .then((dataUrl) => {
                 const link = document.createElement('a');
                 link.download = `sertifikat-${chapterId}.png`;

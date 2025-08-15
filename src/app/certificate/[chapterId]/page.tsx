@@ -74,7 +74,7 @@ export default function CertificatePage() {
 
     return (
         <div className="w-full max-w-5xl mx-auto flex flex-col items-center">
-            <Confetti width={width} height={height} recycle={false} numberOfPieces={600} />
+            {isClient && <Confetti width={width} height={height} recycle={false} numberOfPieces={600} />}
             
             <div ref={certificateRef} className="w-full">
                  <Certificate 
