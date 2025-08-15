@@ -5,7 +5,7 @@ import { useState, useRef, type RefObject, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DrawingCanvas, type DrawingCanvasRef } from '@/components/drawing-canvas';
-import { Eraser, PenLine, Sparkles, Award, PlayCircle, Undo2, CheckCircle, XCircle } from 'lucide-react';
+import { Eraser, PenLine, Sparkles, Award, PlayCircle, Undo2, CheckCircle, XCircle, Lock, Trophy, ArrowRight } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -25,6 +25,8 @@ import { useSound } from '@/hooks/use-sound';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import LevelLoading from './loading';
+import { AnimatePresence, motion } from 'framer-motion';
+
 
 const CANVAS_SIZE = 500;
 
@@ -107,6 +109,7 @@ export default function LevelPage() {
     getCurrentChapter,
     completeTask,
     getBestScoreForTask,
+    isLevelPassed,
     goToTask,
     setCurrentLevelId,
   } = useGameState();
@@ -141,6 +144,8 @@ export default function LevelPage() {
 
   const displayContent = currentTask.content;
   const isExam = currentLevel.id.includes('word');
+  const examPassed = isExam && isLevelPassed(currentLevel.id);
+
 
   const renderTemplateToCanvas = () => {
     return new Promise<void>((resolve, reject) => {
@@ -206,7 +211,8 @@ export default function LevelPage() {
         setAnalysis(result);
 
         completeTask(result.score, () => {
-            router.push(`/certificate/${currentChapterId}`);
+            // This callback is now mainly for triggering certificate earning logic in the hook
+            // The redirection will happen from the new card's button
         });
 
         if (result.score >= LEVEL_PASS_THRESHOLD) {
@@ -214,7 +220,9 @@ export default function LevelPage() {
             setShowConfetti(true);
             setTimeout(() => {
                 setShowConfetti(false); 
-                setIsLoading(false);
+                 // We don't set loading to false immediately,
+                 // to prevent user from clicking while confetti is on.
+                 setIsLoading(false);
             }, 2000);
         } else {
             playSound('error');
@@ -380,6 +388,57 @@ export default function LevelPage() {
                     })}
                 </CardContent>
             </Card>
+
+            {isExam && (
+                 <Card className="mt-6 transition-all duration-500 ease-in-out">
+                    <CardHeader>
+                        <CardTitle className="text-lg flex items-center gap-2">
+                             <AnimatePresence mode="wait">
+                                {examPassed ? (
+                                    <motion.div key="trophy" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}>
+                                        <Trophy className="w-6 h-6 text-yellow-500" />
+                                    </motion.div>
+                                ) : (
+                                    <motion.div key="lock" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}>
+                                        <Lock className="w-6 h-6 text-muted-foreground" />
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                           Bo'lim Sertifikati
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-center">
+                        <AnimatePresence mode="wait">
+                            {examPassed ? (
+                                <motion.div
+                                    key="unlocked"
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.2 }}
+                                    className="flex flex-col items-center space-y-4"
+                                >
+                                     {showConfetti && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} />}
+                                    <p className="text-lg font-semibold text-green-600">Tabriklaymiz! Siz imtihondan o'tdingiz!</p>
+                                    <p className="text-muted-foreground">Endi siz ushbu bo'lim uchun maxsus sertifikatga egasiz.</p>
+                                    <Button onClick={() => router.push(`/certificate/${currentChapterId}`)}>
+                                        Sertifikatni Ko'rish
+                                        <ArrowRight className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </motion.div>
+                            ) : (
+                                 <motion.div
+                                    key="locked"
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.2 }}
+                                >
+                                    <p className="text-muted-foreground">Imtihonni muvaffaqiyatli yakunlab, ushbu yutuqni oching.</p>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </CardContent>
+                </Card>
+            )}
 
           </CardContent>
         </Card>
