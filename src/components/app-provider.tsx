@@ -34,6 +34,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const originalPush = router.push;
     const originalReplace = router.replace;
     
+    // Monkey-patch the router to detect navigation starts
     router.push = (href: string, options?: any) => {
       if (href !== pathname) {
         startTransition(() => {
@@ -52,6 +53,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
       originalReplace(href, options);
     };
 
+    // Revert the patch on component unmount
     return () => {
       router.push = originalPush;
       router.replace = originalReplace;
@@ -59,11 +61,13 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   }, [pathname, router]);
 
   useEffect(() => {
-     setIsNavigating(false);
+    // This effect runs when a new page is loaded. We turn off the navigating state.
+    setIsNavigating(false);
 
     if (!authLoading) {
       setIsInitialLoad(false);
 
+      // Route protection logic
       if (user && isPublicRoute && pathname !== '/') {
         router.push('/dashboard');
       } 
@@ -79,6 +83,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
      return <FullPageLoader />;
   }
   
+  // These are additional checks to prevent content flash while redirecting
   if (!user && !isPublicRoute) {
      return <FullPageLoader />;
   }
