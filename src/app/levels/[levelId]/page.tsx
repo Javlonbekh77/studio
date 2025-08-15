@@ -205,7 +205,6 @@ export default function LevelPage() {
         
         setAnalysis(result);
 
-        // Pass the router callback to the state manager
         completeTask(result.score, () => {
             router.push(`/certificate/${currentChapterId}`);
         });
@@ -213,17 +212,14 @@ export default function LevelPage() {
         if (result.score >= LEVEL_PASS_THRESHOLD) {
             playSound('success');
             setShowConfetti(true);
+            setTimeout(() => {
+                setShowConfetti(false); 
+                setIsLoading(false);
+            }, 2000);
         } else {
             playSound('error');
+            setIsLoading(false);
         }
-        
-        // This timeout is just for visual feedback (e.g., showing the score and confetti)
-        // The actual state progression happens immediately in completeTask.
-        setTimeout(() => {
-          setShowConfetti(false); 
-          setIsLoading(false);
-        }, 2000);
-
 
     } catch (error) {
         playSound('error');
