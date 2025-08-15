@@ -5,6 +5,7 @@ import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users, BookOpen
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/use-auth';
+import { TypedAnimation } from '@/components/typed-animation';
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
   <motion.div
@@ -58,7 +59,7 @@ export default function HomePage() {
                 transition={{ duration: 0.7 }}
                 className="text-4xl sm:text-7xl font-extrabold tracking-tight text-foreground"
             >
-                <span className="font-cursive text-primary">HusniXat</span> yordamida yozishni
+                <TypedAnimation /> yordamida yozishni
                 <br />
                 o'yin bilan o'rganing
             </motion.h1>
@@ -82,11 +83,11 @@ export default function HomePage() {
                 </Link>
                 </Button>
                  { !user && 
-                    <div className="sm:hidden w-full flex flex-col gap-2">
-                        <Button variant="outline" asChild className="w-full">
+                    <div className="sm:hidden w-full flex-col gap-2">
+                        <Button variant="outline" asChild className="w-full hidden">
                             <Link href="/signup">Ro'yxatdan o'tish</Link>
                         </Button>
-                         <Button variant="ghost" asChild className="w-full">
+                         <Button variant="ghost" asChild className="w-full hidden">
                             <Link href="/login">Kirish</Link>
                         </Button>
                     </div>
