@@ -114,47 +114,45 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(true);
         setError(null);
         try {
+            // Handle admin login separately
+            if (phone === ADMIN_PHONE) {
+                if (password !== 'admin123') {
+                    throw new Error("Telefon raqam yoki parol xato.");
+                }
+                const email = `${ADMIN_PHONE}@husnixat.app`;
+                try {
+                    await signInWithEmailAndPassword(auth, email, password);
+                } catch (e: any) {
+                     if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
+                         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                         const adminData: UserData = {
+                             uid: userCredential.user.uid,
+                             email: email,
+                             firstName: 'Admin',
+                             lastName: 'User',
+                             phone: ADMIN_PHONE,
+                             age: 99,
+                             role: 'admin',
+                         };
+                         await setDoc(doc(db, "users", userCredential.user.uid), {
+                            ...adminData,
+                            createdAt: serverTimestamp()
+                        });
+                     } else {
+                        throw e; // Re-throw other auth errors
+                     }
+                }
+                // onAuthStateChanged will handle setting the user state.
+                setLoading(false);
+                return true;
+            }
+
+            // Handle regular user login
             const usersRef = collection(db, "users");
             const q = query(usersRef, where("phone", "==", phone));
             const querySnapshot = await getDocs(q);
 
             if (querySnapshot.empty) {
-                // Special case for admin user creation
-                if (phone === ADMIN_PHONE && password === 'admin123') {
-                    const email = `${ADMIN_PHONE}@husnixat.app`;
-                    try {
-                        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                        const adminData: UserData = {
-                            uid: userCredential.user.uid,
-                            email: email,
-                            firstName: 'Admin',
-                            lastName: 'User',
-                            phone: ADMIN_PHONE,
-                            age: 99,
-                            role: 'admin',
-                        };
-                         await setDoc(doc(db, "users", userCredential.user.uid), {
-                            ...adminData,
-                            password: password, 
-                            createdAt: serverTimestamp()
-                        });
-                         setUser(adminData);
-                         setFirebaseUser(userCredential.user);
-                         setIsAdmin(true);
-                         setLoading(false);
-                         return true;
-
-                    } catch(e: any) {
-                        if (e.code === 'auth/email-already-in-use') {
-                            // If admin exists in auth but not firestore, just sign in
-                            await signInWithEmailAndPassword(auth, email, password);
-                            // The onAuthStateChanged listener will handle the rest
-                             setLoading(false);
-                             return true;
-                        }
-                        throw e; // re-throw other errors
-                    }
-                }
                 throw new Error("Telefon raqam yoki parol xato.");
             }
             
