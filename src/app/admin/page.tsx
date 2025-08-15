@@ -9,7 +9,7 @@ import DashboardPage from '../dashboard/page';
 import { AdminStats } from '@/components/admin-stats';
 import { chapters } from '@/lib/chapters';
 import { Certificate } from '@/components/certificate';
-import { Card } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 export default function AdminPage() {
     return (
@@ -33,11 +33,11 @@ export default function AdminPage() {
                 </TabsContent>
                  <TabsContent value="certificates">
                     <Card>
-                        <Card.Header>
-                            <Card.Title>Namunaviy Sertifikatlar</Card.Title>
-                            <Card.Description>Har bir bo'lim uchun sertifikat namunalari.</Card.Description>
-                        </Card.Header>
-                        <Card.Content className="grid gap-8 grid-cols-1 lg:grid-cols-2">
+                        <CardHeader>
+                            <CardTitle>Namunaviy Sertifikatlar</CardTitle>
+                            <CardDescription>Har bir bo'lim uchun sertifikat namunalari.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-8 grid-cols-1 lg:grid-cols-2">
                              {chapters.map(chapter => (
                                 <div key={chapter.id}>
                                     <Certificate 
@@ -47,7 +47,7 @@ export default function AdminPage() {
                                     />
                                 </div>
                             ))}
-                        </Card.Content>
+                        </CardContent>
                     </Card>
                 </TabsContent>
             </Tabs>
