@@ -5,7 +5,6 @@ import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users, BookOpen
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/use-auth';
-import { TypedAnimation } from '@/components/typed-animation';
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
   <motion.div
@@ -57,11 +56,10 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7 }}
-                className="text-4xl sm:text-7xl font-extrabold tracking-tight text-foreground"
+                className="font-extrabold tracking-tight text-foreground"
             >
-                <TypedAnimation /> yordamida yozishni
-                <br />
-                o'yin bilan o'rganing
+                <span className="block font-cursive text-primary text-6xl sm:text-8xl md:text-9xl mb-4">HusniXat</span>
+                <span className="text-4xl sm:text-5xl">yordamida yozishni o'yin bilan o'rganing</span>
             </motion.h1>
             <motion.p
                 initial={{ opacity: 0 }}
