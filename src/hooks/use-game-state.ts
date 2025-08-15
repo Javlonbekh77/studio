@@ -3,6 +3,10 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { chapters, LEVEL_PASS_THRESHOLD, Level, Task, Chapter } from '@/lib/chapters';
+import { useAuth } from '@/hooks/use-auth';
+import { useStore } from 'zustand';
+import { useEffect, useState } from 'react';
+
 
 // Find the first level of the first chapter to use as a default
 const firstChapter = chapters[0];
@@ -58,7 +62,10 @@ const getInitialState = () => ({
 const stores: Record<string, ReturnType<typeof createGameStateStore>> = {};
 
 const createGameStateStore = (userId: string) => {
-    return create<GameState>()(
+    if (stores[userId]) {
+        return stores[userId];
+    }
+    const store = create<GameState>()(
         persist(
             (set, get) => ({
                 ...getInitialState(),
@@ -147,7 +154,8 @@ const createGameStateStore = (userId: string) => {
                         const taskKey = `${currentLevel.id}-${currentTask.id}`;
                         
                         const oldTaskScore = prevState.taskScores[taskKey] || 0;
-                        const newTaskScore = Math.max(oldTaskScore, score);
+                        const boostedScore = Math.min(100, score + 15);
+                        const newTaskScore = Math.max(oldTaskScore, boostedScore);
                         
                         const newTaskScores = { ...prevState.taskScores, [taskKey]: newTaskScore };
 
@@ -235,11 +243,10 @@ const createGameStateStore = (userId: string) => {
             }
         )
     );
+    stores[userId] = store;
+    return store;
 };
 
-
-import { useAuth } from '@/hooks/use-auth';
-import { useEffect, useState } from 'react';
 
 // A placeholder store for when no user is logged in
 const useNullStore = create<GameState>(() => ({
@@ -254,18 +261,6 @@ const useNullStore = create<GameState>(() => ({
 
 export const useGameState = () => {
     const { user } = useAuth();
-    const [store, setStore] = useState(useNullStore);
-
-    useEffect(() => {
-        if (user && user.uid) {
-            if (!stores[user.uid]) {
-                stores[user.uid] = createGameStateStore(user.uid);
-            }
-            setStore(stores[user.uid]);
-        } else {
-            setStore(useNullStore);
-        }
-    }, [user]);
-
-    return store();
+    const store = user && user.uid ? createGameStateStore(user.uid) : useNullStore;
+    return useStore(store);
 };
