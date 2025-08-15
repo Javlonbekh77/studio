@@ -18,6 +18,7 @@ export interface Chapter {
     title: string;
     description: string;
     levels: Level[];
+    letters: string[];
 }
 
 const generateLevelsForLetters = (letters: string[], baseId: number): Level[] => {
@@ -40,6 +41,7 @@ export const chapters: Chapter[] = [
         id: 'chapter-1',
         title: "1-Bo'lim",
         description: "Eng oddiy harflar",
+        letters: ['i', 'l', 't', 'o', 'n', 'a'],
         levels: [
             ...generateLevelsForLetters(['i', 'l', 't', 'o', 'n', 'a'], 1),
             {
@@ -57,6 +59,7 @@ export const chapters: Chapter[] = [
         id: 'chapter-2',
         title: "2-Bo'lim",
         description: "O'rtacha qiyinlik",
+        letters: ['b', 'd', 'r', 's', 'u', 'e', 'm', 'k'],
         levels: [
             ...generateLevelsForLetters(['b', 'd', 'r', 's', 'u', 'e', 'm', 'k'], 7),
             {
@@ -74,6 +77,7 @@ export const chapters: Chapter[] = [
         id: 'chapter-3',
         title: "3-Bo'lim",
         description: "Murakkab harflar",
+        letters: ['f', 'g', 'h', 'j', 'p', 'q', 'v', 'x', 'y', 'z'],
         levels: [
             ...generateLevelsForLetters(['f', 'g', 'h', 'j', 'p', 'q', 'v', 'x', 'y', 'z'], 15),
             {
@@ -91,6 +95,7 @@ export const chapters: Chapter[] = [
         id: 'chapter-4',
         title: "4-Bo'lim",
         description: "Qo'shma harflar",
+        letters: ["gʻ", "oʻ", 'sh', 'ch'],
         levels: [
             ...generateLevelsForLetters(["gʻ", "oʻ", 'sh', 'ch'], 25),
              {
