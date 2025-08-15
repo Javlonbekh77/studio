@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import DashboardPage from '../dashboard/page';
 import { AdminStats } from '@/components/admin-stats';
+import { chapters } from '@/lib/chapters';
+import { Certificate } from '@/components/certificate';
+import { Card } from '@/components/ui/card';
 
 export default function AdminPage() {
     return (
@@ -17,15 +20,35 @@ export default function AdminPage() {
             </header>
 
             <Tabs defaultValue="stats" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="stats">Statistika</TabsTrigger>
                     <TabsTrigger value="users">Foydalanuvchilar</TabsTrigger>
+                    <TabsTrigger value="certificates">Sertifikatlar</TabsTrigger>
                 </TabsList>
                 <TabsContent value="stats">
                     <AdminStats />
                 </TabsContent>
                 <TabsContent value="users">
                     <UserList />
+                </TabsContent>
+                 <TabsContent value="certificates">
+                    <Card>
+                        <Card.Header>
+                            <Card.Title>Namunaviy Sertifikatlar</Card.Title>
+                            <Card.Description>Har bir bo'lim uchun sertifikat namunalari.</Card.Description>
+                        </Card.Header>
+                        <Card.Content className="grid gap-8 grid-cols-1 lg:grid-cols-2">
+                             {chapters.map(chapter => (
+                                <div key={chapter.id}>
+                                    <Certificate 
+                                        studentName="Namuna Foydalanuvchi"
+                                        chapterTitle={chapter.title}
+                                        date={new Date()}
+                                    />
+                                </div>
+                            ))}
+                        </Card.Content>
+                    </Card>
                 </TabsContent>
             </Tabs>
         </div>

@@ -6,9 +6,11 @@ import { useGameState } from "@/hooks/use-game-state";
 import { useAuth } from "@/hooks/use-auth";
 import { chapters } from "@/lib/chapters";
 import { Card } from "@/components/ui/card";
-import { Trophy } from "lucide-react";
+import { Trophy, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { useRef, createRef } from "react";
+import { toPng } from 'html-to-image';
 
 
 export default function AchievementsPage() {
@@ -17,10 +19,31 @@ export default function AchievementsPage() {
     const router = useRouter();
 
     const certificatesToDisplay = chapters.filter(chapter => earnedCertificates.includes(chapter.id));
+    const certificateRefs = useRef<React.RefObject<HTMLDivElement>[]>([]);
+    certificateRefs.current = certificatesToDisplay.map((_, i) => certificateRefs.current[i] ?? createRef<HTMLDivElement>());
+
 
     if (!user) {
         return null; // or a loader
     }
+    
+    const handleDownload = (chapterId: string, index: number) => {
+        const certificateRef = certificateRefs.current[index];
+        if (certificateRef.current === null) {
+            return;
+        }
+
+        toPng(certificateRef.current, { cacheBust: true, })
+            .then((dataUrl) => {
+                const link = document.createElement('a');
+                link.download = `sertifikat-${chapterId}.png`;
+                link.href = dataUrl;
+                link.click();
+            })
+            .catch((err) => {
+                console.error(err);
+            });
+    };
 
     return (
         <div className="container mx-auto p-4 md:p-8">
@@ -31,13 +54,19 @@ export default function AchievementsPage() {
 
             {certificatesToDisplay.length > 0 ? (
                 <div className="grid gap-8 grid-cols-1 lg:grid-cols-2">
-                    {certificatesToDisplay.map(chapter => (
-                         <div key={chapter.id}>
-                            <Certificate 
-                                studentName={`${user.firstName} ${user.lastName}`}
-                                chapterTitle={chapter.title}
-                                date={new Date()}
-                            />
+                    {certificatesToDisplay.map((chapter, index) => (
+                         <div key={chapter.id} className="space-y-4">
+                            <div ref={certificateRefs.current[index]}>
+                                <Certificate 
+                                    studentName={`${user.firstName} ${user.lastName}`}
+                                    chapterTitle={chapter.title}
+                                    date={new Date()}
+                                />
+                            </div>
+                             <Button onClick={() => handleDownload(chapter.id, index)} className="w-full">
+                                <Download className="mr-2 h-4 w-4" />
+                                Yuklab Olish
+                            </Button>
                          </div>
                     ))}
                 </div>

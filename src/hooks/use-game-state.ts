@@ -22,10 +22,10 @@ interface GameState {
 
     completeTask: (score: number, onChapterComplete?: () => void) => void;
     
-    getCurrentChapter: () => Chapter;
-    getCurrentLevel: () => Level;
-    getCurrentTask: () => Task;
-    isChapterUnlocked: (chapterId: string, isAdmin?: boolean) => boolean;
+    getCurrentChapter: () => Chapter | undefined;
+    getCurrentLevel: () => Level | undefined;
+    getCurrentTask: () => Task | undefined;
+    isChapterUnlocked: (chapterId: string) => boolean;
     isChapterPassed: (chapterId: string) => boolean;
     isLevelPassed: (levelId: string) => boolean;
     getChapterProgress: (chapterId: string) => number;
@@ -35,7 +35,6 @@ interface GameState {
     goToTask: (taskIndex: number) => void;
     setCurrentLevelId: (levelId: string) => void; 
     
-    setUserId: (userId: string | null) => void;
     resetProgress: () => void;
 }
 
@@ -55,31 +54,29 @@ const createGameStateStore = (userId: string) => {
     if (stores[userId]) {
         return stores[userId];
     }
-    const store = create<GameState>()(
+    const useActualStore = create<GameState>()(
         persist(
             (set, get) => ({
                 ...getInitialState(),
-                setUserId: () => {},
 
                 getCurrentChapter: () => {
                     const { currentChapterId } = get();
-                    return chapters.find(c => c.id === currentChapterId) || firstChapter;
+                    return chapters.find(c => c.id === currentChapterId);
                 },
                 
                 getCurrentLevel: () => {
                     const { currentLevelId } = get();
                     const chapter = get().getCurrentChapter();
-                    return chapter.levels.find(l => l.id === currentLevelId) || chapter.levels[0];
+                    return chapter?.levels.find(l => l.id === currentLevelId);
                 },
 
                 getCurrentTask: () => {
                     const { currentTaskIndex } = get();
                     const level = get().getCurrentLevel();
-                    return level.tasks[currentTaskIndex] || level.tasks[0];
+                    return level?.tasks[currentTaskIndex];
                 },
 
-                isChapterUnlocked: (chapterId, isAdmin = false) => {
-                    if(isAdmin) return true;
+                isChapterUnlocked: (chapterId) => {
                     return get().unlockedChapters.includes(chapterId);
                 },
 
@@ -131,7 +128,7 @@ const createGameStateStore = (userId: string) => {
                 
                 goToTask: (taskIndex: number) => {
                     const level = get().getCurrentLevel();
-                    if(taskIndex >= 0 && taskIndex < level.tasks.length) {
+                    if(level && taskIndex >= 0 && taskIndex < level.tasks.length) {
                         set({ currentTaskIndex: taskIndex });
                     }
                 },
@@ -139,7 +136,7 @@ const createGameStateStore = (userId: string) => {
                 setCurrentLevelId: (levelId: string) => {
                     for (const chapter of chapters) {
                         const level = chapter.levels.find(l => l.id === levelId);
-                        if (level && get().isChapterUnlocked(chapter.id, (stores[userId]?.getState() as any)?.isAdmin)) {
+                        if (level && get().isChapterUnlocked(chapter.id)) {
                             set({
                                 currentChapterId: chapter.id,
                                 currentLevelId: levelId,
@@ -154,6 +151,10 @@ const createGameStateStore = (userId: string) => {
                     set(prevState => {
                         const currentLevel = prevState.getCurrentLevel();
                         const currentTask = prevState.getCurrentTask();
+                        const currentChapter = prevState.getCurrentChapter();
+
+                        if (!currentLevel || !currentTask || !currentChapter) return {};
+
                         const taskKey = `${currentLevel.id}-${currentTask.id}`;
                         
                         const oldTaskScore = prevState.taskScores[taskKey] || 0;
@@ -163,28 +164,26 @@ const createGameStateStore = (userId: string) => {
 
                         // Recalculate total score
                         const newTotalScore = Object.values(newTaskScores).reduce((sum, s) => sum + s, 0);
-
+                        
                         // --- UNLOCKING & CERTIFICATE LOGIC ---
                         let newUnlockedChapters = [...prevState.unlockedChapters];
                         let newEarnedCertificates = [...prevState.earnedCertificates];
 
-                        const currentChapter = prevState.getCurrentChapter();
                         const chapterIndex = chapters.findIndex(c => c.id === currentChapter.id);
 
-                        // Check if current chapter is now complete
-                        const wasAlreadyPassed = prevState.isChapterPassed(currentChapter.id);
-                        const isNowPassed = currentChapter.levels.every(level => 
-                            level.tasks.every(task => (newTaskScores[`${level.id}-${task.id}`] || 0) >= LEVEL_PASS_THRESHOLD)
-                        );
+                        // Check if the current level is an exam and if it's now passed
+                        const isExam = currentLevel.id.includes('word');
+                        const wasLevelPassed = prevState.isLevelPassed(currentLevel.id);
+                        const isLevelNowPassed = currentLevel.tasks.every(task => (newTaskScores[`${currentLevel.id}-${task.id}`] || 0) >= LEVEL_PASS_THRESHOLD);
                         
                         let shouldTriggerCallback = false;
-                        if (isNowPassed) {
-                             if (!newEarnedCertificates.includes(currentChapter.id)) {
+                        if (isExam && isLevelNowPassed && !wasLevelPassed) {
+                            if (!newEarnedCertificates.includes(currentChapter.id)) {
                                 newEarnedCertificates.push(currentChapter.id);
-                                shouldTriggerCallback = true; // Trigger callback only on first completion
+                                shouldTriggerCallback = true;
                             }
-
-                            // Unlock next chapter
+                            
+                             // Also unlock the next chapter
                             if (chapterIndex < chapters.length - 1) {
                                 const nextChapterId = chapters[chapterIndex + 1].id;
                                 if (!newUnlockedChapters.includes(nextChapterId)) {
@@ -192,7 +191,7 @@ const createGameStateStore = (userId: string) => {
                                 }
                             }
                         }
-
+                        
                         // --- NAVIGATION LOGIC ---
                         if (score >= LEVEL_PASS_THRESHOLD) {
                              setTimeout(() => {
@@ -202,9 +201,13 @@ const createGameStateStore = (userId: string) => {
                                         return {}; // Prevent further state changes here as we are navigating away
                                     }
 
-                                    const levelTasks = currentLevel.tasks;
-                                    const chapterLevels = currentChapter.levels;
-                                    const currentLevelIndex = chapterLevels.findIndex(l => l.id === currentLevel.id);
+                                    const level = prev.getCurrentLevel();
+                                    const chapter = prev.getCurrentChapter();
+                                    if (!level || !chapter) return {};
+
+                                    const levelTasks = level.tasks;
+                                    const chapterLevels = chapter.levels;
+                                    const currentLevelIndex = chapterLevels.findIndex(l => l.id === level.id);
 
                                     // If there are more tasks in the current level
                                     if (prev.currentTaskIndex < levelTasks.length - 1) {
@@ -219,7 +222,7 @@ const createGameStateStore = (userId: string) => {
                                         }
                                         // If it was the last level of the chapter
                                         else {
-                                             if (isNowPassed && chapterIndex < chapters.length - 1) {
+                                             if (isExam && isLevelNowPassed && chapterIndex < chapters.length - 1) {
                                                 const nextChapter = chapters[chapterIndex + 1];
                                                 const firstLevelOfNextChapter = nextChapter.levels[0];
                                                 return {
@@ -255,40 +258,38 @@ const createGameStateStore = (userId: string) => {
             }
         )
     );
-    stores[userId] = store;
-    return store;
+    stores[userId] = useActualStore;
+    return useActualStore;
 };
+
 
 const useNullStore = create<GameState>()((set) => ({
   ...getInitialState(),
   isChapterUnlocked: () => false,
   isChapterPassed: () => false,
   isLevelPassed: () => false,
-  setUserId: () => {},
   completeTask: () => {},
   goToChapter: () => {},
   goToTask: () => {},
   setCurrentLevelId: () => {},
   resetProgress: () => {},
-  getCurrentChapter: () => firstChapter,
-  getCurrentLevel: () => firstLevel,
-  getCurrentTask: () => firstLevel.tasks[0],
+  getCurrentChapter: () => undefined,
+  getCurrentLevel: () => undefined,
+  getCurrentTask: () => undefined,
   getChapterProgress: () => 0,
   getBestScoreForTask: () => 0,
 }));
 
+
 export const useGameState = () => {
     const { user, isAdmin } = useAuth();
-    const store = React.useMemo(() => {
-        return user?.uid ? createGameStateStore(user.uid) : null;
-    }, [user?.uid]);
-
-    const state = useStore(store ?? useNullStore);
+    const storeHook = React.useMemo(() => (user?.uid ? createGameStateStore(user.uid) : useNullStore), [user?.uid]);
+    const state = useStore(storeHook);
 
     const isChapterUnlocked = React.useCallback((chapterId: string) => {
         if (isAdmin) return true;
-        return state.isChapterUnlocked(chapterId);
-    }, [isAdmin, state]);
-
+        return state.unlockedChapters.includes(chapterId);
+    }, [isAdmin, state.unlockedChapters]);
+    
     return { ...state, isChapterUnlocked };
 };
