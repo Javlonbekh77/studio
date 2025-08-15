@@ -29,9 +29,9 @@ export default function LoginPage() {
   return (
       <Card className="w-full max-w-sm mx-auto shadow-xl">
         <CardHeader className="text-center space-y-4">
-            <Link href="/" className="flex justify-center items-center gap-2 text-foreground hover:text-primary transition-colors">
+            <Link href="/" className="flex flex-col justify-center items-center gap-2 text-foreground hover:text-primary transition-colors">
                 <Feather className="w-8 h-8 text-primary" />
-                <h1 className="text-3xl font-bold">HusniXat</h1>
+                <h1 className="text-4xl font-bold font-cursive">HusniXat</h1>
             </Link>
             <div className="space-y-1">
                 <CardTitle className="text-2xl text-foreground/90">Hisobingizga kiring</CardTitle>

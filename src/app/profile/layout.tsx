@@ -15,15 +15,16 @@ export default function ProfileLayout({
     const { user, loading } = useAuth();
     const router = useRouter();
 
-    useEffect(() => {
-        if (!loading && !user) {
-            router.push('/login');
-        }
-    }, [user, loading, router]);
-
-    if (loading || !user) {
-        return <ProfileLoading />;
+   useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login');
     }
+  }, [user, loading, router]);
+
+  if (loading || !user) {
+    return <ProfileLoading />;
+  }
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen">

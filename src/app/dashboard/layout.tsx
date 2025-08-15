@@ -2,10 +2,10 @@
 'use client';
 import AppSidebar from '@/components/app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { useAuth } from '@/hooks/use-auth.tsx';
+import DashboardLoading from './loading';
+import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import DashboardLoading from './loading';
 
 export default function DashboardLayout({
   children,
@@ -15,12 +15,14 @@ export default function DashboardLayout({
   const { user, loading } = useAuth();
   const router = useRouter();
 
+  // AppProvider already handles redirects, but this is a secondary check.
   useEffect(() => {
     if (!loading && !user) {
       router.push('/login');
     }
   }, [user, loading, router]);
 
+  // AppProvider shows a full-page loader, so this can be simplified.
   if (loading || !user) {
     return <DashboardLoading />;
   }
