@@ -38,7 +38,7 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
 
 
     return (
-        <Card className="w-full max-w-none aspect-[1.414] p-6 sm:p-8 md:p-12 bg-white border-8 border-yellow-400 relative flex flex-col justify-center items-center shadow-2xl bg-gradient-to-br from-slate-50 to-yellow-50/20 text-gray-800">
+        <Card className="w-full max-w-none aspect-[1.414] p-6 sm:p-8 md:p-12 bg-white border-8 border-yellow-400 relative flex flex-col justify-between items-center shadow-2xl bg-gradient-to-br from-slate-50 to-yellow-50/20 text-gray-800">
              {/* Decorative corners */}
             <div className="absolute top-4 left-4 w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 border-t-4 border-l-4 border-yellow-300"></div>
             <div className="absolute top-4 right-4 w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 border-t-4 border-r-4 border-yellow-300"></div>
@@ -47,7 +47,7 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
              
              {/* Semi-transparent background letters */}
              <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-                <span className="font-cursive text-7xl sm:text-8xl md:text-9xl text-gray-200/20 select-none -rotate-12">
+                <span className="font-cursive text-7xl sm:text-8xl md:text-9xl text-gray-200/20 select-none -rotate-12 break-words">
                      {isFinal ? "G'alaba" : learnedLetters.replaceAll(',',' ')}
                 </span>
              </div>
@@ -68,7 +68,7 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
                         {bodyText}
                     </p>
                     {!isFinal && (
-                         <p className="font-bold text-yellow-600 text-xl sm:text-2xl md:text-3xl tracking-widest my-2 inline-block">
+                         <p className="font-bold text-yellow-600 text-xl sm:text-2xl md:text-3xl tracking-widest my-2 inline-block break-words">
                            {learnedLetters}
                         </p>
                     )}

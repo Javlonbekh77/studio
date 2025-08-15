@@ -99,48 +99,6 @@ export default function HomePage() {
                 }
             </motion.div>
         </section>
-        
-        <section className="py-20 sm:py-24 bg-muted/50">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="text-center mb-16">
-                     <h2 className="text-4xl sm:text-5xl font-bold">Yutuqlar va Maqtovlar</h2>
-                     <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">Har bir bosqichni muvaffaqiyatli yakunlab, shunday chiroyli sertifikatlarga ega bo'ling!</p>
-                </div>
-                <Carousel
-                    opts={{
-                        align: "start",
-                        loop: true,
-                    }}
-                    className="w-full"
-                >
-                    <CarouselContent className="-ml-4">
-                        {chapters.map((chapter) => (
-                            <CarouselItem key={chapter.id} className="md:basis-1/2 lg:basis-1/2 pl-4">
-                                <div className="p-1">
-                                    <Certificate 
-                                        studentName="Namunaviy O'quvchi"
-                                        chapterTitle={chapter.title}
-                                        date={new Date()}
-                                        isFinal={false}
-                                    />
-                                </div>
-                            </CarouselItem>
-                        ))}
-                         <CarouselItem className="md:basis-1/2 lg:basis-1/2 pl-4">
-                            <div className="p-1">
-                                <Certificate 
-                                    studentName="Namunaviy O'quvchi"
-                                    isFinal={true}
-                                    date={new Date()}
-                                />
-                            </div>
-                        </CarouselItem>
-                    </CarouselContent>
-                    <CarouselPrevious className="ml-12 hidden sm:flex" />
-                    <CarouselNext className="mr-12 hidden sm:flex" />
-                </Carousel>
-            </div>
-        </section>
 
         <section className="bg-background py-20 sm:py-24">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -238,6 +196,48 @@ export default function HomePage() {
                         <p className="text-muted-foreground mt-2 max-w-xs mx-auto">Farzandining bilim olish jarayonini qiziqarli va samarali qilishni istaganlar.</p>
                     </motion.div>
                 </div>
+            </div>
+        </section>
+
+        <section className="py-20 sm:py-24 bg-muted/50">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="text-center mb-16">
+                     <h2 className="text-4xl sm:text-5xl font-bold">Yutuqlar va Maqtovlar</h2>
+                     <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">Har bir bosqichni muvaffaqiyatli yakunlab, shunday chiroyli sertifikatlarga ega bo'ling!</p>
+                </div>
+                <Carousel
+                    opts={{
+                        align: "start",
+                        loop: true,
+                    }}
+                    className="w-full"
+                >
+                    <CarouselContent className="-ml-4">
+                        {chapters.map((chapter) => (
+                            <CarouselItem key={chapter.id} className="md:basis-1/2 lg:basis-1/2 pl-4">
+                                <div className="p-1">
+                                    <Certificate 
+                                        studentName="Namunaviy O'quvchi"
+                                        chapterTitle={chapter.title}
+                                        date={new Date()}
+                                        isFinal={false}
+                                    />
+                                </div>
+                            </CarouselItem>
+                        ))}
+                         <CarouselItem className="md:basis-1/2 lg:basis-1/2 pl-4">
+                            <div className="p-1">
+                                <Certificate 
+                                    studentName="Namunaviy O'quvchi"
+                                    isFinal={true}
+                                    date={new Date()}
+                                />
+                            </div>
+                        </CarouselItem>
+                    </CarouselContent>
+                    <CarouselPrevious className="ml-12 hidden sm:flex" />
+                    <CarouselNext className="mr-12 hidden sm:flex" />
+                </Carousel>
             </div>
         </section>
       </main>
