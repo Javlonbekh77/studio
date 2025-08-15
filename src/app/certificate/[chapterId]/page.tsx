@@ -1,0 +1,91 @@
+
+'use client';
+
+import { Certificate } from "@/components/certificate";
+import { useAuth } from "@/hooks/use-auth";
+import { useParams, useRouter } from "next/navigation";
+import { chapters } from "@/lib/chapters";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Download } from "lucide-react";
+import Confetti from 'react-confetti';
+import { useWindowSize } from 'react-use';
+import { useGameState } from "@/hooks/use-game-state";
+import { toPng } from 'html-to-image';
+import { useRef } from "react";
+
+export default function CertificatePage() {
+    const { user } = useAuth();
+    const params = useParams();
+    const router = useRouter();
+    const { chapterId } = params;
+    const { width, height } = useWindowSize();
+    const { isChapterPassed } = useGameState();
+
+    const certificateRef = useRef<HTMLDivElement>(null);
+
+    const chapter = chapters.find(c => c.id === chapterId);
+    
+    const chapterIndex = chapters.findIndex(c => c.id === chapterId);
+    const nextChapter = chapterIndex !== -1 && chapterIndex < chapters.length - 1 ? chapters[chapterIndex + 1] : null;
+
+    if (!chapter || !user || !isChapterPassed(chapter.id as string)) {
+        return (
+             <div className="flex flex-col items-center justify-center min-h-screen text-center">
+                <h1 className="text-2xl font-bold">Sertifikat topilmadi</h1>
+                <p className="text-muted-foreground">Siz bu bo'limni hali yakunlamagansiz.</p>
+                <Button onClick={() => router.push('/dashboard')} className="mt-4">
+                    Boshqaruv Paneliga Qaytish
+                </Button>
+            </div>
+        )
+    }
+
+    const handleDownload = () => {
+        if (certificateRef.current === null) {
+            return;
+        }
+
+        toPng(certificateRef.current, { cacheBust: true, })
+            .then((dataUrl) => {
+                const link = document.createElement('a');
+                link.download = `sertifikat-${chapter.id}.png`;
+                link.href = dataUrl;
+                link.click();
+            })
+            .catch((err) => {
+                console.error(err);
+            });
+    };
+
+    return (
+        <div className="w-full max-w-4xl mx-auto flex flex-col items-center">
+            <Confetti width={width} height={height} recycle={false} numberOfPieces={600} />
+            
+            <div ref={certificateRef}>
+                 <Certificate 
+                    studentName={`${user.firstName} ${user.lastName}`}
+                    chapterTitle={chapter.title}
+                    date={new Date()}
+                />
+            </div>
+
+            <div className="mt-8 flex flex-col sm:flex-row gap-4">
+                <Button size="lg" onClick={handleDownload}>
+                    <Download className="mr-2 h-5 w-5" />
+                    Yuklab olish
+                </Button>
+                {nextChapter ? (
+                     <Button size="lg" variant="default" onClick={() => router.push(`/chapters/${nextChapter.id}`)}>
+                        Keyingi bo'limga o'tish
+                        <ArrowRight className="ml-2 h-5 w-5" />
+                    </Button>
+                ) : (
+                    <Button size="lg" variant="default" onClick={() => router.push('/dashboard')}>
+                        Bosh sahifaga qaytish
+                        <ArrowRight className="ml-2 h-5 w-5" />
+                    </Button>
+                )}
+            </div>
+        </div>
+    )
+}

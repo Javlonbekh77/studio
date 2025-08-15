@@ -66,7 +66,6 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     }
 
     const accuracy = (intersection / templatePixels);
-    // Add a 20% boost to the score
     const score = Math.min(100, Math.round(accuracy * 100 * 1.2 + 20));
 
     let feedback = '';
@@ -142,7 +141,7 @@ export default function LevelPage() {
   }
 
   const displayContent = currentTask.content;
-  const isWord = currentTask.type === 'word';
+  const isExam = currentLevel.id.includes('word');
 
   const renderTemplateToCanvas = () => {
     return new Promise<void>((resolve, reject) => {
@@ -155,7 +154,7 @@ export default function LevelPage() {
         const { width, height } = canvas;
         ctx.clearRect(0, 0, width, height);
         
-        const fontSize = isWord ? '150px' : '250px';
+        const fontSize = isExam ? '150px' : '250px';
         ctx.font = `${fontSize} var(--font-cursive)`;
         ctx.fillStyle = 'black';
         ctx.textAlign = 'center';
@@ -208,7 +207,10 @@ export default function LevelPage() {
         setAnalysis(result);
         
         setTimeout(() => {
-          completeTask(result.score);
+          completeTask(result.score, () => {
+              // This is the callback that runs on chapter completion
+              router.push(`/certificate/${currentChapterId}`);
+          });
           if (result.score >= LEVEL_PASS_THRESHOLD) {
               playSound('success');
               setShowConfetti(true);
@@ -262,7 +264,7 @@ export default function LevelPage() {
                     y="50%"
                     dy="0.35em"
                     textAnchor="middle"
-                    className={`font-cursive stroke-gray-300 ${isWord ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'} fill-none`}
+                    className={`font-cursive stroke-gray-300 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'} fill-none`}
                     strokeWidth="2"
                     strokeDasharray="5 5"
                     >

@@ -13,18 +13,16 @@ export default function ChapterDetailPage() {
     const router = useRouter();
     const params = useParams();
     const { chapterId } = params as { chapterId: string };
-    const { getBestScoreForTask, isChapterUnlocked } = useGameState();
+    const { isLevelPassed, isChapterUnlocked, isChapterPassed } = useGameState();
     const { isAdmin } = useAuth();
 
     const chapter = chapters.find(c => c.id === chapterId);
-
-    const isLevelPassed = (level: Level) => {
-        return level.tasks.every(task => getBestScoreForTask(level.id, task.id) >= LEVEL_PASS_THRESHOLD);
-    };
-
+    
+    // Previous logic for isLevelPassed directly in the component is now in the hook
+    // We can use it to determine the last passed level index
     let lastPassedLevelIndex = -1;
     if (chapter) {
-        lastPassedLevelIndex = chapter.levels.findLastIndex(isLevelPassed);
+        lastPassedLevelIndex = chapter.levels.findLastIndex(level => isLevelPassed(level.id));
     }
     
     if (!chapter || !isChapterUnlocked(chapter.id)) {
@@ -50,10 +48,18 @@ export default function ChapterDetailPage() {
     return (
         <div className="container mx-auto p-4 md:p-8">
             <header className="mb-8">
-                <Button variant="ghost" onClick={() => router.push('/dashboard')} className="mb-4 -ml-4">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Boshqaruv Paneliga Qaytish
-                </Button>
+                <div className="flex justify-between items-center">
+                    <Button variant="ghost" onClick={() => router.push('/dashboard')} className="mb-4 -ml-4">
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Boshqaruv Paneliga Qaytish
+                    </Button>
+                    {isChapterPassed(chapter.id) && (
+                        <Button onClick={() => router.push(`/achievements`)}>
+                            Yutuqlarimni ko'rish
+                        </Button>
+                    )}
+                </div>
+
                 <div className="flex items-center gap-4">
                     <div className="bg-primary/10 text-primary p-4 rounded-full">
                         <BookCopy className="w-8 h-8" />
@@ -69,9 +75,9 @@ export default function ChapterDetailPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {chapter.levels.map((level, index) => {
-                    const passed = isLevelPassed(level);
+                    const passed = isLevelPassed(level.id);
                     const isUnlocked = isAdmin || index <= lastPassedLevelIndex + 1;
-                    const isExam = level.title.toLowerCase() === 'imtihon';
+                    const isExam = level.id.includes('word');
 
                     return (
                         <Card 
