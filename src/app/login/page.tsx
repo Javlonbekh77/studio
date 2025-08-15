@@ -10,18 +10,24 @@ import { Feather, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth.tsx';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const { login, loading, error, clearError } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
     const success = await login(phone, password);
     if (success) {
+        toast({
+            title: "Muvaffaqiyat!",
+            description: "Hisobingizga xush kelibsiz!",
+        });
         router.push('/dashboard');
     }
   }

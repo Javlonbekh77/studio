@@ -66,6 +66,7 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     }
 
     const accuracy = (intersection / templatePixels);
+    // Add a 20% boost to the score
     const score = Math.min(100, Math.round(accuracy * 100 * 1.2 + 20));
 
     let feedback = '';

@@ -5,6 +5,9 @@ import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users, BookOpen
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/use-auth';
+import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
+
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
   <motion.div
@@ -24,6 +27,7 @@ const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNod
 
 export default function HomePage() {
   const { user } = useAuth();
+  const isMobile = useIsMobile();
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -32,7 +36,7 @@ export default function HomePage() {
             <Feather className="w-8 h-8 text-primary" />
             <span className="text-4xl font-bold font-cursive text-primary">HusniXat</span>
         </Link>
-        <nav className="hidden sm:flex items-center gap-2 sm:gap-4">
+        <nav className={cn(isMobile ? "hidden" : "flex", "items-center gap-2 sm:gap-4")}>
             {user ? (
                  <Button asChild>
                     <Link href="/dashboard">Boshqaruv Paneli</Link>
@@ -59,7 +63,7 @@ export default function HomePage() {
                 className="font-extrabold tracking-tight text-foreground"
             >
                 <span className="block font-cursive text-primary text-6xl sm:text-8xl md:text-9xl mb-4">HusniXat</span>
-                <span className="text-4xl sm:text-5xl">yordamida yozishni o'yin bilan o'rganing</span>
+                <span className="text-4xl sm:text-5xl">yordamida erkin yozishni o'rganing</span>
             </motion.h1>
             <motion.p
                 initial={{ opacity: 0 }}

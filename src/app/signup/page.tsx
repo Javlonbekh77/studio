@@ -9,6 +9,7 @@ import { Feather, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth.tsx';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
     const [firstName, setFirstName] = useState('');
@@ -18,6 +19,7 @@ export default function SignupPage() {
     const [password, setPassword] = useState('');
     const { signup, loading, error, clearError } = useAuth();
     const router = useRouter();
+    const { toast } = useToast();
 
     const handleSignup = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -36,6 +38,10 @@ export default function SignupPage() {
         });
 
         if (success) {
+            toast({
+                title: "Muvaffaqiyat!",
+                description: "Hisobingiz yaratildi. Xush kelibsiz!",
+            });
             router.push('/dashboard');
         }
     };
