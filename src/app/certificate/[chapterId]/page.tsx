@@ -11,7 +11,8 @@ import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import { useGameState } from "@/hooks/use-game-state";
 import { toPng } from 'html-to-image';
-import { useRef } from "react";
+import { useRef, useEffect, useState } from "react";
+import { Card } from "@/components/ui/card";
 
 export default function CertificatePage() {
     const { user } = useAuth();
@@ -19,7 +20,12 @@ export default function CertificatePage() {
     const router = useRouter();
     const { chapterId } = params;
     const { width, height } = useWindowSize();
-    const { isChapterPassed, areAllChaptersPassed } = useGameState();
+    const { isChapterPassed, areAllChaptersPassed, earnedCertificates } = useGameState();
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
 
     const certificateRef = useRef<HTMLDivElement>(null);
     
@@ -30,21 +36,22 @@ export default function CertificatePage() {
     const nextChapter = (chapterIndex !== -1 && chapterIndex < chapters.length - 1) ? chapters[chapterIndex + 1] : null;
 
     const canView = () => {
-        if (!user) return false;
+        if (!user || !isClient) return false;
         if (isFinalCertificate) return areAllChaptersPassed();
-        if (chapter) return isChapterPassed(chapter.id);
+        if (chapter) return earnedCertificates.includes(chapter.id);
         return false;
     }
 
     if (!canView()) {
         return (
-             <div className="flex flex-col items-center justify-center min-h-screen text-center">
+             <Card className="flex flex-col items-center justify-center p-12 text-center">
+                <Award className="w-16 h-16 text-muted-foreground mb-4" />
                 <h1 className="text-2xl font-bold">Sertifikat topilmadi</h1>
-                <p className="text-muted-foreground">Siz bu yutuqqa hali erishmagansiz.</p>
+                <p className="text-muted-foreground">Siz bu yutuqqa hali erishmagansiz yoki imtihonni yakunlamadingiz.</p>
                 <Button onClick={() => router.push('/dashboard')} className="mt-4">
                     Boshqaruv Paneliga Qaytish
                 </Button>
-            </div>
+            </Card>
         )
     }
 
@@ -88,12 +95,18 @@ export default function CertificatePage() {
                         Keyingi bo'limga o'tish
                         <ArrowRight className="ml-2 h-5 w-5" />
                     </Button>
-                ) : (
+                ) : !isFinalCertificate ? (
                     <Button size="lg" variant="default" onClick={() => router.push('/dashboard')}>
                         Bosh sahifaga qaytish
                         <ArrowRight className="ml-2 h-5 w-5" />
                     </Button>
-                )}
+                ) : null}
+                 {isFinalCertificate && (
+                     <Button size="lg" variant="default" onClick={() => router.push('/achievements')}>
+                        Barcha yutuqlarimni ko'rish
+                        <Trophy className="ml-2 h-5 w-5" />
+                    </Button>
+                 )}
             </div>
         </div>
     )

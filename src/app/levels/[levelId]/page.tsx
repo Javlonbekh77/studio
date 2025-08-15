@@ -66,12 +66,14 @@ const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvas
     }
 
     const accuracy = (intersection / templatePixels);
+    // Adjusted score calculation: gives more weight to accuracy and adds a base score
+    // to avoid very low scores for reasonable attempts. Capped at 100.
     const score = Math.min(100, Math.round(accuracy * 100 * 1.2 + 20));
 
     let feedback = '';
     if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
     else if (score >= 85) feedback = "Ajoyib! Juda chiroyli chiqdi!";
-    else if (score >= 70) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
+    else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
     else if (score >= 50) feedback = "Yomon emas! Harfning umumiy shakliga va o'lchamiga ko'proq e'tibor bering.";
     else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
     
@@ -84,7 +86,6 @@ export default function LevelPage() {
   const [strokeWidth, setStrokeWidth] = useState(15);
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
-  const [isClient, setIsClient] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const { width, height } = useWindowSize();
 
@@ -110,35 +111,33 @@ export default function LevelPage() {
     setCurrentLevelId,
   } = useGameState();
 
+  // This effect ensures the global state is in sync with the URL.
+  // It's crucial for correct functioning when the user navigates directly or reloads the page.
   useEffect(() => {
-    setIsClient(true);
     if (levelId && levelId !== currentLevelId) {
         setCurrentLevelId(levelId);
     }
   }, [levelId, currentLevelId, setCurrentLevelId]);
 
+  // This effect resets the canvas and analysis when the task changes.
   useEffect(() => {
-    if (!isClient) return;
-    if (currentLevelId && levelId !== currentLevelId) {
-      router.replace(`/levels/${currentLevelId}`);
+    // We wait for the state to sync before clearing the canvas
+    if (levelId === currentLevelId) {
+        handleClear(false);
+        setAnalysis(null);
     }
-    handleClear(false);
-    setAnalysis(null);
-  }, [currentLevelId, currentTaskIndex, levelId, router, isClient]);
+  }, [currentLevelId, currentTaskIndex, levelId]);
 
-  if (!isClient) {
-    return <LevelLoading />;
-  }
+
   const currentChapter = getCurrentChapter();
   const currentLevel = getCurrentLevel();
   const currentTask = getCurrentTask();
-
-  if (!currentTask || !currentLevel || !currentChapter) {
-    if(typeof window !== "undefined") {
-      router.push('/dashboard');
-    }
+  
+  // This handles the loading state and prevents rendering with stale data.
+  if (!currentChapter || !currentLevel || !currentTask || levelId !== currentLevelId) {
     return <LevelLoading />;
   }
+
 
   const displayContent = currentTask.content;
   const isExam = currentLevel.id.includes('word');
@@ -207,10 +206,11 @@ export default function LevelPage() {
         setAnalysis(result);
         
         setTimeout(() => {
+          // Pass the router callback to the state manager
           completeTask(result.score, () => {
-              // This is the callback that runs on chapter completion
               router.push(`/certificate/${currentChapterId}`);
           });
+
           if (result.score >= LEVEL_PASS_THRESHOLD) {
               playSound('success');
               setShowConfetti(true);
@@ -356,7 +356,7 @@ export default function LevelPage() {
                         const score = getBestScoreForTask(currentLevel.id, task.id);
                         const passed = score >= LEVEL_PASS_THRESHOLD;
                         const isCurrent = index === currentTaskIndex;
-                        const taskName = task.content.length > 1 ? `So'z: ${task.content}` : (index === 0 ? "Katta harf: " : "Kichik harf: ") + task.content;
+                        const taskName = task.content.length > 1 ? `So'z: ${task.content}` : (task.content === task.content.toUpperCase() ? "Katta harf: " : "Kichik harf: ") + task.content;
 
                         return (
                              <div 
