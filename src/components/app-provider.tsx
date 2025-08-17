@@ -27,7 +27,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [isNavigating, setIsNavigating] = useState(false);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   // This effect handles the initial authentication check and redirects
@@ -44,49 +43,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [authLoading, user, pathname, router]);
 
-  useEffect(() => {
-    const handleStart = () => startTransition(() => setIsNavigating(true));
-    const handleStop = () => startTransition(() => setIsNavigating(false));
-
-    // We can't use next/navigation's events because they're not available in App Router yet.
-    // Instead, we patch the history.pushState method to intercept navigation.
-    // This is a common workaround.
-    const originalPushState = history.pushState;
-    history.pushState = function (...args) {
-      const url = args[2];
-      // Start navigation only if the URL is different.
-      if (url !== window.location.pathname + window.location.search) {
-        handleStart();
-      }
-      originalPushState.apply(this, args);
-      // Manually trigger a popstate event to be caught by listeners if needed,
-      // though for our case, just setting state is enough.
-    };
-
-    const handlePopState = () => {
-      handleStart();
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    
-    // Initial stop
-    handleStop();
-
-    return () => {
-      history.pushState = originalPushState;
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, []);
-
-  // This second effect is to ensure the loader is turned off after the new page content has been rendered.
-  // We use pathname as the dependency.
-  useEffect(() => {
-    setIsNavigating(false);
-  }, [pathname]);
-
-
   const isPublicRoute = publicRoutes.includes(pathname);
-  const showLoader = authLoading || isNavigating;
+  const showLoader = authLoading;
 
   // The very first load when checking auth
   if (isInitialLoad || (!user && !isPublicRoute && !authLoading)) {

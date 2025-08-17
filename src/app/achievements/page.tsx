@@ -34,7 +34,7 @@ export default function AchievementsPage() {
             return;
         }
 
-        toPng(certificateRef.current, { cacheBust: true, pixelRatio: 2 })
+        toPng(certificateRef.current, { cacheBust: true, pixelRatio: 2, backgroundColor: '#ffffff' })
             .then((dataUrl) => {
                 const link = document.createElement('a');
                 link.download = `sertifikat-${chapterId}.png`;
@@ -72,7 +72,7 @@ export default function AchievementsPage() {
                     ))}
                 </div>
             ) : (
-                <Card className="flex flex-col items-center justify-center p-12 text-center">
+                <Card className="flex flex-col items-center justify-center p-12 text-center bg-card/80 backdrop-blur-sm">
                     <Trophy className="w-16 h-16 text-yellow-400 mb-4" />
                     <h2 className="text-2xl font-bold">Hozircha Sertifikatlar Yo'q</h2>
                     <p className="text-muted-foreground mt-2">Bo'limlarni yakunlab, o'z yutuqlaringizni qo'lga kiriting!</p>

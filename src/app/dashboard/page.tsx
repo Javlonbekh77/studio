@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import Link from "next/link";
+import { FallingAnimation } from "@/components/falling-animation";
 
 export default function DashboardPage() {
     const { totalScore, isChapterUnlocked, getChapterProgress, areAllChaptersPassed } = useGameState();
@@ -39,7 +40,7 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-4">
                     <div>
                         <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground">
-                            Xush kelibsiz, {user?.firstName}!
+                             <FallingAnimation text={`Xush kelibsiz, ${user?.firstName}!`} />
                         </h1>
                         <p className="text-muted-foreground mt-2 text-md sm:text-lg">O'rganishda davom eting va yangi bo'limlarni oching!</p>
                     </div>
@@ -47,7 +48,7 @@ export default function DashboardPage() {
             </header>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
-                <Card>
+                <Card className="bg-card/80 backdrop-blur-sm">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                            <Star className="text-yellow-400"/>
@@ -59,7 +60,7 @@ export default function DashboardPage() {
                         <CardDescription>Barcha mashg'ulotlardan to'plangan ballar</CardDescription>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="bg-card/80 backdrop-blur-sm">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <CheckCircle2 className="text-green-500" />
@@ -112,7 +113,7 @@ export default function DashboardPage() {
                             <Card 
                                 key={chapter.id}
                                 onClick={() => handleChapterSelect(chapter.id)}
-                                className={`transition-all hover:shadow-lg relative overflow-hidden group ${unlocked ? 'cursor-pointer hover:border-primary hover:-translate-y-1' : 'bg-muted/50 cursor-not-allowed'}`}
+                                className={`transition-all hover:shadow-lg relative overflow-hidden group bg-card/80 backdrop-blur-sm ${unlocked ? 'cursor-pointer hover:border-primary hover:-translate-y-1' : 'bg-muted/50 cursor-not-allowed'}`}
                             >
                                 <CardHeader className="relative z-10">
                                     <div className="flex justify-between items-start">

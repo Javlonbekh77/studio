@@ -13,6 +13,7 @@ import { chapters } from '@/lib/chapters';
 import { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ThemeSwitcher } from '@/components/theme-switcher';
+import { FallingAnimation } from '@/components/falling-animation';
 
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
@@ -21,7 +22,7 @@ const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNod
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true }}
     transition={{ duration: 0.5, delay: index * 0.1 }}
-    className="p-8 bg-card rounded-2xl shadow-sm border transition-all duration-300 hover:shadow-xl hover:border-primary hover:-translate-y-2 cursor-default"
+    className="p-8 bg-card/80 backdrop-blur-sm rounded-2xl shadow-sm border transition-all duration-300 hover:shadow-xl hover:border-primary hover:-translate-y-2 cursor-default"
   >
     <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mx-auto mb-6">
       {icon}
@@ -41,8 +42,7 @@ const ParallaxSection = ({ children, className }: { children: React.ReactNode, c
 
     return (
         <section ref={ref} className={cn("relative overflow-hidden", className)}>
-            <motion.div className="absolute inset-0 bg-cover bg-center z-[-1]" style={{ y, backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23d4af37\' fill-opacity=\'0.05\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }} />
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
+             <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
                 {children}
             </div>
         </section>
@@ -89,7 +89,7 @@ export default function HomePage() {
                         <span className="sr-only">Menyuni ochish</span>
                     </Button>
                 </SheetTrigger>
-                <SheetContent side="right">
+                <SheetContent side="right" className="bg-card/80 backdrop-blur-sm">
                     <div className="flex flex-col gap-4 pt-10">
                         {user ? (
                              <Button asChild onClick={() => setMobileMenuOpen(false)}>
@@ -125,7 +125,7 @@ export default function HomePage() {
                 <span className="block font-cursive text-primary text-6xl sm:text-8xl md:text-9xl mb-4">
                   HusniXat
                 </span>
-                <span className="text-4xl sm:text-5xl">yordamida erkin yozishni o'rganing</span>
+                <FallingAnimation text="yordamida erkin yozishni o'rganing" as="span" className="text-4xl sm:text-5xl" />
             </motion.h1>
             <motion.p
                 initial={{ opacity: 0 }}
@@ -161,7 +161,7 @@ export default function HomePage() {
                         whileInView={{ opacity: 1, scale: 1}}
                         viewport={{ once: true }}
                         transition={{ duration: 0.5, delay: 0.1 }}
-                        className="relative z-10 p-6 bg-card rounded-xl border"
+                        className="relative z-10 p-6 bg-card/80 backdrop-blur-sm rounded-xl border"
                      >
                         <div className="relative flex items-center justify-center h-16 w-16 rounded-full bg-primary text-primary-foreground mx-auto mb-6 text-2xl font-bold">1</div>
                         <h3 className="text-xl font-bold">Bosqichni tanlang</h3>
@@ -172,7 +172,7 @@ export default function HomePage() {
                         whileInView={{ opacity: 1, scale: 1}}
                         viewport={{ once: true }}
                         transition={{ duration: 0.5, delay: 0.3 }}
-                        className="relative z-10 p-6 bg-card rounded-xl border"
+                        className="relative z-10 p-6 bg-card/80 backdrop-blur-sm rounded-xl border"
                      >
                         <div className="relative flex items-center justify-center h-16 w-16 rounded-full bg-primary text-primary-foreground mx-auto mb-6 text-2xl font-bold">2</div>
                         <h3 className="text-xl font-bold">Namunaga taqlid qiling</h3>
@@ -183,7 +183,7 @@ export default function HomePage() {
                         whileInView={{ opacity: 1, scale: 1}}
                         viewport={{ once: true }}
                         transition={{ duration: 0.5, delay: 0.5 }}
-                        className="relative z-10 p-6 bg-card rounded-xl border"
+                        className="relative z-10 p-6 bg-card/80 backdrop-blur-sm rounded-xl border"
                      >
                         <div className="relative flex items-center justify-center h-16 w-16 rounded-full bg-primary text-primary-foreground mx-auto mb-6 text-2xl font-bold">3</div>
                         <h3 className="text-xl font-bold">Natijani tahlil qiling</h3>
@@ -192,7 +192,7 @@ export default function HomePage() {
                 </div>
         </ParallaxSection>
 
-        <ParallaxSection className="bg-muted/50">
+        <ParallaxSection>
             <div className="text-center mb-16">
                     <h2 className="text-4xl sm:text-5xl font-bold">Afzalliklarimiz</h2>
                     <p className="mt-4 text-lg text-muted-foreground">Nima uchun HusniXat eng yaxshi tanlov?</p>
@@ -242,7 +242,7 @@ export default function HomePage() {
             </div>
         </ParallaxSection>
 
-        <ParallaxSection className="bg-muted/50">
+        <ParallaxSection>
             <div className="text-center mb-16">
                     <h2 className="text-4xl sm:text-5xl font-bold">Yutuqlar va Maqtovlar</h2>
                     <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">Har bir bosqichni muvaffaqiyatli yakunlab, shunday chiroyli sertifikatlarga ega bo'ling!</p>
