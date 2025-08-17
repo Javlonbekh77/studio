@@ -27,6 +27,7 @@ import { useWindowSize } from 'react-use';
 import LevelLoading from './loading';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Certificate } from '@/components/certificate';
+import Link from 'next/link';
 
 
 const CANVAS_SIZE = 500;
@@ -295,19 +296,25 @@ export default function LevelPage() {
                         date={new Date()}
                     />
                     <div className="mt-6 flex flex-col sm:flex-row gap-4 justify-center">
-                        <Button size="lg" onClick={() => router.push(`/certificate/${currentChapter.id}`)}>
-                            <Trophy className="mr-2 h-5 w-5" />
-                            Sertifikatni Yuklab Olish
+                        <Button size="lg" asChild>
+                            <Link href={`/certificate/${currentChapter.id}`} prefetch>
+                                <Trophy className="mr-2 h-5 w-5" />
+                                Sertifikatni Ko'rish
+                            </Link>
                         </Button>
                         {nextChapter ? (
-                            <Button size="lg" variant="default" onClick={() => router.push(`/chapters/${nextChapter.id}`)}>
-                                Keyingi bo'limga o'tish
-                                <ArrowRight className="ml-2 h-5 w-5" />
+                            <Button size="lg" variant="default" asChild>
+                                <Link href={`/chapters/${nextChapter.id}`} prefetch>
+                                    Keyingi bo'limga o'tish
+                                    <ArrowRight className="ml-2 h-5 w-5" />
+                                </Link>
                             </Button>
                         ) : (
-                            <Button size="lg" variant="default" onClick={() => router.push('/dashboard')}>
-                                Bosh sahifaga qaytish
-                                <ArrowRight className="ml-2 h-5 w-5" />
+                             <Button size="lg" variant="default" asChild>
+                                <Link href='/dashboard' prefetch>
+                                    Bosh sahifaga qaytish
+                                    <ArrowRight className="ml-2 h-5 w-5" />
+                                </Link>
                             </Button>
                         )}
                     </div>
@@ -435,8 +442,10 @@ export default function LevelPage() {
                     {isChapterPassed(currentChapter.id) ? (
                         <div className="space-y-3">
                              <p className="text-muted-foreground">Tabriklaymiz! Siz imtihondan o'tdingiz va ushbu yutuqni qo'lga kiritdingiz!</p>
-                             <Button onClick={() => router.push(`/certificate/${currentChapter.id}`)}>
-                                Sertifikatni Ko'rish
+                             <Button asChild>
+                                <Link href={`/certificate/${currentChapter.id}`} prefetch>
+                                   Sertifikatni Ko'rish
+                                </Link>
                              </Button>
                         </div>
                     ) : (
@@ -488,5 +497,3 @@ export default function LevelPage() {
     </div>
   );
 }
-
-    

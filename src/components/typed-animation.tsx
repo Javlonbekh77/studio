@@ -23,8 +23,6 @@ export function TypedAnimation() {
   }, [count, text.length]);
 
   return (
-      <span className="font-cursive text-primary">
-          <motion.span>{displayText}</motion.span>
-      </span>
+      <motion.span>{displayText}</motion.span>
   );
 }

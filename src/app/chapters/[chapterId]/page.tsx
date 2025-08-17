@@ -9,6 +9,7 @@ import { ArrowLeft, CheckCircle, Lock, BookCopy, Star } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { useAuth } from '@/hooks/use-auth';
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 export default function ChapterDetailPage() {
     const router = useRouter();
@@ -29,8 +30,8 @@ export default function ChapterDetailPage() {
             <div className="flex flex-col items-center justify-center min-h-screen text-center">
                 <h1 className="text-2xl font-bold">Bo'lim topilmadi yoki hali ochilmagan</h1>
                 <p className="text-muted-foreground">Siz qidirayotgan bo'lim mavjud emas yoki siz unga hali yetib kelmadingiz.</p>
-                <Button onClick={() => router.push('/dashboard')} className="mt-4">
-                    Boshqaruv Paneliga Qaytish
+                <Button asChild className="mt-4">
+                    <Link href='/dashboard' prefetch>Boshqaruv Paneliga Qaytish</Link>
                 </Button>
             </div>
         );
@@ -48,13 +49,17 @@ export default function ChapterDetailPage() {
         <div className="container mx-auto p-4 md:p-8">
             <header className="mb-8">
                 <div className="flex justify-between items-center">
-                    <Button variant="ghost" onClick={() => router.push('/dashboard')} className="mb-4 -ml-4">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Boshqaruv Paneliga Qaytish
+                     <Button variant="ghost" asChild className="mb-4 -ml-4">
+                        <Link href='/dashboard' prefetch>
+                           <ArrowLeft className="mr-2 h-4 w-4" />
+                            Boshqaruv Paneliga Qaytish
+                        </Link>
                     </Button>
                     {isChapterPassed(chapter.id) && (
-                        <Button onClick={() => router.push(`/achievements`)}>
-                            Yutuqlarimni ko'rish
+                        <Button asChild>
+                            <Link href={`/achievements`} prefetch>
+                                Yutuqlarimni ko'rish
+                            </Link>
                         </Button>
                     )}
                 </div>

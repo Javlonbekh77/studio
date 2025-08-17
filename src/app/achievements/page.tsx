@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useRef, createRef } from "react";
 import { toPng } from 'html-to-image';
+import Link from 'next/link';
 
 
 export default function AchievementsPage() {
@@ -75,8 +76,8 @@ export default function AchievementsPage() {
                     <Trophy className="w-16 h-16 text-yellow-400 mb-4" />
                     <h2 className="text-2xl font-bold">Hozircha Sertifikatlar Yo'q</h2>
                     <p className="text-muted-foreground mt-2">Bo'limlarni yakunlab, o'z yutuqlaringizni qo'lga kiriting!</p>
-                    <Button onClick={() => router.push('/dashboard')} className="mt-6">
-                        Mashg'ulotlarga Qaytish
+                    <Button asChild className="mt-6">
+                        <Link href='/dashboard' prefetch>Mashg'ulotlarga Qaytish</Link>
                     </Button>
                 </Card>
             )}

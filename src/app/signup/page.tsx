@@ -10,6 +10,8 @@ import Link from "next/link";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useToast } from '@/hooks/use-toast';
+import { motion } from 'framer-motion';
+import { TypedAnimation } from '@/components/typed-animation';
 
 export default function SignupPage() {
     const [firstName, setFirstName] = useState('');
@@ -49,9 +51,11 @@ export default function SignupPage() {
     return (
       <Card className="w-full max-w-sm mx-auto shadow-xl">
          <CardHeader className="text-center space-y-4">
-            <Link href="/" className="flex flex-col justify-center items-center text-foreground hover:text-primary transition-colors">
+            <Link href="/" className="flex flex-col justify-center items-center text-foreground hover:text-primary transition-colors" prefetch>
                 <Feather className="w-8 h-8 text-primary" />
-                <h1 className="text-4xl font-bold font-cursive mt-2">HusniXat</h1>
+                 <h1 className="text-4xl font-bold font-cursive mt-2">
+                  <TypedAnimation />
+                </h1>
             </Link>
             <div className="space-y-1">
                 <CardTitle className="text-2xl text-foreground/90">Hisob yaratish</CardTitle>
@@ -83,13 +87,17 @@ export default function SignupPage() {
               <Label htmlFor="password">Parol</Label>
               <Input id="password" type="password" required value={password} onChange={e => setPassword(e.target.value)} disabled={loading} />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? <Loader2 className="animate-spin" /> : "Ro'yxatdan o'tish"}
-            </Button>
+             <motion.div
+              whileTap={{ scale: 0.95 }}
+            >
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? <Loader2 className="animate-spin" /> : "Ro'yxatdan o'tish"}
+              </Button>
+            </motion.div>
           </form>
            <div className="mt-4 text-center text-sm">
             Hisobingiz bormi?{" "}
-            <Link href="/login" className="underline hover:text-primary">
+            <Link href="/login" className="underline hover:text-primary" prefetch>
               Kirish
             </Link>
           </div>

@@ -13,6 +13,7 @@ import { chapters } from '@/lib/chapters';
 import { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ThemeSwitcher } from '@/components/theme-switcher';
+import { TypedAnimation } from '@/components/typed-animation';
 
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
@@ -58,23 +59,25 @@ export default function HomePage() {
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex justify-between items-center">
-        <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-3">
+        <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-3" prefetch>
             <Feather className="w-8 h-8 text-primary" />
-            <span className="text-4xl font-bold font-cursive text-primary">HusniXat</span>
+            <span className="text-4xl font-bold font-cursive text-primary">
+              <TypedAnimation />
+            </span>
         </Link>
         <nav className={cn(isMobile ? "hidden" : "flex", "items-center gap-2 sm:gap-4")}>
             <ThemeSwitcher />
             {user ? (
                  <Button asChild>
-                    <Link href="/dashboard">Boshqaruv Paneli</Link>
+                    <Link href="/dashboard" prefetch>Boshqaruv Paneli</Link>
                 </Button>
             ) : (
                 <>
                     <Button variant="ghost" asChild>
-                        <Link href="/login">Kirish</Link>
+                        <Link href="/login" prefetch>Kirish</Link>
                     </Button>
                     <Button asChild>
-                        <Link href="/signup">Ro'yxatdan o'tish</Link>
+                        <Link href="/signup" prefetch>Ro'yxatdan o'tish</Link>
                     </Button>
                 </>
             )}
@@ -91,15 +94,15 @@ export default function HomePage() {
                     <div className="flex flex-col gap-4 pt-10">
                         {user ? (
                              <Button asChild onClick={() => setMobileMenuOpen(false)}>
-                                <Link href="/dashboard">Boshqaruv Paneli</Link>
+                                <Link href="/dashboard" prefetch>Boshqaruv Paneli</Link>
                             </Button>
                         ): (
                              <>
                                 <Button asChild variant="outline" onClick={() => setMobileMenuOpen(false)}>
-                                    <Link href="/login">Kirish</Link>
+                                    <Link href="/login" prefetch>Kirish</Link>
                                 </Button>
                                 <Button asChild onClick={() => setMobileMenuOpen(false)}>
-                                    <Link href="/signup">Ro'yxatdan o'tish</Link>
+                                    <Link href="/signup" prefetch>Ro'yxatdan o'tish</Link>
                                 </Button>
                              </>
                         )}
@@ -120,7 +123,9 @@ export default function HomePage() {
                 transition={{ duration: 0.7 }}
                 className="font-extrabold tracking-tight text-foreground"
             >
-                <span className="block font-cursive text-primary text-6xl sm:text-8xl md:text-9xl mb-4">HusniXat</span>
+                <span className="block font-cursive text-primary text-6xl sm:text-8xl md:text-9xl mb-4">
+                  <TypedAnimation />
+                </span>
                 <span className="text-4xl sm:text-5xl">yordamida erkin yozishni o'rganing</span>
             </motion.h1>
             <motion.p
@@ -138,7 +143,7 @@ export default function HomePage() {
                 className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
             >
                 <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow w-full sm:w-auto">
-                <Link href={user ? "/dashboard" : "/signup"}>
+                <Link href={user ? "/dashboard" : "/signup"} prefetch>
                     {user ? 'Boshqaruv Paneli' : "Mashg'ulotni Boshlash"} <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
                 </Button>

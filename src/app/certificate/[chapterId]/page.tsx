@@ -13,6 +13,7 @@ import { useGameState } from "@/hooks/use-game-state";
 import { toPng } from 'html-to-image';
 import { useRef, useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
+import Link from 'next/link';
 
 export default function CertificatePage() {
     const { user } = useAuth();
@@ -48,8 +49,8 @@ export default function CertificatePage() {
                 <Award className="w-16 h-16 text-muted-foreground mb-4" />
                 <h1 className="text-2xl font-bold">Sertifikat topilmadi</h1>
                 <p className="text-muted-foreground">Siz bu yutuqqa hali erishmagansiz yoki imtihonni yakunlamadingiz.</p>
-                <Button onClick={() => router.push('/dashboard')} className="mt-4">
-                    Boshqaruv Paneliga Qaytish
+                <Button asChild className="mt-4">
+                    <Link href='/dashboard' prefetch>Boshqaruv Paneliga Qaytish</Link>
                 </Button>
             </Card>
         )
@@ -91,20 +92,26 @@ export default function CertificatePage() {
                     Yuklab olish
                 </Button>
                 {nextChapter ? (
-                     <Button size="lg" variant="default" onClick={() => router.push(`/chapters/${nextChapter.id}`)}>
-                        Keyingi bo'limga o'tish
-                        <ArrowRight className="ml-2 h-5 w-5" />
+                     <Button size="lg" variant="default" asChild>
+                        <Link href={`/chapters/${nextChapter.id}`} prefetch>
+                          Keyingi bo'limga o'tish
+                          <ArrowRight className="ml-2 h-5 w-5" />
+                        </Link>
                     </Button>
                 ) : !isFinalCertificate ? (
-                    <Button size="lg" variant="default" onClick={() => router.push('/dashboard')}>
-                        Bosh sahifaga qaytish
-                        <ArrowRight className="ml-2 h-5 w-5" />
+                     <Button size="lg" variant="default" asChild>
+                        <Link href='/dashboard' prefetch>
+                            Bosh sahifaga qaytish
+                            <ArrowRight className="ml-2 h-5 w-5" />
+                        </Link>
                     </Button>
                 ) : null}
                  {isFinalCertificate && (
-                     <Button size="lg" variant="default" onClick={() => router.push('/achievements')}>
-                        Barcha yutuqlarimni ko'rish
-                        <Trophy className="ml-2 h-5 w-5" />
+                     <Button size="lg" variant="default" asChild>
+                        <Link href='/achievements' prefetch>
+                          Barcha yutuqlarimni ko'rish
+                          <Trophy className="ml-2 h-5 w-5" />
+                        </Link>
                     </Button>
                  )}
             </div>

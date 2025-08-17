@@ -54,7 +54,7 @@ function DesktopSidebar() {
   return (
     <aside className="hidden md:flex flex-col w-64 border-r bg-background fixed top-0 left-0 h-full">
       <div className="p-4 border-b">
-         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
+         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors" prefetch>
             <Feather className="w-8 h-8 text-primary" />
             <h1 className="text-2xl font-bold font-cursive">HusniXat</h1>
         </Link>
@@ -67,7 +67,7 @@ function DesktopSidebar() {
             className="w-full justify-start"
             asChild
           >
-            <Link href={getHref(item.href)}>
+            <Link href={getHref(item.href)} prefetch>
               <item.icon className="mr-2 h-5 w-5" />
               {item.label}
             </Link>
@@ -126,6 +126,7 @@ function MobileNav() {
                     <Link 
                         key={item.label}
                         href={getHref(item.href)} 
+                        prefetch
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-muted group text-center",
                             (pathname.startsWith(item.href) && item.href !== '/dashboard') || (pathname === item.href)

@@ -9,6 +9,7 @@ import { chapters } from "@/lib/chapters";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import Link from "next/link";
 
 export default function DashboardPage() {
     const { totalScore, isChapterUnlocked, getChapterProgress, areAllChaptersPassed } = useGameState();
@@ -78,8 +79,10 @@ export default function DashboardPage() {
                         {allPassed ? (
                              <>
                                 <p className="text-primary-foreground/80">Siz barcha bo'limlarni muvaffaqiyatli yakunladingiz!</p>
-                                <Button onClick={() => router.push('/certificate/final')} variant="secondary" className="mt-4 w-full">
-                                    Yakuniy Sertifikatni Ko'rish <Award className="ml-2 h-4 w-4" />
+                                <Button asChild variant="secondary" className="mt-4 w-full">
+                                    <Link href='/certificate/final' prefetch>
+                                        Yakuniy Sertifikatni Ko'rish <Award className="ml-2 h-4 w-4" />
+                                    </Link>
                                 </Button>
                             </>
                         ) : nextChapterToComplete ? (
