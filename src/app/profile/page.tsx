@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import ProfileLoading from './loading';
 
 export default function ProfilePage() {
     const { unlockedChapters, totalScore } = useGameState();
@@ -56,7 +57,7 @@ export default function ProfilePage() {
     }, [user]);
 
     if (!user) {
-        return null; // Or a loading skeleton
+        return <ProfileLoading />; // Show skeleton loading if user data is not yet available
     }
     
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
