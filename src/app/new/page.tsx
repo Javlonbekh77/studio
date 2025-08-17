@@ -8,7 +8,6 @@ import ProfilePage from "../profile/page";
 import AdminPage from "../admin/page";
 import { useAuth } from "@/hooks/use-auth";
 import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function NewPage() {
     const { isAdmin } = useAuth();

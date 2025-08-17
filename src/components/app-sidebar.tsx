@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2, Layers } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2, Layers, ChevronDown } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
@@ -22,16 +22,23 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useState, useEffect } from 'react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
-const menuItems = [
+
+const topLevelItems = [
     { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard, admin: false },
     { href: `/levels/`, label: "Mashg'ulot", icon: Medal, admin: false },
     { href: '/statistics', label: 'Statistika', icon: BarChart4, admin: false },
     { href: '/achievements', label: 'Yutuqlar', icon: Trophy, admin: false },
     { href: '/profile', label: 'Profil', icon: User, admin: false },
-    { href: '/new', label: 'Yangi Sahifa', icon: Layers, admin: false },
-    { href: '/admin', label: 'Admin Paneli', icon: Shield, admin: true },
 ];
+
+const newPageSubItems = [
+    { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
+    { href: '/statistics', label: 'Statistika', icon: BarChart4 },
+    { href: '/achievements', label: 'Yutuqlar', icon: Trophy },
+    { href: '/profile', label: 'Profil', icon: User },
+]
 
 function DesktopSidebar() {
   const pathname = usePathname();
@@ -39,6 +46,8 @@ function DesktopSidebar() {
   const { user, logout, isAdmin } = useAuth();
   const router = useRouter();
   const [loadingAdmin, setLoadingAdmin] = useState(false);
+  const [isNewPageMenuOpen, setIsNewPageMenuOpen] = useState(pathname.startsWith('/new'));
+
 
   useEffect(() => {
     if (pathname === '/admin' && loadingAdmin) {
@@ -58,7 +67,7 @@ function DesktopSidebar() {
     return href;
   };
   
-  const filteredMenuItems = menuItems.filter(item => !item.admin || isAdmin);
+  const filteredTopLevelItems = topLevelItems.filter(item => !item.admin || isAdmin);
   
   return (
     <aside className="hidden md:flex flex-col w-64 border-r bg-card/50 backdrop-blur-lg fixed top-0 left-0 h-full">
@@ -69,29 +78,66 @@ function DesktopSidebar() {
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
-        {filteredMenuItems.map(item => (
+        {filteredTopLevelItems.map(item => (
           <Button
             key={item.href + item.label}
-            variant={pathname.startsWith(item.href) && !['/profile', '/new', '/admin'].includes(item.href) || pathname === item.href ? 'secondary' : 'ghost'}
+            variant={pathname.startsWith(item.href) && item.href !== '/profile' || pathname === item.href ? 'secondary' : 'ghost'}
             className="w-full justify-start text-base py-6"
             asChild
-            onClick={() => {
-                if (item.href === '/admin') {
-                    setLoadingAdmin(true);
-                }
-            }}
-            disabled={item.href === '/admin' && loadingAdmin}
           >
             <Link href={getHref(item.href)}>
-              {item.href === '/admin' && loadingAdmin ? (
-                <Loader2 className="mr-3 h-5 w-5 animate-spin" />
-              ) : (
-                <item.icon className="mr-3 h-5 w-5" />
-              )}
-              {item.href === '/admin' && loadingAdmin ? 'Yuklanmoqda...' : item.label}
+              <item.icon className="mr-3 h-5 w-5" />
+              {item.label}
             </Link>
           </Button>
         ))}
+
+        <Collapsible open={isNewPageMenuOpen} onOpenChange={setIsNewPageMenuOpen} className="space-y-2">
+            <CollapsibleTrigger asChild>
+                <Button
+                    variant={pathname.startsWith('/new') ? 'secondary' : 'ghost'}
+                    className="w-full justify-start text-base py-6"
+                >
+                    <Layers className="mr-3 h-5 w-5" />
+                    Yangi Sahifa
+                    <ChevronDown className={cn("ml-auto h-5 w-5 transition-transform", isNewPageMenuOpen && "rotate-180")} />
+                </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="space-y-2 pl-4 border-l-2 border-primary/20 ml-6">
+                {newPageSubItems.map(item => (
+                     <Button
+                        key={item.href}
+                        variant={pathname === item.href ? 'secondary' : 'ghost'}
+                        className="w-full justify-start text-base"
+                        asChild
+                    >
+                        <Link href={item.href}>
+                             {item.label}
+                        </Link>
+                    </Button>
+                ))}
+            </CollapsibleContent>
+        </Collapsible>
+        
+
+        {isAdmin && (
+             <Button
+                variant={pathname.startsWith('/admin') ? 'secondary' : 'ghost'}
+                className="w-full justify-start text-base py-6"
+                asChild
+                onClick={() => setLoadingAdmin(true)}
+                disabled={loadingAdmin}
+            >
+                <Link href={'/admin'}>
+                {loadingAdmin ? (
+                    <Loader2 className="mr-3 h-5 w-5 animate-spin" />
+                ) : (
+                    <Shield className="mr-3 h-5 w-5" />
+                )}
+                {loadingAdmin ? 'Yuklanmoqda...' : 'Admin Paneli'}
+                </Link>
+            </Button>
+        )}
       </nav>
       <div className="p-4 border-t space-y-2">
          <ThemeSwitcher />
@@ -127,8 +173,13 @@ function MobileNav() {
     const { currentLevelId } = useGameState();
     const { isAdmin } = useAuth();
     
+    const menuItems = [
+        ...topLevelItems,
+        { href: '/new', label: 'Yangi', icon: Layers, admin: false },
+        { href: '/admin', label: 'Admin', icon: Shield, admin: true },
+    ]
     const filteredMenuItems = menuItems.filter(item => !item.admin || isAdmin);
-    const gridColsClass = isAdmin ? 'grid-cols-7' : 'grid-cols-6';
+    const gridColsClass = `grid-cols-${filteredMenuItems.length}`;
 
 
      const getHref = (href: string) => {
