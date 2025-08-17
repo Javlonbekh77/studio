@@ -77,7 +77,7 @@ export default function AchievementsPage() {
                     <h2 className="text-2xl font-bold">Hozircha Sertifikatlar Yo'q</h2>
                     <p className="text-muted-foreground mt-2">Bo'limlarni yakunlab, o'z yutuqlaringizni qo'lga kiriting!</p>
                     <Button asChild className="mt-6">
-                        <Link href='/dashboard' prefetch>Mashg'ulotlarga Qaytish</Link>
+                        <Link href='/new?tab=dashboard' prefetch>Mashg'ulotlarga Qaytish</Link>
                     </Button>
                 </Card>
             )}

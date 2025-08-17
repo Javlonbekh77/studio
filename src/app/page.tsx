@@ -140,7 +140,7 @@ export default function HomePage() {
                 transition={{ duration: 0.7 }}
                 className="font-extrabold tracking-tight text-foreground"
             >
-                <span className="block font-cursive text-primary text-6xl sm:text-8xl md:text-9xl mb-4">
+                <span className="block font-cursive text-6xl sm:text-8xl md:text-9xl mb-4">
                   HusniXat
                 </span>
                 <div className="flex justify-center">
