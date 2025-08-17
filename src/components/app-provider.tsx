@@ -34,11 +34,14 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const isPublic = publicRoutes.includes(pathname);
     
     if (user && isPublic && pathname !== '/') {
-      router.push('/dashboard');
+      router.push('/new');
     } 
     else if (!user && !isPublic) {
       router.push('/login');
+    } else if (user && pathname === '/dashboard') { // Redirect from old dashboard
+      router.push('/new');
     }
+
   }, [authLoading, user, pathname, router]);
 
   const isPublicRoute = publicRoutes.includes(pathname);
