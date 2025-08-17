@@ -29,7 +29,7 @@ const mainNavLinks = [
     { href: 'profile', label: 'Profil', icon: User },
 ];
 
-const adminNavLink = { href: 'admin', label: 'Admin Paneli', icon: Shield };
+const adminNavLink = { href: 'admin', label: 'Admin', icon: Shield };
 
 function DesktopSidebar() {
   const pathname = usePathname();
@@ -45,45 +45,38 @@ function DesktopSidebar() {
   };
 
   const getIsActive = (href: string) => {
+    // Special handling for chapter and level pages to keep dashboard active
+    if (pathname.startsWith('/chapters') || pathname.startsWith('/levels')) {
+      return href === 'dashboard';
+    }
     if (!pathname.startsWith('/new')) return false;
     return currentTab === href;
   }
   
+  const navLinks = isAdmin ? [...mainNavLinks, adminNavLink] : mainNavLinks;
+
   return (
     <aside className="hidden md:flex flex-col w-64 border-r bg-card/50 backdrop-blur-lg fixed top-0 left-0 h-full">
       <div className="p-4 border-b">
-         <Link href={user ? "/new" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
+         <Link href={user ? "/new?tab=dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
             <Feather className="w-8 h-8 text-primary" />
             <h1 className="text-2xl font-bold font-cursive">HusniXat</h1>
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
-        {mainNavLinks.map(item => (
+        {navLinks.map(item => (
           <Button
             key={item.href}
             variant={getIsActive(item.href) ? 'secondary' : 'ghost'}
             className="w-full justify-start text-base py-6"
             asChild
           >
-            <Link href={`/new?tab=${item.href}`}>
+            <Link href={`/new?tab=${item.href}`} prefetch>
               <item.icon className="mr-3 h-5 w-5" />
               {item.label}
             </Link>
           </Button>
         ))}
-        
-        {isAdmin && (
-             <Button
-                variant={getIsActive(adminNavLink.href) ? 'secondary' : 'ghost'}
-                className="w-full justify-start text-base py-6"
-                asChild
-            >
-                <Link href={`/new?tab=${adminNavLink.href}`}>
-                    <adminNavLink.icon className="mr-3 h-5 w-5" />
-                    {adminNavLink.label}
-                </Link>
-            </Button>
-        )}
       </nav>
       <div className="p-4 border-t space-y-2">
          <ThemeSwitcher />
@@ -123,6 +116,10 @@ function MobileNav() {
     const currentTab = searchParams.get('tab') || 'dashboard';
 
     const getIsActive = (href: string) => {
+        // Special handling for chapter and level pages to keep dashboard active
+        if (pathname.startsWith('/chapters') || pathname.startsWith('/levels')) {
+            return href === 'dashboard';
+        }
         if (!pathname.startsWith('/new')) return false;
         return currentTab === href;
     }
@@ -134,6 +131,7 @@ function MobileNav() {
                     <Link 
                         key={item.label}
                         href={`/new?tab=${item.href}`}
+                        prefetch
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
                             getIsActive(item.href) ? "text-primary" : "text-muted-foreground"
