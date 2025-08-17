@@ -86,7 +86,7 @@ export default function HomePage() {
             <ThemeSwitcher />
             {user ? (
                  <Button onClick={handleDashboardClick} disabled={isLoading}>
-                     {isLoading ? <Loader2 className="animate-spin" /> : "Boshqaruv Paneli"}
+                     {isLoading ? <Loader2 className="animate-spin" /> : "Asosiy Panel"}
                 </Button>
             ) : (
                 <>
@@ -111,7 +111,7 @@ export default function HomePage() {
                     <div className="flex flex-col gap-4 pt-10">
                         {user ? (
                              <Button onClick={() => { handleDashboardClick(); setMobileMenuOpen(false); }} disabled={isLoading}>
-                                 {isLoading ? <Loader2 className="animate-spin" /> : "Boshqaruv Paneli"}
+                                 {isLoading ? <Loader2 className="animate-spin" /> : "Asosiy Panel"}
                             </Button>
                         ): (
                              <>
@@ -144,7 +144,7 @@ export default function HomePage() {
                   HusniXat
                 </span>
                 <div className="flex justify-center">
-                    <FallingAnimation text="yordamida erkin yozishni o'rganing" as="span" className="text-4xl sm:text-5xl" />
+                    <FallingAnimation text="yordamida erkin yozishni o'rganing" as="div" className="text-4xl sm:text-5xl flex flex-wrap justify-center" />
                 </div>
             </motion.h1>
             <motion.p
@@ -163,7 +163,7 @@ export default function HomePage() {
             >
                 {user ? (
                     <Button size="lg" onClick={handleDashboardClick} disabled={isLoading} className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow w-full sm:w-auto">
-                        {isLoading ? <Loader2 className="animate-spin" /> : 'Boshqaruv Paneli'}
+                        {isLoading ? <Loader2 className="animate-spin" /> : 'Asosiy Panel'}
                     </Button>
                 ) : (
                     <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow w-full sm:w-auto">

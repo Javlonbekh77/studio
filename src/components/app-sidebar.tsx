@@ -23,7 +23,7 @@ import {
 
 
 const mainNavLinks = [
-    { href: 'dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
+    { href: 'dashboard', label: 'Asosiy', icon: LayoutDashboard },
     { href: 'statistics', label: 'Statistika', icon: BarChart4 },
     { href: 'achievements', label: 'Yutuqlar', icon: Trophy },
     { href: 'profile', label: 'Profil', icon: User },
