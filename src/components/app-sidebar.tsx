@@ -24,7 +24,6 @@ import {
 
 const mainNavLinks = [
     { href: 'dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
-    { href: 'chapters', label: "Bo'limlar", icon: BookCopy },
     { href: 'training', label: "Mashg'ulot", icon: Medal },
     { href: 'statistics', label: 'Statistika', icon: BarChart4 },
     { href: 'achievements', label: 'Yutuqlar', icon: Trophy },
