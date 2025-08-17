@@ -46,7 +46,7 @@ function DesktopSidebar() {
 
   const getIsActive = (href: string) => {
     // Special handling for chapter and level pages to keep dashboard active
-    if (pathname.startsWith('/chapters') || pathname.startsWith('/levels')) {
+    if (pathname.startsWith('/chapters') || pathname.startsWith('/levels') || pathname.startsWith('/certificate')) {
       return href === 'dashboard';
     }
     if (!pathname.startsWith('/new')) return false;
@@ -116,9 +116,8 @@ function MobileNav() {
     const currentTab = searchParams.get('tab') || 'dashboard';
 
     const getIsActive = (href: string) => {
-        // Special handling for chapter and level pages to keep dashboard active
-        if (pathname.startsWith('/chapters') || pathname.startsWith('/levels')) {
-            return href === 'dashboard';
+        if (pathname.startsWith('/chapters') || pathname.startsWith('/levels') || pathname.startsWith('/certificate')) {
+          return href === 'dashboard';
         }
         if (!pathname.startsWith('/new')) return false;
         return currentTab === href;
@@ -126,14 +125,14 @@ function MobileNav() {
     
     return (
          <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-card/80 border-t border-border backdrop-blur-lg md:hidden">
-            <div className={cn("grid h-full max-w-lg mx-auto font-medium", `grid-cols-${allMenuItems.length}`)}>
+            <div className="flex h-full w-full max-w-lg mx-auto font-medium">
                 {allMenuItems.map(item => (
                     <Link 
                         key={item.label}
                         href={`/new?tab=${item.href}`}
                         prefetch
                         className={cn(
-                            "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
+                            "flex-1 inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
                             getIsActive(item.href) ? "text-primary" : "text-muted-foreground"
                         )}
                     >
