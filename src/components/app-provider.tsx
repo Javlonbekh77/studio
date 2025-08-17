@@ -27,27 +27,32 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
-  // This effect handles the initial authentication check and redirects
+  // This effect handles redirects based on auth state.
   useEffect(() => {
-    if (!authLoading) {
-      setIsInitialLoad(false);
-      const isPublic = publicRoutes.includes(pathname);
-      
-      if (user && isPublic && pathname !== '/') {
-        router.push('/dashboard');
-      } else if (!user && !isPublic) {
-        router.push('/login');
-      }
+    // We don't want to redirect while auth is still loading.
+    if (authLoading) {
+      return;
+    }
+    
+    const isPublic = publicRoutes.includes(pathname);
+    
+    // If user is logged in, and tries to access a public route (like login), redirect to dashboard.
+    // Exception for the homepage '/'.
+    if (user && isPublic && pathname !== '/') {
+      router.push('/dashboard');
+    } 
+    // If user is not logged in, and tries to access a private route, redirect to login.
+    else if (!user && !isPublic) {
+      router.push('/login');
     }
   }, [authLoading, user, pathname, router]);
 
   const isPublicRoute = publicRoutes.includes(pathname);
-  const showLoader = authLoading;
-
-  // The very first load when checking auth
-  if (isInitialLoad || (!user && !isPublicRoute && !authLoading)) {
+  
+  // Show a full-page loader only during the initial auth check on private routes.
+  // This prevents flashing the login page before redirecting to dashboard.
+  if (authLoading && !isPublicRoute) {
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -55,11 +60,13 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
+  // Render children immediately for public routes or once auth is done for private routes.
+  // The login/signup forms can handle their own loading state via `useAuth`.
   return (
     <AnimatePresence mode="wait">
         <motion.div key={pathname}>
             <AnimatePresence>
-                {showLoader && <FullPageLoader />}
+                {authLoading && <FullPageLoader />}
             </AnimatePresence>
             
             <motion.div

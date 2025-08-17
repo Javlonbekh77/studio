@@ -14,16 +14,15 @@ import { FallingAnimation } from "@/components/falling-animation";
 import { useMemo } from "react";
 
 export default function DashboardPage() {
-    const { totalScore, isChapterUnlocked, getChapterProgress, areAllChaptersPassed } = useGameState();
+    const { totalScore, isChapterUnlocked, isChapterPassed, areAllChaptersPassed } = useGameState();
     const router = useRouter();
     const { user, isAdmin } = useAuth();
 
     const chapterData = useMemo(() => chapters.map(chapter => ({
         ...chapter,
-        progress: getChapterProgress(chapter.id),
         unlocked: isChapterUnlocked(chapter.id),
-        passed: getChapterProgress(chapter.id) === 100,
-    })), [chapters, getChapterProgress, isChapterUnlocked]);
+        passed: isChapterPassed(chapter.id),
+    })), [isChapterUnlocked, isChapterPassed]);
 
     const handleChapterSelect = (chapterId: string) => {
         if (isChapterUnlocked(chapterId)) {
@@ -34,7 +33,7 @@ export default function DashboardPage() {
     const passedChaptersCount = chapterData.filter(chapter => chapter.passed).length;
     const allPassed = areAllChaptersPassed();
     
-    let nextChapterToComplete = chapterData.find(c => c.progress < 100);
+    let nextChapterToComplete = chapterData.find(c => !c.passed);
     
     if(nextChapterToComplete && !isChapterUnlocked(nextChapterToComplete.id)) {
         const lastUnlockedChapter = chapterData.slice().reverse().find(chapter => chapter.unlocked);
@@ -89,7 +88,7 @@ export default function DashboardPage() {
                              <>
                                 <p className="text-primary-foreground/80">Siz barcha bo'limlarni muvaffaqiyatli yakunladingiz!</p>
                                 <Button asChild variant="secondary" className="mt-4 w-full">
-                                    <Link href='/certificate/final' prefetch>
+                                    <Link href='/certificate/final'>
                                         Yakuniy Sertifikatni Ko'rish <Award className="ml-2 h-4 w-4" />
                                     </Link>
                                 </Button>
@@ -135,9 +134,7 @@ export default function DashboardPage() {
                                             <span className="text-sm font-medium text-muted-foreground">
                                                 {chapter.unlocked ? `${chapter.passed ? "Yakunlandi" : "Davom etmoqda"}` : 'Qulfda'}
                                             </span>
-                                            <span className="text-sm font-bold text-primary">{Math.round(chapter.progress)}%</span>
                                         </div>
-                                        <Progress value={chapter.unlocked ? chapter.progress : 0} className="h-2" />
                                     </div>
                                 </CardHeader>
                             </Card>
