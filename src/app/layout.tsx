@@ -6,6 +6,7 @@ import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AuthProvider } from '@/hooks/use-auth.tsx';
 import { AppProvider } from '@/components/app-provider';
+import { BackgroundShapes } from '@/components/ui/background-shapes';
 
 
 const inter = Inter({
@@ -32,7 +33,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="uz" className={`${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
-      <body>
+      <body className="background-blur">
+        <BackgroundShapes />
         <AuthProvider>
           <AppProvider>
             <ThemeProvider

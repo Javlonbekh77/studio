@@ -52,7 +52,7 @@ function DesktopSidebar() {
   const filteredMenuItems = menuItems.filter(item => !item.admin || isAdmin);
   
   return (
-    <aside className="hidden md:flex flex-col w-64 border-r bg-background fixed top-0 left-0 h-full">
+    <aside className="hidden md:flex flex-col w-64 border-r bg-card/50 backdrop-blur-lg fixed top-0 left-0 h-full">
       <div className="p-4 border-b">
          <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors" prefetch>
             <Feather className="w-8 h-8 text-primary" />
@@ -64,11 +64,11 @@ function DesktopSidebar() {
           <Button
             key={item.href}
             variant={pathname.startsWith(item.href) && item.href !== '/' ? 'secondary' : 'ghost'}
-            className="w-full justify-start"
+            className="w-full justify-start text-base py-6"
             asChild
           >
             <Link href={getHref(item.href)} prefetch>
-              <item.icon className="mr-2 h-5 w-5" />
+              <item.icon className="mr-3 h-5 w-5" />
               {item.label}
             </Link>
           </Button>
@@ -120,7 +120,7 @@ function MobileNav() {
     };
     
     return (
-         <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t border-border md:hidden">
+         <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-card/80 border-t border-border backdrop-blur-lg md:hidden">
             <div className={cn("grid h-full max-w-lg mx-auto font-medium", gridColsClass)}>
                 {filteredMenuItems.map(item => (
                     <Link 
@@ -128,7 +128,7 @@ function MobileNav() {
                         href={getHref(item.href)} 
                         prefetch
                         className={cn(
-                            "inline-flex flex-col items-center justify-center px-2 hover:bg-muted group text-center",
+                            "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
                             (pathname.startsWith(item.href) && item.href !== '/dashboard') || (pathname === item.href)
                             ? "text-primary" 
                             : "text-muted-foreground"
