@@ -25,7 +25,7 @@ import { useState, useEffect } from 'react';
 
 const menuItems = [
     { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard, admin: false },
-    { href: `/levels/level-1-task-1`, label: "Mashg'ulot", icon: Medal, admin: false },
+    { href: `/levels/`, label: "Mashg'ulot", icon: Medal, admin: false },
     { href: '/statistics', label: 'Statistika', icon: BarChart4, admin: false },
     { href: '/achievements', label: 'Yutuqlar', icon: Trophy, admin: false },
     { href: '/profile', label: 'Profil', icon: User, admin: false },
