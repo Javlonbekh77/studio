@@ -53,6 +53,24 @@ const AuthContext = createContext<AuthContextType>({
     clearError: () => {},
 });
 
+const getUserFromLocalStorage = (uid: string): UserData | null => {
+    try {
+        const item = window.localStorage.getItem(`xusnixat-user-profile-${uid}`);
+        return item ? JSON.parse(item) : null;
+    } catch (error) {
+        console.error("Failed to read user from localStorage", error);
+        return null;
+    }
+};
+
+const setUserToLocalStorage = (uid: string, userData: UserData) => {
+    try {
+        window.localStorage.setItem(`xusnixat-user-profile-${uid}`, JSON.stringify(userData));
+    } catch (error) {
+        console.error("Failed to save user to localStorage", error);
+    }
+};
+
 // Create a provider component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<UserData | null>(null);
@@ -68,8 +86,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const userSnap = await getDoc(userRef);
         
         if (userSnap.exists()) {
-             const userData = userSnap.data() as Omit<UserData, 'uid'>;
-             return { uid: fbUser.uid, ...userData };
+             const userData = { uid: fbUser.uid, ...userSnap.data() } as UserData;
+             setUserToLocalStorage(fbUser.uid, userData);
+             return userData;
         }
         
         // Fallback for cases where the document might not be found by UID
@@ -78,10 +97,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const querySnapshot = await getDocs(q);
         if (!querySnapshot.empty) {
             const doc = querySnapshot.docs[0];
-            const userData = doc.data() as Omit<UserData, 'uid'>;
+            const userData = { uid: fbUser.uid, ...doc.data() } as UserData;
             // Correct the document by adding the UID for future lookups
             await updateDoc(doc.ref, { uid: fbUser.uid });
-            return { uid: fbUser.uid, ...userData };
+            setUserToLocalStorage(fbUser.uid, userData);
+            return userData;
         }
 
         return null;
@@ -92,22 +112,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setLoading(true);
             if (fbUser) {
                 setFirebaseUser(fbUser);
+                // Try to load from cache first for instant UI update
+                const cachedUser = getUserFromLocalStorage(fbUser.uid);
+                if (cachedUser) {
+                    setUser(cachedUser);
+                    setIsAdmin(cachedUser.phone === ADMIN_PHONE);
+                    setLoading(false); // Stop loading early with cached data
+                }
+
                 try {
-                    const userData = await fetchUserData(fbUser);
-                    setUser(userData);
-                    setIsAdmin(userData?.phone === ADMIN_PHONE);
+                    // Fetch fresh data from Firestore in the background
+                    const freshUserData = await fetchUserData(fbUser);
+                    if (freshUserData) {
+                        setUser(freshUserData);
+                        setIsAdmin(freshUserData.phone === ADMIN_PHONE);
+                    } else {
+                         // If user doesn't exist in DB, sign out
+                         await signOut(auth);
+                    }
                 } catch (e) {
                     console.error("Error fetching user data", e);
-                    setUser(null);
-                    setIsAdmin(false);
-                    // Consider logging out the user if data fetch fails
-                    await signOut(auth);
+                    // Don't clear user if we have cached data, but log error
+                    if(!cachedUser) {
+                       setUser(null);
+                       setIsAdmin(false);
+                       await signOut(auth);
+                    }
                 }
             } else {
                 setFirebaseUser(null);
                 setUser(null);
                 setIsAdmin(false);
             }
+            // Final loading state update
             setLoading(false);
         });
 
@@ -129,8 +166,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 } catch (e: any) {
                      if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
                          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                         const adminData: UserData = {
-                             uid: userCredential.user.uid,
+                         const adminData: Omit<UserData, 'uid'> & {role: 'admin'} = {
                              email: email,
                              firstName: 'Admin',
                              lastName: 'User',
@@ -206,8 +242,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const userCredential = await createUserWithEmailAndPassword(auth, email, data.password);
             const fbUser = userCredential.user;
 
-            const userData: UserData = {
-                uid: fbUser.uid,
+            const userData: Omit<UserData, 'uid'> = {
                 email: email,
                 firstName: data.firstName,
                 lastName: data.lastName,
@@ -221,6 +256,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                  password: data.password, 
                  createdAt: serverTimestamp()
             });
+            // The onAuthStateChanged listener will handle setting user state
             return true;
 
         } catch (err: any) {
@@ -238,15 +274,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const logout = async () => {
-        setLoading(true);
-        try {
-            await signOut(auth);
-            // State will be cleared by the onAuthStateChanged listener
-        } catch (e) {
-             setError("Chiqishda xatolik yuz berdi.");
-        } finally {
-            // setLoading will be handled by onAuthStateChanged
+        if (user) {
+           localStorage.removeItem(`xusnixat-user-profile-${user.uid}`);
+           localStorage.removeItem(`xusnixat-game-storage-${user.uid}`);
         }
+        await signOut(auth);
+        // State will be cleared by the onAuthStateChanged listener
     };
     
     const updateUser = async (data: Partial<Omit<UserData, 'uid' | 'email' | 'role'>>) => {
@@ -258,6 +291,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             
             const updatedUserData = { ...user, ...data };
             setUser(updatedUserData);
+            setUserToLocalStorage(user.uid, updatedUserData); // Update cache
         } catch(e) {
             setError("Ma'lumotlarni yangilashda xatolik.");
             throw e;

@@ -56,8 +56,15 @@ export default function ProfilePage() {
         }
     }, [user]);
 
+    // Show a loader if the user object is not available yet.
+    // This handles the initial load before localStorage or Firestore provides the user.
+    if (authLoading && !user) {
+        return <ProfileLoading />;
+    }
+
     if (!user) {
-        return <ProfileLoading />; // Show skeleton loading if user data is not yet available
+         // This can be a more user-friendly message or redirect.
+        return <ProfileLoading />;
     }
     
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
