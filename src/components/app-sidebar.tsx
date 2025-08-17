@@ -63,7 +63,7 @@ function DesktopSidebar() {
   return (
     <aside className="hidden md:flex flex-col w-64 border-r bg-card/50 backdrop-blur-lg fixed top-0 left-0 h-full">
       <div className="p-4 border-b">
-         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors" prefetch={false}>
+         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
             <Feather className="w-8 h-8 text-primary" />
             <h1 className="text-2xl font-bold font-cursive">HusniXat</h1>
         </Link>
@@ -82,7 +82,7 @@ function DesktopSidebar() {
             }}
             disabled={item.href === '/admin' && loadingAdmin}
           >
-            <Link href={getHref(item.href)} prefetch={false}>
+            <Link href={getHref(item.href)}>
               {item.href === '/admin' && loadingAdmin ? (
                 <Loader2 className="mr-3 h-5 w-5 animate-spin" />
               ) : (
@@ -145,7 +145,6 @@ function MobileNav() {
                     <Link 
                         key={item.label}
                         href={getHref(item.href)} 
-                        prefetch={false}
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
                             (pathname.startsWith(item.href) && item.href !== '/dashboard' && !(item.href === '/profile' && pathname !== '/profile')) || (pathname === item.href)
