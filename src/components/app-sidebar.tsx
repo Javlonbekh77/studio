@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2, Layers, ChevronDown } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
@@ -35,7 +35,7 @@ const topLevelItems = [
 
 const newPageSubItems = [
     { href: '/new?tab=dashboard', label: 'Boshqaruv' },
-    { href: '/new?tab=training', label: 'Mashg\'ulot' },
+    { href: '/new?tab=training', label: "Mashg'ulot" },
     { href: '/new?tab=statistics', label: 'Statistika' },
     { href: '/new?tab=achievements', label: 'Yutuqlar' },
     { href: '/new?tab=profile', label: 'Profil' },
@@ -43,6 +43,7 @@ const newPageSubItems = [
 
 function DesktopSidebar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { currentLevelId } = useGameState();
   const { user, logout, isAdmin } = useAuth();
   const router = useRouter();
@@ -55,6 +56,10 @@ function DesktopSidebar() {
       setLoadingAdmin(false);
     }
   }, [pathname, loadingAdmin]);
+  
+   useEffect(() => {
+    setIsNewPageMenuOpen(pathname.startsWith('/new'));
+  }, [pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -100,6 +105,8 @@ function DesktopSidebar() {
                         if (!pathname.startsWith('/new')) {
                            e.preventDefault();
                            router.push('/new');
+                        } else {
+                           setIsNewPageMenuOpen(prev => !prev);
                         }
                     }}
                 >
@@ -112,7 +119,7 @@ function DesktopSidebar() {
                 {newPageSubItems.map(item => (
                      <Button
                         key={item.href}
-                        variant={'ghost'}
+                        variant={pathname.startsWith(item.href) || (pathname === '/new' && item.href.endsWith(searchParams.get('tab') || 'dashboard')) ? 'secondary' : 'ghost'}
                         className="w-full justify-start text-base"
                         asChild
                     >
@@ -124,7 +131,7 @@ function DesktopSidebar() {
                  {isAdmin && (
                      <Button
                         key={'/new?tab=admin'}
-                        variant={'ghost'}
+                        variant={pathname === '/new' && searchParams.get('tab') === 'admin' ? 'secondary' : 'ghost'}
                         className="w-full justify-start text-base"
                         asChild
                     >
