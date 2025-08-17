@@ -35,6 +35,7 @@ const topLevelItems = [
 
 const newPageSubItems = [
     { href: '/new#dashboard', label: 'Boshqaruv' },
+    { href: '/new#dashboard', label: 'Mashg\'ulotlar' },
     { href: '/new#statistics', label: 'Statistika' },
     { href: '/new#achievements', label: 'Yutuqlar' },
     { href: '/new#profile', label: 'Profil' },
@@ -79,11 +80,11 @@ function DesktopSidebar() {
         {topLevelItems.map(item => (
           <Button
             key={item.href + item.label}
-            variant={pathname.startsWith(item.href) && item.href !== '/profile' || pathname === item.href ? 'secondary' : 'ghost'}
+            variant={pathname.startsWith(item.href) && !['/profile', '/new', '/dashboard', '/admin'].includes(item.href) || (pathname === item.href) ? 'secondary' : 'ghost'}
             className="w-full justify-start text-base py-6"
             asChild
           >
-            <Link href={getHref(item.href)}>
+            <Link href={getHref(item.href)} prefetch={false}>
               <item.icon className="mr-3 h-5 w-5" />
               {item.label}
             </Link>
@@ -143,7 +144,7 @@ function DesktopSidebar() {
                 onClick={() => setLoadingAdmin(true)}
                 disabled={loadingAdmin}
             >
-                <Link href={'/admin'}>
+                <Link href={'/admin'} prefetch={false}>
                 {loadingAdmin ? (
                     <Loader2 className="mr-3 h-5 w-5 animate-spin" />
                 ) : (
@@ -211,6 +212,7 @@ function MobileNav() {
                     <Link 
                         key={item.label}
                         href={getHref(item.href)} 
+                        prefetch={false}
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
                             (pathname.startsWith(item.href) && !['/profile', '/new', '/dashboard', '/admin'].includes(item.href) ) || (pathname === item.href)
