@@ -8,9 +8,10 @@ import { chapters } from "@/lib/chapters";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useMemo, useState } from "react";
+import { Progress } from "@/components/ui/progress";
 
 export default function ChaptersPage() {
-    const { isChapterUnlocked, isChapterPassed } = useGameState();
+    const { isChapterUnlocked, isChapterPassed, getChapterProgress } = useGameState();
     const router = useRouter();
     const { isAdmin } = useAuth();
     const [loadingChapterId, setLoadingChapterId] = useState<string | null>(null);
@@ -19,7 +20,8 @@ export default function ChaptersPage() {
         ...chapter,
         unlocked: isChapterUnlocked(chapter.id),
         passed: isChapterPassed(chapter.id),
-    })), [isChapterUnlocked, isChapterPassed]);
+        progress: Math.round(getChapterProgress(chapter.id)),
+    })), [isChapterUnlocked, isChapterPassed, getChapterProgress]);
 
     const handleChapterSelect = (chapterId: string) => {
         if (isChapterUnlocked(chapterId)) {
@@ -55,14 +57,15 @@ export default function ChaptersPage() {
                                     <Lock className="text-muted-foreground flex-shrink-0" />
                                 ) : <BookOpen className="text-blue-500 flex-shrink-0" />}
                             </div>
-                            <div className="pt-4">
-                                <div className="flex justify-between items-center mb-1">
-                                    <span className="text-sm font-medium text-muted-foreground">
-                                        {chapter.unlocked ? `${chapter.passed ? "Yakunlandi" : "Davom etmoqda"}` : 'Qulfda'}
-                                    </span>
-                                </div>
-                            </div>
                         </CardHeader>
+                        <CardContent>
+                            <div className="flex justify-between items-center mb-1">
+                                <span className="text-sm font-medium text-muted-foreground">
+                                    {chapter.unlocked ? (chapter.passed ? "Yakunlandi" : `Davom etmoqda... ${chapter.progress}%`) : 'Qulfda'}
+                                </span>
+                            </div>
+                            <Progress value={chapter.passed ? 100 : chapter.progress} className="h-2" />
+                        </CardContent>
                     </Card>
                 ))}
             </div>
