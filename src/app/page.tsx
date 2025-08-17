@@ -13,7 +13,6 @@ import { chapters } from '@/lib/chapters';
 import { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ThemeSwitcher } from '@/components/theme-switcher';
-import { TypedAnimation } from '@/components/typed-animation';
 
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
@@ -62,7 +61,7 @@ export default function HomePage() {
         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-3" prefetch>
             <Feather className="w-8 h-8 text-primary" />
             <span className="text-4xl font-bold font-cursive text-primary">
-              <TypedAnimation />
+              HusniXat
             </span>
         </Link>
         <nav className={cn(isMobile ? "hidden" : "flex", "items-center gap-2 sm:gap-4")}>
@@ -124,7 +123,7 @@ export default function HomePage() {
                 className="font-extrabold tracking-tight text-foreground"
             >
                 <span className="block font-cursive text-primary text-6xl sm:text-8xl md:text-9xl mb-4">
-                  <TypedAnimation />
+                  HusniXat
                 </span>
                 <span className="text-4xl sm:text-5xl">yordamida erkin yozishni o'rganing</span>
             </motion.h1>

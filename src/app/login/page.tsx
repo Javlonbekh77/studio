@@ -12,7 +12,6 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useToast } from '@/hooks/use-toast';
 import { motion } from 'framer-motion';
-import { TypedAnimation } from '@/components/typed-animation';
 
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
@@ -40,7 +39,7 @@ export default function LoginPage() {
             <Link href="/" className="flex flex-col justify-center items-center text-foreground hover:text-primary transition-colors" prefetch>
                 <Feather className="w-8 h-8 text-primary" />
                 <h1 className="text-4xl font-bold font-cursive mt-2">
-                  <TypedAnimation />
+                  HusniXat
                 </h1>
             </Link>
             <div className="space-y-1">
