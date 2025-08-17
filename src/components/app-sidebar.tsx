@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2, PlusCircle, Layers } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2, Layers } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
@@ -72,7 +72,7 @@ function DesktopSidebar() {
         {filteredMenuItems.map(item => (
           <Button
             key={item.href + item.label}
-            variant={pathname.startsWith(item.href) && !['/profile', '/new'].includes(item.href) || pathname === item.href ? 'secondary' : 'ghost'}
+            variant={pathname.startsWith(item.href) && !['/profile', '/new', '/admin'].includes(item.href) || pathname === item.href ? 'secondary' : 'ghost'}
             className="w-full justify-start text-base py-6"
             asChild
             onClick={() => {
@@ -147,7 +147,7 @@ function MobileNav() {
                         href={getHref(item.href)} 
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
-                            (pathname.startsWith(item.href) && !['/profile', '/new', '/dashboard'].includes(item.href) ) || (pathname === item.href)
+                            (pathname.startsWith(item.href) && !['/profile', '/new', '/dashboard', '/admin'].includes(item.href) ) || (pathname === item.href)
                             ? "text-primary" 
                             : "text-muted-foreground"
                         )}

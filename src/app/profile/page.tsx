@@ -52,14 +52,7 @@ export default function ProfilePage() {
         }
     }, [user]);
 
-    // Show a loader if the user object is not available yet.
-    // This handles the initial load before localStorage or Firestore provides the user.
-    if (authLoading && !user) {
-        return <ProfileLoading />;
-    }
-
     if (!user) {
-         // This can be a more user-friendly message or redirect.
         return <ProfileLoading />;
     }
     
@@ -115,7 +108,7 @@ export default function ProfilePage() {
                             <CardDescription>O'quvchi</CardDescription>
                         </CardHeader>
                         <CardContent className="text-center">
-                            <p className="text-muted-foreground">O'yin statistikasi va yutuqlaringizni "Statistika" va "Yutuqlar" bo'limlarida ko'rishingiz mumkin.</p>
+                             <p className="text-muted-foreground">O'yin statistikasi va yutuqlaringizni "Statistika" va "Yutuqlar" bo'limlarida ko'rishingiz mumkin.</p>
                         </CardContent>
                     </Card>
                 </div>
