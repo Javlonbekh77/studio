@@ -40,7 +40,7 @@ export default function ChaptersPage() {
                     >
                         <CardHeader className="relative z-10">
                              {loadingChapterId === chapter.id && (
-                                <div className="absolute inset-0 bg-background/80 flex items-center justify-center z-20">
+                                <div className="absolute inset-0 bg-background/80 flex items-center justify-center z-20 rounded-lg">
                                     <Loader2 className="w-8 h-8 animate-spin text-primary" />
                                 </div>
                             )}

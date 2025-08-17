@@ -52,7 +52,7 @@ export default function ChapterDetailPage() {
             <header className="mb-8">
                 <div className="flex justify-between items-center">
                      <Button variant="ghost" asChild className="mb-4 -ml-4">
-                        <Link href='/new?tab=chapters' prefetch>
+                        <Link href='/new?tab=dashboard' prefetch>
                            <ArrowLeft className="mr-2 h-4 w-4" />
                             Barcha Bo'limlarga Qaytish
                         </Link>

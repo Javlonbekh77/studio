@@ -26,7 +26,6 @@ function NewPageComponent() {
             <Tabs defaultValue={defaultTab} value={defaultTab} className="w-full">
                 <TabsList className="hidden">
                     <TabsTrigger value="dashboard">Boshqaruv</TabsTrigger>
-                    <TabsTrigger value="chapters">Bo'limlar</TabsTrigger>
                     <TabsTrigger value="training">Mashg'ulot</TabsTrigger>
                     <TabsTrigger value="statistics">Statistika</TabsTrigger>
                     <TabsTrigger value="achievements">Yutuqlar</TabsTrigger>
@@ -36,9 +35,6 @@ function NewPageComponent() {
 
                 <TabsContent value="dashboard">
                     <DashboardPage />
-                </TabsContent>
-                <TabsContent value="chapters">
-                    <ChaptersPage />
                 </TabsContent>
                 <TabsContent value="training">
                      <LevelView levelId={currentLevelId} />
