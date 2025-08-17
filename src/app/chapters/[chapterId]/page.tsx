@@ -5,10 +5,10 @@ import { useParams, useRouter } from 'next/navigation';
 import { chapters, Level, LEVEL_PASS_THRESHOLD } from '@/lib/chapters';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, CheckCircle, Lock, BookCopy, Star } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Lock, BookCopy, Star, Loader2 } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { useAuth } from '@/hooks/use-auth';
-import { useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 
 export default function ChapterDetailPage() {
@@ -17,6 +17,7 @@ export default function ChapterDetailPage() {
     const { chapterId } = params as { chapterId: string };
     const { isLevelPassed, isChapterUnlocked, isChapterPassed } = useGameState();
     const { isAdmin } = useAuth();
+    const [loadingLevelId, setLoadingLevelId] = useState<string | null>(null);
 
     const chapter = chapters.find(c => c.id === chapterId);
     
@@ -41,6 +42,7 @@ export default function ChapterDetailPage() {
         const levelIndex = chapter.levels.findIndex(l => l.id === level.id);
         const isUnlocked = isAdmin || levelIndex <= lastPassedLevelIndex + 1;
         if (isUnlocked) {
+            setLoadingLevelId(level.id);
             router.push(`/levels/${level.id}`);
         }
     };
@@ -50,9 +52,9 @@ export default function ChapterDetailPage() {
             <header className="mb-8">
                 <div className="flex justify-between items-center">
                      <Button variant="ghost" asChild className="mb-4 -ml-4">
-                        <Link href='/dashboard' prefetch>
+                        <Link href='/new?tab=chapters' prefetch>
                            <ArrowLeft className="mr-2 h-4 w-4" />
-                            Boshqaruv Paneliga Qaytish
+                            Barcha Bo'limlarga Qaytish
                         </Link>
                     </Button>
                     {isChapterPassed(chapter.id) && (
@@ -82,6 +84,7 @@ export default function ChapterDetailPage() {
                     const passed = isLevelPassed(level.id);
                     const isUnlocked = isAdmin || index <= lastPassedLevelIndex + 1;
                     const isExam = level.id.includes('word');
+                    const isLoading = loadingLevelId === level.id;
 
                     return (
                         <Card 
@@ -89,6 +92,11 @@ export default function ChapterDetailPage() {
                             onClick={() => handleLevelSelect(level)}
                             className={`transition-all hover:shadow-lg relative overflow-hidden group ${isUnlocked ? 'cursor-pointer hover:border-primary hover:-translate-y-1' : 'bg-muted/50 cursor-not-allowed'}`}
                         >
+                            {isLoading && (
+                                <div className="absolute inset-0 bg-background/80 flex items-center justify-center z-20 rounded-lg">
+                                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                                </div>
+                            )}
                             <CardHeader>
                                 <div className="flex justify-between items-start">
                                     <div className="space-y-1">
