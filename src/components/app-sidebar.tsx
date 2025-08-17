@@ -30,7 +30,7 @@ const menuItems = [
     { href: '/achievements', label: 'Yutuqlar', icon: Trophy, admin: false },
     { href: '/profile', label: 'Profil', icon: User, admin: false },
     { href: '/admin', label: 'Admin Paneli', icon: Shield, admin: true },
-    { href: '/kjlsdgjkd', label: 'kjlsdgjkd', icon: PlusCircle, admin: false },
+    { href: '/profile', label: 'kjlsdgjkd', icon: PlusCircle, admin: false },
 ];
 
 function DesktopSidebar() {
@@ -71,8 +71,8 @@ function DesktopSidebar() {
       <nav className="flex-1 p-4 space-y-2">
         {filteredMenuItems.map(item => (
           <Button
-            key={item.href}
-            variant={pathname.startsWith(item.href) && item.href !== '/' ? 'secondary' : 'ghost'}
+            key={item.href + item.label}
+            variant={pathname.startsWith(item.href) && !(item.href === '/profile' && pathname !== '/profile') ? 'secondary' : 'ghost'}
             className="w-full justify-start text-base py-6"
             asChild
             onClick={() => {
@@ -148,7 +148,7 @@ function MobileNav() {
                         prefetch={false}
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
-                            (pathname.startsWith(item.href) && item.href !== '/dashboard') || (pathname === item.href)
+                            (pathname.startsWith(item.href) && item.href !== '/dashboard' && !(item.href === '/profile' && pathname !== '/profile')) || (pathname === item.href)
                             ? "text-primary" 
                             : "text-muted-foreground"
                         )}
