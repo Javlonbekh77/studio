@@ -41,24 +41,28 @@ const childVariants = {
 };
 
 export function FallingAnimation({ text, as: Tag = 'h1', className }: FallingAnimationProps) {
-    const chars = text.split('');
+    const words = text.split(' ').map(word => word.split(''));
 
     return (
         <Tag className={cn(className)}>
             <motion.div
-                style={{ display: 'flex', overflow: 'hidden' }}
+                className="flex flex-wrap justify-center"
                 variants={containerVariants}
                 initial="hidden"
                 animate="visible"
             >
-                {chars.map((char, index) => (
-                    <motion.span
-                        key={index}
-                        variants={childVariants}
-                        style={{ display: 'inline-block' }}
-                    >
-                        {char === ' ' ? '\u00A0' : char}
-                    </motion.span>
+                {words.map((word, wordIndex) => (
+                    <div key={wordIndex} className="flex whitespace-nowrap mr-2">
+                        {word.map((char, charIndex) => (
+                            <motion.span
+                                key={charIndex}
+                                variants={childVariants}
+                                className="inline-block"
+                            >
+                                {char}
+                            </motion.span>
+                        ))}
+                    </div>
                 ))}
             </motion.div>
         </Tag>

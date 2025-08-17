@@ -143,9 +143,7 @@ export default function HomePage() {
                 <span className="block font-cursive text-6xl sm:text-8xl md:text-9xl mb-4">
                   HusniXat
                 </span>
-                <div className="flex justify-center">
-                    <FallingAnimation text="yordamida erkin yozishni o'rganing" as="div" className="text-4xl sm:text-5xl flex flex-wrap justify-center" />
-                </div>
+                <FallingAnimation text="yordamida erkin yozishni o'rganing" as="div" className="text-4xl sm:text-5xl flex flex-wrap justify-center" />
             </motion.h1>
             <motion.p
                 initial={{ opacity: 0 }}
