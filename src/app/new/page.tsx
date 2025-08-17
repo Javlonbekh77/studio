@@ -15,59 +15,39 @@ export default function NewPage() {
 
     return (
         <div className="container mx-auto p-4 md:p-8 space-y-8">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-2xl">Boshqaruv Paneli</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <DashboardPage />
-                </CardContent>
-            </Card>
+            <div>
+                <h2 className="text-3xl font-bold mb-4">Boshqaruv Paneli</h2>
+                <DashboardPage />
+            </div>
 
             <Separator />
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-2xl">Statistika</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <StatisticsPage />
-                </CardContent>
-            </Card>
+            <div>
+                <h2 className="text-3xl font-bold mb-4">Statistika</h2>
+                <StatisticsPage />
+            </div>
 
             <Separator />
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-2xl">Yutuqlar</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <AchievementsPage />
-                </CardContent>
-            </Card>
+            <div>
+                 <h2 className="text-3xl font-bold mb-4">Yutuqlar</h2>
+                <AchievementsPage />
+            </div>
 
             <Separator />
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-2xl">Profil</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <ProfilePage />
-                </CardContent>
-            </Card>
+            <div>
+                 <h2 className="text-3xl font-bold mb-4">Profil</h2>
+                <ProfilePage />
+            </div>
 
             {isAdmin && (
                 <>
                     <Separator />
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-2xl">Admin Paneli</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <AdminPage />
-                        </CardContent>
-                    </Card>
+                    <div>
+                         <h2 className="text-3xl font-bold mb-4">Admin Paneli</h2>
+                        <AdminPage />
+                    </div>
                 </>
             )}
         </div>
