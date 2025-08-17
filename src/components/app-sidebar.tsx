@@ -34,11 +34,11 @@ const topLevelItems = [
 ];
 
 const newPageSubItems = [
-    { href: '/new#dashboard', label: 'Boshqaruv' },
-    { href: '/new#training', label: 'Mashg\'ulot' },
-    { href: '/new#statistics', label: 'Statistika' },
-    { href: '/new#achievements', label: 'Yutuqlar' },
-    { href: '/new#profile', label: 'Profil' },
+    { href: '/new?tab=dashboard', label: 'Boshqaruv' },
+    { href: '/new?tab=training', label: 'Mashg\'ulot' },
+    { href: '/new?tab=statistics', label: 'Statistika' },
+    { href: '/new?tab=achievements', label: 'Yutuqlar' },
+    { href: '/new?tab=profile', label: 'Profil' },
 ]
 
 function DesktopSidebar() {
@@ -96,9 +96,10 @@ function DesktopSidebar() {
                 <Button
                     variant={pathname.startsWith('/new') ? 'secondary' : 'ghost'}
                     className="w-full justify-start text-base py-6"
-                    onClick={() => {
+                    onClick={(e) => {
                         if (!pathname.startsWith('/new')) {
-                            router.push('/new');
+                           e.preventDefault();
+                           router.push('/new');
                         }
                     }}
                 >
@@ -122,12 +123,12 @@ function DesktopSidebar() {
                 ))}
                  {isAdmin && (
                      <Button
-                        key={'/new#admin'}
+                        key={'/new?tab=admin'}
                         variant={'ghost'}
                         className="w-full justify-start text-base"
                         asChild
                     >
-                        <Link href={'/new#admin'}>
+                        <Link href={'/new?tab=admin'}>
                              Admin Paneli
                         </Link>
                     </Button>
