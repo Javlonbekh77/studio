@@ -1,7 +1,7 @@
 
 'use client';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users, BookOpen, Wand2, Trophy, Menu } from 'lucide-react';
+import { ArrowRight, Feather, Star, CheckCircle, Pencil, Target, Users, BookOpen, Wand2, Trophy, Menu, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useAuth } from '@/hooks/use-auth';
@@ -16,6 +16,7 @@ import { ThemeSwitcher } from '@/components/theme-switcher';
 import { FallingAnimation } from '@/components/falling-animation';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useRouter } from 'next/navigation';
 
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
@@ -63,12 +64,19 @@ const CertificateCarousel = dynamic(
 export default function HomePage() {
   const { user } = useAuth();
   const isMobile = useIsMobile();
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleDashboardClick = () => {
+      setIsLoading(true);
+      router.push('/new');
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex justify-between items-center">
-        <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-3">
+        <Link href={user ? "/new" : "/"} className="flex items-center gap-3">
             <Feather className="w-8 h-8 text-primary" />
             <span className="text-4xl font-bold font-cursive text-primary">
               HusniXat
@@ -77,8 +85,8 @@ export default function HomePage() {
         <nav className={cn(isMobile ? "hidden" : "flex", "items-center gap-2 sm:gap-4")}>
             <ThemeSwitcher />
             {user ? (
-                 <Button asChild>
-                    <Link href="/dashboard">Boshqaruv Paneli</Link>
+                 <Button onClick={handleDashboardClick} disabled={isLoading}>
+                     {isLoading ? <Loader2 className="animate-spin" /> : "Boshqaruv Paneli"}
                 </Button>
             ) : (
                 <>
@@ -102,8 +110,8 @@ export default function HomePage() {
                 <SheetContent side="right" className="bg-card/80 backdrop-blur-sm">
                     <div className="flex flex-col gap-4 pt-10">
                         {user ? (
-                             <Button asChild onClick={() => setMobileMenuOpen(false)}>
-                                <Link href="/dashboard">Boshqaruv Paneli</Link>
+                             <Button onClick={() => { handleDashboardClick(); setMobileMenuOpen(false); }} disabled={isLoading}>
+                                 {isLoading ? <Loader2 className="animate-spin" /> : "Boshqaruv Paneli"}
                             </Button>
                         ): (
                              <>
@@ -153,11 +161,17 @@ export default function HomePage() {
                 transition={{ duration: 0.5, delay: 0.6 }}
                 className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
             >
-                <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow w-full sm:w-auto">
-                <Link href={user ? "/dashboard" : "/signup"}>
-                    {user ? 'Boshqaruv Paneli' : "Mashg'ulotni Boshlash"} <ArrowRight className="ml-2 h-5 w-5" />
-                </Link>
-                </Button>
+                {user ? (
+                    <Button size="lg" onClick={handleDashboardClick} disabled={isLoading} className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow w-full sm:w-auto">
+                        {isLoading ? <Loader2 className="animate-spin" /> : 'Boshqaruv Paneli'}
+                    </Button>
+                ) : (
+                    <Button size="lg" asChild className="text-lg shadow-lg hover:shadow-primary/50 transition-shadow w-full sm:w-auto">
+                        <Link href="/signup">
+                           Mashg'ulotni Boshlash <ArrowRight className="ml-2 h-5 w-5" />
+                        </Link>
+                    </Button>
+                )}
             </motion.div>
         </section>
 
@@ -268,3 +282,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
