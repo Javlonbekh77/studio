@@ -1,7 +1,7 @@
 
 'use client';
 
-import { CheckCircle2, Lock, Star, BookOpen, ArrowRight, Award } from "lucide-react";
+import { CheckCircle2, Lock, Star, BookOpen, ArrowRight, Award, Loader2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useGameState } from "@/hooks/use-game-state";
@@ -11,13 +11,15 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import Link from "next/link";
 import { FallingAnimation } from "@/components/falling-animation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import ChaptersPage from "../chapters/page";
 
 export default function DashboardPage() {
     const { totalScore, isChapterUnlocked, isChapterPassed, areAllChaptersPassed } = useGameState();
     const router = useRouter();
     const { user, isAdmin } = useAuth();
+    const [loadingChapterId, setLoadingChapterId] = useState<string | null>(null);
+
 
     const chapterData = useMemo(() => chapters.map(chapter => ({
         ...chapter,
@@ -27,6 +29,7 @@ export default function DashboardPage() {
 
     const handleChapterSelect = (chapterId: string) => {
         if (isChapterUnlocked(chapterId)) {
+            setLoadingChapterId(chapterId);
             router.push(`/chapters/${chapterId}`);
         }
     }
@@ -39,6 +42,13 @@ export default function DashboardPage() {
     if(nextChapterToComplete && !isChapterUnlocked(nextChapterToComplete.id)) {
         const lastUnlockedChapter = chapterData.slice().reverse().find(chapter => chapter.unlocked);
         nextChapterToComplete = chapterData.find(c => c.id === lastUnlockedChapter?.id);
+    }
+
+    const handleNextChapterClick = () => {
+        if (nextChapterToComplete) {
+            setLoadingChapterId(nextChapterToComplete.id);
+            router.push(`/chapters/${nextChapterToComplete.id}`);
+        }
     }
 
 
@@ -80,7 +90,12 @@ export default function DashboardPage() {
                          <Progress value={(passedChaptersCount / chapters.length) * 100} className="mt-2 h-2" />
                     </CardContent>
                 </Card>
-                 <Card className="md:col-span-2 lg:col-span-1 bg-primary text-primary-foreground">
+                 <Card className="md:col-span-2 lg:col-span-1 bg-primary text-primary-foreground relative">
+                     {loadingChapterId && nextChapterToComplete && loadingChapterId === nextChapterToComplete.id && (
+                        <div className="absolute inset-0 bg-primary/80 flex items-center justify-center z-20 rounded-lg">
+                            <Loader2 className="w-8 h-8 animate-spin text-primary-foreground" />
+                        </div>
+                    )}
                     <CardHeader>
                         <CardTitle>{allPassed ? "Tabriklaymiz!" : "Keyingi Qadam"}</CardTitle>
                     </CardHeader>
@@ -97,7 +112,7 @@ export default function DashboardPage() {
                         ) : nextChapterToComplete ? (
                             <>
                                 <p className="text-primary-foreground/80">Keyingi vazifa: "{nextChapterToComplete.title}"ni yakunlang.</p>
-                                <Button onClick={() => handleChapterSelect(nextChapterToComplete!.id)} variant="secondary" className="mt-4 w-full">
+                                <Button onClick={handleNextChapterClick} variant="secondary" className="mt-4 w-full">
                                     Bo'limga o'tish <ArrowRight className="ml-2 h-4 w-4" />
                                 </Button>
                             </>
@@ -113,3 +128,4 @@ export default function DashboardPage() {
         </div>
     );
 }
+
