@@ -33,7 +33,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="uz" className={`${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
-      <body className="background-blur">
+      <body className="background-gradient">
         <BackgroundShapes />
         <AuthProvider>
           <AppProvider>

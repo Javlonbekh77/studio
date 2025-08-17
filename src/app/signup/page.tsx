@@ -48,7 +48,7 @@ export default function SignupPage() {
     };
 
     return (
-      <Card className="w-full max-w-sm mx-auto shadow-xl">
+      <Card className="w-full max-w-sm mx-auto shadow-xl bg-card/80 backdrop-blur-sm">
          <CardHeader className="text-center space-y-4">
             <Link href="/" className="flex flex-col justify-center items-center text-foreground hover:text-primary transition-colors" prefetch>
                 <Feather className="w-8 h-8 text-primary" />

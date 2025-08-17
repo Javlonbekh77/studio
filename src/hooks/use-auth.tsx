@@ -100,6 +100,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     console.error("Error fetching user data", e);
                     setUser(null);
                     setIsAdmin(false);
+                    // Consider logging out the user if data fetch fails
+                    await signOut(auth);
                 }
             } else {
                 setFirebaseUser(null);
@@ -144,7 +146,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                         throw e; // Re-throw other auth errors
                      }
                 }
-                setLoading(false);
                 return true;
             }
 
@@ -178,13 +179,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 }
              }
 
-            setLoading(false);
             return true;
 
         } catch (err: any) {
             setError(err.message || "Kirishda xatolik yuz berdi.");
-            setLoading(false);
             return false;
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -220,7 +221,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                  password: data.password, 
                  createdAt: serverTimestamp()
             });
-            setLoading(false);
             return true;
 
         } catch (err: any) {
@@ -231,25 +231,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 errorMessage = err.message;
             }
             setError(errorMessage);
-            setLoading(false);
             return false;
+        } finally {
+            setLoading(false);
         }
     };
 
     const logout = async () => {
         setLoading(true);
-        await signOut(auth);
-        // State will be cleared by the onAuthStateChanged listener
+        try {
+            await signOut(auth);
+            // State will be cleared by the onAuthStateChanged listener
+        } catch (e) {
+             setError("Chiqishda xatolik yuz berdi.");
+        } finally {
+            // setLoading will be handled by onAuthStateChanged
+        }
     };
     
     const updateUser = async (data: Partial<Omit<UserData, 'uid' | 'email' | 'role'>>) => {
         if (!user || !user.uid) throw new Error("Foydalanuvchi tizimga kirmagan");
-
-        const userRef = doc(db, "users", user.uid);
-        await updateDoc(userRef, data);
-        
-        const updatedUserData = { ...user, ...data };
-        setUser(updatedUserData);
+        setLoading(true);
+        try {
+            const userRef = doc(db, "users", user.uid);
+            await updateDoc(userRef, data);
+            
+            const updatedUserData = { ...user, ...data };
+            setUser(updatedUserData);
+        } catch(e) {
+            setError("Ma'lumotlarni yangilashda xatolik.");
+            throw e;
+        } finally {
+            setLoading(false);
+        }
     };
 
 

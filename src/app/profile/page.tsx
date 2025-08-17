@@ -43,7 +43,6 @@ export default function ProfilePage() {
         phone: '',
         age: '',
     });
-    const [isSaving, setIsSaving] = useState(false);
 
     useEffect(() => {
         if (user) {
@@ -66,7 +65,6 @@ export default function ProfilePage() {
     
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsSaving(true);
         try {
             await updateUser({
                 ...formData,
@@ -83,8 +81,6 @@ export default function ProfilePage() {
                 title: "Xatolik",
                 description: "Ma'lumotlarni saqlashda xatolik yuz berdi.",
             });
-        } finally {
-            setIsSaving(false);
         }
     };
 
@@ -149,28 +145,28 @@ export default function ProfilePage() {
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <Label htmlFor="firstName">Ism</Label>
-                                            <Input id="firstName" value={formData.firstName} onChange={handleInputChange} disabled={!isEditing || isSaving} />
+                                            <Input id="firstName" value={formData.firstName} onChange={handleInputChange} disabled={!isEditing || authLoading} />
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="lastName">Familiya</Label>
-                                            <Input id="lastName" value={formData.lastName} onChange={handleInputChange} disabled={!isEditing || isSaving} />
+                                            <Input id="lastName" value={formData.lastName} onChange={handleInputChange} disabled={!isEditing || authLoading} />
                                         </div>
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="phone">Telefon raqam</Label>
-                                        <Input id="phone" type="tel" value={formData.phone} onChange={handleInputChange} disabled={!isEditing || isSaving} />
+                                        <Input id="phone" type="tel" value={formData.phone} onChange={handleInputChange} disabled={!isEditing || authLoading} />
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="age">Yosh</Label>
-                                        <Input id="age" type="number" value={formData.age} onChange={handleInputChange} disabled={!isEditing || isSaving} />
+                                        <Input id="age" type="number" value={formData.age} onChange={handleInputChange} disabled={!isEditing || authLoading} />
                                     </div>
                                     {isEditing && (
                                         <div className="flex justify-end mt-4 gap-2">
-                                            <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}>
+                                            <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={authLoading}>
                                                 Bekor qilish
                                             </Button>
-                                            <Button type="submit" disabled={isSaving}>
-                                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            <Button type="submit" disabled={authLoading}>
+                                                {authLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                                 Saqlash
                                             </Button>
                                         </div>
@@ -192,7 +188,7 @@ export default function ProfilePage() {
                          <Separator />
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-500/10">
+                                <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-500/10" disabled={authLoading}>
                                     <LogOut className="mr-2 h-5 w-5" />
                                     Profildan Chiqish
                                 </Button>
