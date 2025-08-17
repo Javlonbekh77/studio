@@ -7,9 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
-import { useGameState } from "@/hooks/use-game-state";
-import { chapters } from "@/lib/chapters";
 import { User, Edit, Loader2, LogOut } from "lucide-react";
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useToast } from '@/hooks/use-toast';
@@ -31,7 +28,6 @@ import {
 import ProfileLoading from './loading';
 
 export default function ProfilePage() {
-    const { unlockedChapters, totalScore } = useGameState();
     const { user, updateUser, loading: authLoading, logout } = useAuth();
     const { toast } = useToast();
     const isMobile = useIsMobile();
@@ -97,14 +93,13 @@ export default function ProfilePage() {
         router.push('/');
     };
 
-    const progress = (unlockedChapters.length / chapters.length) * 100;
     const avatarFallback = (user.firstName?.[0] || '') + (user.lastName?.[0] || '');
 
     return (
         <div className="container mx-auto p-4 md:p-8">
             <header className="mb-8">
                 <h1 className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground">Mening Profilim</h1>
-                <p className="text-muted-foreground mt-2 text-lg">Shaxsiy ma'lumotlaringiz va yutuqlaringiz.</p>
+                <p className="text-muted-foreground mt-2 text-lg">Shaxsiy ma'lumotlaringizni boshqaring.</p>
             </header>
 
             <div className="grid gap-8 md:grid-cols-3">
@@ -120,17 +115,7 @@ export default function ProfilePage() {
                             <CardDescription>O'quvchi</CardDescription>
                         </CardHeader>
                         <CardContent className="text-center">
-                             <div className="space-y-2">
-                                <div className="flex justify-between text-sm">
-                                    <span className="font-medium">Umumiy Ball</span>
-                                    <span className="text-primary font-bold">{Math.round(totalScore)}</span>
-                                </div>
-                                <div className="flex justify-between text-sm">
-                                    <span className="font-medium">Bo'limlar</span>
-                                    <span className="font-bold">{unlockedChapters.length} / {chapters.length}</span>
-                                </div>
-                                 <Progress value={progress} className="h-2 mt-2"/>
-                             </div>
+                            <p className="text-muted-foreground">O'yin statistikasi va yutuqlaringizni "Statistika" va "Yutuqlar" bo'limlarida ko'rishingiz mumkin.</p>
                         </CardContent>
                     </Card>
                 </div>

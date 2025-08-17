@@ -10,8 +10,9 @@ export default function ProfileLoading() {
             </header>
 
             <div className="grid gap-8 md:grid-cols-3">
-                <div className="md:col-span-1">
-                    <Skeleton className="h-80 rounded-lg" />
+                <div className="md:col-span-1 space-y-4">
+                    <Skeleton className="h-32 rounded-lg" />
+                    <Skeleton className="h-20 rounded-lg" />
                 </div>
                 <div className="md:col-span-2">
                     <Skeleton className="h-96 rounded-lg" />
