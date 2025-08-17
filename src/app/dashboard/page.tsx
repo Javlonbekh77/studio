@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/use-auth";
 import Link from "next/link";
 import { FallingAnimation } from "@/components/falling-animation";
 import { useMemo } from "react";
+import ChaptersPage from "../chapters/page";
 
 export default function DashboardPage() {
     const { totalScore, isChapterUnlocked, isChapterPassed, areAllChaptersPassed } = useGameState();
@@ -108,39 +109,7 @@ export default function DashboardPage() {
                 </Card>
             </div>
             
-            <div>
-                <h2 className="text-3xl sm:text-4xl font-bold mb-6">Barcha Bo'limlar</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {chapterData.map(chapter => (
-                            <Card 
-                                key={chapter.id}
-                                onClick={() => handleChapterSelect(chapter.id)}
-                                className={`transition-all hover:shadow-lg relative overflow-hidden group bg-card/80 backdrop-blur-sm ${chapter.unlocked ? 'cursor-pointer hover:border-primary hover:-translate-y-1' : 'bg-muted/50 cursor-not-allowed'}`}
-                            >
-                                <CardHeader className="relative z-10">
-                                    <div className="flex justify-between items-start">
-                                        <div className="space-y-1">
-                                            <CardTitle className="text-xl">{chapter.title}</CardTitle>
-                                            <CardDescription>{chapter.description}</CardDescription>
-                                        </div>
-                                        {chapter.passed && !isAdmin ? (
-                                            <CheckCircle2 className="text-green-500 flex-shrink-0" />
-                                        ) : !chapter.unlocked ? (
-                                            <Lock className="text-muted-foreground flex-shrink-0" />
-                                        ) : <BookOpen className="text-blue-500 flex-shrink-0" />}
-                                    </div>
-                                    <div className="pt-4">
-                                         <div className="flex justify-between items-center mb-1">
-                                            <span className="text-sm font-medium text-muted-foreground">
-                                                {chapter.unlocked ? `${chapter.passed ? "Yakunlandi" : "Davom etmoqda"}` : 'Qulfda'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                            </Card>
-                        ))}
-                </div>
-            </div>
+            <ChaptersPage />
         </div>
     );
 }

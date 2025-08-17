@@ -11,8 +11,9 @@ import AdminPage from "../admin/page";
 import { useAuth } from "@/hooks/use-auth";
 import { LevelView } from "@/components/level-view";
 import { useGameState } from '@/hooks/use-game-state';
-import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
+import ChaptersPage from '../chapters/page';
 
 function NewPageComponent() {
     const { isAdmin } = useAuth();
@@ -23,36 +24,37 @@ function NewPageComponent() {
     return (
         <div className="container mx-auto p-4 md:p-8">
             <Tabs defaultValue={defaultTab} value={defaultTab} className="w-full">
+                <TabsList className="hidden">
+                    <TabsTrigger value="dashboard">Boshqaruv</TabsTrigger>
+                    <TabsTrigger value="chapters">Bo'limlar</TabsTrigger>
+                    <TabsTrigger value="training">Mashg'ulot</TabsTrigger>
+                    <TabsTrigger value="statistics">Statistika</TabsTrigger>
+                    <TabsTrigger value="achievements">Yutuqlar</TabsTrigger>
+                    <TabsTrigger value="profile">Profil</TabsTrigger>
+                    {isAdmin && <TabsTrigger value="admin">Admin</TabsTrigger>}
+                </TabsList>
+
                 <TabsContent value="dashboard">
-                    <Card className="mt-4">
-                        <DashboardPage />
-                    </Card>
+                    <DashboardPage />
+                </TabsContent>
+                <TabsContent value="chapters">
+                    <ChaptersPage />
                 </TabsContent>
                 <TabsContent value="training">
-                     <Card className="mt-4 flex justify-center">
-                        <LevelView levelId={currentLevelId} />
-                    </Card>
+                     <LevelView levelId={currentLevelId} />
                 </TabsContent>
                 <TabsContent value="statistics">
-                     <Card className="mt-4">
-                        <StatisticsPage />
-                    </Card>
+                    <StatisticsPage />
                 </TabsContent>
                 <TabsContent value="achievements">
-                     <Card className="mt-4">
-                        <AchievementsPage />
-                    </Card>
+                    <AchievementsPage />
                 </TabsContent>
                 <TabsContent value="profile">
-                     <Card className="mt-4">
-                        <ProfilePage />
-                    </Card>
+                    <ProfilePage />
                 </TabsContent>
                 {isAdmin && (
                     <TabsContent value="admin">
-                         <Card className="mt-4">
-                            <AdminPage />
-                        </Card>
+                        <AdminPage />
                     </TabsContent>
                 )}
             </Tabs>

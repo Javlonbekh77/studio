@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2 } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, BookCopy } from 'lucide-react';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -24,6 +24,7 @@ import {
 
 const mainNavLinks = [
     { href: 'dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
+    { href: 'chapters', label: "Bo'limlar", icon: BookCopy },
     { href: 'training', label: "Mashg'ulot", icon: Medal },
     { href: 'statistics', label: 'Statistika', icon: BarChart4 },
     { href: 'achievements', label: 'Yutuqlar', icon: Trophy },
@@ -46,7 +47,7 @@ function DesktopSidebar() {
   };
 
   const getIsActive = (href: string) => {
-    if (pathname !== '/new') return false;
+    if (!pathname.startsWith('/new')) return false;
     return currentTab === href;
   }
   
@@ -66,7 +67,7 @@ function DesktopSidebar() {
             className="w-full justify-start text-base py-6"
             asChild
           >
-            <Link href={`/new?tab=${item.href}`} prefetch>
+            <Link href={`/new?tab=${item.href}`}>
               <item.icon className="mr-3 h-5 w-5" />
               {item.label}
             </Link>
@@ -79,7 +80,7 @@ function DesktopSidebar() {
                 className="w-full justify-start text-base py-6"
                 asChild
             >
-                <Link href={`/new?tab=${adminNavLink.href}`} prefetch>
+                <Link href={`/new?tab=${adminNavLink.href}`}>
                     <adminNavLink.icon className="mr-3 h-5 w-5" />
                     {adminNavLink.label}
                 </Link>
@@ -124,7 +125,7 @@ function MobileNav() {
     const currentTab = searchParams.get('tab') || 'dashboard';
 
     const getIsActive = (href: string) => {
-        if (pathname !== '/new') return false;
+        if (!pathname.startsWith('/new')) return false;
         return currentTab === href;
     }
     
@@ -139,7 +140,6 @@ function MobileNav() {
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
                             getIsActive(item.href) ? "text-primary" : "text-muted-foreground"
                         )}
-                        prefetch
                     >
                         <item.icon className="w-6 h-6 mb-1"/>
                         <span className="text-xs">{item.label}</span>
