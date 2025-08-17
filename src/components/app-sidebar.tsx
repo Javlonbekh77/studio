@@ -26,18 +26,18 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 
 
 const topLevelItems = [
-    { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard, admin: false },
-    { href: `/levels/`, label: "Mashg'ulot", icon: Medal, admin: false },
-    { href: '/statistics', label: 'Statistika', icon: BarChart4, admin: false },
-    { href: '/achievements', label: 'Yutuqlar', icon: Trophy, admin: false },
-    { href: '/profile', label: 'Profil', icon: User, admin: false },
-];
-
-const newPageSubItems = [
     { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard },
+    { href: `/levels/`, label: "Mashg'ulot", icon: Medal },
     { href: '/statistics', label: 'Statistika', icon: BarChart4 },
     { href: '/achievements', label: 'Yutuqlar', icon: Trophy },
     { href: '/profile', label: 'Profil', icon: User },
+];
+
+const newPageSubItems = [
+    { href: '/new#dashboard', label: 'Boshqaruv' },
+    { href: '/new#statistics', label: 'Statistika' },
+    { href: '/new#achievements', label: 'Yutuqlar' },
+    { href: '/new#profile', label: 'Profil' },
 ]
 
 function DesktopSidebar() {
@@ -67,8 +67,6 @@ function DesktopSidebar() {
     return href;
   };
   
-  const filteredTopLevelItems = topLevelItems.filter(item => !item.admin || isAdmin);
-  
   return (
     <aside className="hidden md:flex flex-col w-64 border-r bg-card/50 backdrop-blur-lg fixed top-0 left-0 h-full">
       <div className="p-4 border-b">
@@ -78,7 +76,7 @@ function DesktopSidebar() {
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
-        {filteredTopLevelItems.map(item => (
+        {topLevelItems.map(item => (
           <Button
             key={item.href + item.label}
             variant={pathname.startsWith(item.href) && item.href !== '/profile' || pathname === item.href ? 'secondary' : 'ghost'}
@@ -97,6 +95,11 @@ function DesktopSidebar() {
                 <Button
                     variant={pathname.startsWith('/new') ? 'secondary' : 'ghost'}
                     className="w-full justify-start text-base py-6"
+                    onClick={() => {
+                        if (!pathname.startsWith('/new')) {
+                            router.push('/new');
+                        }
+                    }}
                 >
                     <Layers className="mr-3 h-5 w-5" />
                     Yangi Sahifa
@@ -107,7 +110,7 @@ function DesktopSidebar() {
                 {newPageSubItems.map(item => (
                      <Button
                         key={item.href}
-                        variant={pathname === item.href ? 'secondary' : 'ghost'}
+                        variant={'ghost'}
                         className="w-full justify-start text-base"
                         asChild
                     >
@@ -116,6 +119,18 @@ function DesktopSidebar() {
                         </Link>
                     </Button>
                 ))}
+                 {isAdmin && (
+                     <Button
+                        key={'/new#admin'}
+                        variant={'ghost'}
+                        className="w-full justify-start text-base"
+                        asChild
+                    >
+                        <Link href={'/new#admin'}>
+                             Admin Paneli
+                        </Link>
+                    </Button>
+                )}
             </CollapsibleContent>
         </Collapsible>
         
@@ -175,10 +190,10 @@ function MobileNav() {
     
     const menuItems = [
         ...topLevelItems,
-        { href: '/new', label: 'Yangi', icon: Layers, admin: false },
+        { href: '/new', label: 'Yangi', icon: Layers },
         { href: '/admin', label: 'Admin', icon: Shield, admin: true },
     ]
-    const filteredMenuItems = menuItems.filter(item => !item.admin || isAdmin);
+    const filteredMenuItems = menuItems.filter(item => !(item as any).admin || isAdmin);
     const gridColsClass = `grid-cols-${filteredMenuItems.length}`;
 
 

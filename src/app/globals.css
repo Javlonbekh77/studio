@@ -72,6 +72,9 @@
   * {
     @apply border-border;
   }
+  html {
+    @apply scroll-smooth;
+  }
   body {
     @apply bg-background text-foreground;
     min-height: 100vh;
@@ -83,11 +86,11 @@
       rgba(173, 216, 230, 0.4) 0%,
       /* Light Blue */
       rgba(230, 230, 250, 0.4) 25%,
-      /* Lavender */
-      rgba(255, 182, 193, 0.4) 50%,
       /* Light Pink */
-      rgba(173, 216, 230, 0.4) 75%,
+      rgba(255, 182, 193, 0.4) 50%,
       /* Light Blue */
+      rgba(173, 216, 230, 0.4) 75%,
+      /* Lavender */
       rgba(230, 230, 250, 0.4) 100%
       /* Lavender */
     );

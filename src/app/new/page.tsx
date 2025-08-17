@@ -14,37 +14,37 @@ export default function NewPage() {
 
     return (
         <div className="container mx-auto p-4 md:p-8 space-y-8">
-            <div>
-                <h2 className="text-3xl font-bold mb-4">Boshqaruv Paneli</h2>
+            <div id="dashboard">
+                <h2 className="text-3xl font-bold mb-4 pt-16 -mt-16">Boshqaruv Paneli</h2>
                 <DashboardPage />
             </div>
 
             <Separator />
 
-            <div>
-                <h2 className="text-3xl font-bold mb-4">Statistika</h2>
+            <div id="statistics">
+                <h2 className="text-3xl font-bold mb-4 pt-16 -mt-16">Statistika</h2>
                 <StatisticsPage />
             </div>
 
             <Separator />
 
-            <div>
-                 <h2 className="text-3xl font-bold mb-4">Yutuqlar</h2>
+            <div id="achievements">
+                 <h2 className="text-3xl font-bold mb-4 pt-16 -mt-16">Yutuqlar</h2>
                 <AchievementsPage />
             </div>
 
             <Separator />
 
-            <div>
-                 <h2 className="text-3xl font-bold mb-4">Profil</h2>
+            <div id="profile">
+                 <h2 className="text-3xl font-bold mb-4 pt-16 -mt-16">Profil</h2>
                 <ProfilePage />
             </div>
 
             {isAdmin && (
                 <>
                     <Separator />
-                    <div>
-                         <h2 className="text-3xl font-bold mb-4">Admin Paneli</h2>
+                    <div id="admin">
+                         <h2 className="text-3xl font-bold mb-4 pt-16 -mt-16">Admin Paneli</h2>
                         <AdminPage />
                     </div>
                 </>
