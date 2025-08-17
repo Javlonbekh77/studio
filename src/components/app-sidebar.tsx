@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2 } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { useState, useEffect } from 'react';
 
 const menuItems = [
     { href: '/dashboard', label: 'Boshqaruv', icon: LayoutDashboard, admin: false },
@@ -36,6 +37,13 @@ function DesktopSidebar() {
   const { currentLevelId } = useGameState();
   const { user, logout, isAdmin } = useAuth();
   const router = useRouter();
+  const [loadingAdmin, setLoadingAdmin] = useState(false);
+
+  useEffect(() => {
+    if (pathname === '/admin' && loadingAdmin) {
+      setLoadingAdmin(false);
+    }
+  }, [pathname, loadingAdmin]);
 
   const handleLogout = async () => {
     await logout();
@@ -54,7 +62,7 @@ function DesktopSidebar() {
   return (
     <aside className="hidden md:flex flex-col w-64 border-r bg-card/50 backdrop-blur-lg fixed top-0 left-0 h-full">
       <div className="p-4 border-b">
-         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors" prefetch>
+         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors" prefetch={false}>
             <Feather className="w-8 h-8 text-primary" />
             <h1 className="text-2xl font-bold font-cursive">HusniXat</h1>
         </Link>
@@ -66,10 +74,20 @@ function DesktopSidebar() {
             variant={pathname.startsWith(item.href) && item.href !== '/' ? 'secondary' : 'ghost'}
             className="w-full justify-start text-base py-6"
             asChild
+            onClick={() => {
+                if (item.href === '/admin') {
+                    setLoadingAdmin(true);
+                }
+            }}
+            disabled={item.href === '/admin' && loadingAdmin}
           >
-            <Link href={getHref(item.href)} prefetch>
-              <item.icon className="mr-3 h-5 w-5" />
-              {item.label}
+            <Link href={getHref(item.href)} prefetch={false}>
+              {item.href === '/admin' && loadingAdmin ? (
+                <Loader2 className="mr-3 h-5 w-5 animate-spin" />
+              ) : (
+                <item.icon className="mr-3 h-5 w-5" />
+              )}
+              {item.href === '/admin' && loadingAdmin ? 'Yuklanmoqda...' : item.label}
             </Link>
           </Button>
         ))}
@@ -126,7 +144,7 @@ function MobileNav() {
                     <Link 
                         key={item.label}
                         href={getHref(item.href)} 
-                        prefetch
+                        prefetch={false}
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
                             (pathname.startsWith(item.href) && item.href !== '/dashboard') || (pathname === item.href)
