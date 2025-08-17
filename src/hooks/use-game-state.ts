@@ -33,7 +33,6 @@ interface GameState {
     getChapterProgress: (chapterId: string) => number;
     getBestScoreForTask: (levelId: string, taskId: string) => number;
     
-    goToChapter: (chapterId: string) => void;
     goToTask: (taskIndex: number) => void;
     setCurrentLevelId: (levelId: string) => void; 
     
@@ -60,7 +59,6 @@ const getInitialState = (user: UserData | null): GameState => ({
     isLevelPassed: () => false,
     getChapterProgress: () => 0,
     getBestScoreForTask: () => 0,
-    goToChapter: () => {},
     goToTask: () => {},
     setCurrentLevelId: () => {},
     resetProgress: () => {},
@@ -147,20 +145,6 @@ const createGameStateStore = (user: UserData) => {
                     return get().taskScores[taskKey] || 0;
                 },
 
-                goToChapter: (chapterId: string) => {
-                    if (get().isChapterUnlocked(chapterId)) {
-                        const chapter = chapters.find(c => c.id === chapterId);
-                        if (chapter && chapter.levels.length > 0) {
-                            const firstLevel = chapter.levels[0];
-                            set({ 
-                                currentChapterId: chapterId,
-                                currentLevelId: firstLevel.id,
-                                currentTaskIndex: 0 
-                            });
-                        }
-                    }
-                },
-                
                 goToTask: (taskIndex: number) => {
                     const level = get().getCurrentLevel();
                     if(level && taskIndex >= 0 && taskIndex < level.tasks.length) {
@@ -258,5 +242,10 @@ export const useGameState = () => {
         return state.isChapterUnlocked(chapterId);
     }, [isAdmin, state.isChapterUnlocked]);
     
-    return { ...state, isChapterUnlocked, user: state.user };
+    const getChapterProgress = React.useCallback(
+      (chapterId: string) => state.getChapterProgress(chapterId),
+      [state.taskScores]
+    );
+    
+    return { ...state, isChapterUnlocked, getChapterProgress, user: state.user };
 };

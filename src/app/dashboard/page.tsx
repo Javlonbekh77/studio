@@ -11,11 +11,19 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import Link from "next/link";
 import { FallingAnimation } from "@/components/falling-animation";
+import { useMemo } from "react";
 
 export default function DashboardPage() {
     const { totalScore, isChapterUnlocked, getChapterProgress, areAllChaptersPassed } = useGameState();
     const router = useRouter();
     const { user, isAdmin } = useAuth();
+
+    const chapterData = useMemo(() => chapters.map(chapter => ({
+        ...chapter,
+        progress: getChapterProgress(chapter.id),
+        unlocked: isChapterUnlocked(chapter.id),
+        passed: getChapterProgress(chapter.id) === 100,
+    })), [chapters, getChapterProgress, isChapterUnlocked]);
 
     const handleChapterSelect = (chapterId: string) => {
         if (isChapterUnlocked(chapterId)) {
@@ -23,14 +31,14 @@ export default function DashboardPage() {
         }
     }
 
-    const passedChaptersCount = chapters.filter(chapter => getChapterProgress(chapter.id) === 100).length;
+    const passedChaptersCount = chapterData.filter(chapter => chapter.passed).length;
     const allPassed = areAllChaptersPassed();
     
-    let nextChapterToComplete = chapters.find(c => getChapterProgress(c.id) < 100);
+    let nextChapterToComplete = chapterData.find(c => c.progress < 100);
     
     if(nextChapterToComplete && !isChapterUnlocked(nextChapterToComplete.id)) {
-        const lastUnlockedChapter = chapters.slice().reverse().find(chapter => isChapterUnlocked(chapter.id));
-        nextChapterToComplete = chapters.find(c => c.id === lastUnlockedChapter?.id);
+        const lastUnlockedChapter = chapterData.slice().reverse().find(chapter => chapter.unlocked);
+        nextChapterToComplete = chapterData.find(c => c.id === lastUnlockedChapter?.id);
     }
 
 
@@ -104,16 +112,11 @@ export default function DashboardPage() {
             <div>
                 <h2 className="text-3xl sm:text-4xl font-bold mb-6">Barcha Bo'limlar</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {chapters.map(chapter => {
-                        const unlocked = isChapterUnlocked(chapter.id);
-                        const progress = getChapterProgress(chapter.id);
-                        const passed = progress === 100;
-
-                        return (
+                    {chapterData.map(chapter => (
                             <Card 
                                 key={chapter.id}
                                 onClick={() => handleChapterSelect(chapter.id)}
-                                className={`transition-all hover:shadow-lg relative overflow-hidden group bg-card/80 backdrop-blur-sm ${unlocked ? 'cursor-pointer hover:border-primary hover:-translate-y-1' : 'bg-muted/50 cursor-not-allowed'}`}
+                                className={`transition-all hover:shadow-lg relative overflow-hidden group bg-card/80 backdrop-blur-sm ${chapter.unlocked ? 'cursor-pointer hover:border-primary hover:-translate-y-1' : 'bg-muted/50 cursor-not-allowed'}`}
                             >
                                 <CardHeader className="relative z-10">
                                     <div className="flex justify-between items-start">
@@ -121,25 +124,24 @@ export default function DashboardPage() {
                                             <CardTitle className="text-xl">{chapter.title}</CardTitle>
                                             <CardDescription>{chapter.description}</CardDescription>
                                         </div>
-                                        {passed && !isAdmin ? (
+                                        {chapter.passed && !isAdmin ? (
                                             <CheckCircle2 className="text-green-500 flex-shrink-0" />
-                                        ) : !unlocked ? (
+                                        ) : !chapter.unlocked ? (
                                             <Lock className="text-muted-foreground flex-shrink-0" />
                                         ) : <BookOpen className="text-blue-500 flex-shrink-0" />}
                                     </div>
                                     <div className="pt-4">
                                          <div className="flex justify-between items-center mb-1">
                                             <span className="text-sm font-medium text-muted-foreground">
-                                                {unlocked ? `${passed ? "Yakunlandi" : "Davom etmoqda"}` : 'Qulfda'}
+                                                {chapter.unlocked ? `${chapter.passed ? "Yakunlandi" : "Davom etmoqda"}` : 'Qulfda'}
                                             </span>
-                                            <span className="text-sm font-bold text-primary">{Math.round(progress)}%</span>
+                                            <span className="text-sm font-bold text-primary">{Math.round(chapter.progress)}%</span>
                                         </div>
-                                        <Progress value={unlocked ? progress : 0} className="h-2" />
+                                        <Progress value={chapter.unlocked ? chapter.progress : 0} className="h-2" />
                                     </div>
                                 </CardHeader>
                             </Card>
-                        )
-                    })}
+                        ))}
                 </div>
             </div>
         </div>
