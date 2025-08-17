@@ -14,6 +14,8 @@ import { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { FallingAnimation } from '@/components/falling-animation';
+import dynamic from 'next/dynamic';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 const FeatureCard = ({ icon, title, description, index }: { icon: React.ReactNode, title: string, description: string, index: number }) => (
@@ -48,6 +50,14 @@ const ParallaxSection = ({ children, className }: { children: React.ReactNode, c
         </section>
     );
 };
+
+const CertificateCarousel = dynamic(
+    () => import('@/components/certificate-carousel').then((mod) => mod.CertificateCarousel),
+    { 
+        ssr: false,
+        loading: () => <Skeleton className="h-[400px] w-full" />
+    }
+);
 
 
 export default function HomePage() {
@@ -249,39 +259,7 @@ export default function HomePage() {
                     <h2 className="text-4xl sm:text-5xl font-bold">Yutuqlar va Maqtovlar</h2>
                     <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">Har bir bosqichni muvaffaqiyatli yakunlab, shunday chiroyli sertifikatlarga ega bo'ling!</p>
             </div>
-            <Carousel
-                opts={{
-                    align: "start",
-                    loop: true,
-                }}
-                className="w-full max-w-sm sm:max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto"
-            >
-                <CarouselContent className="-ml-4">
-                    {chapters.map((chapter) => (
-                        <CarouselItem key={chapter.id} className="pl-4">
-                            <div className="p-1">
-                                <Certificate 
-                                    studentName="Aliyev Vali"
-                                    chapterTitle={chapter.title}
-                                    date={new Date()}
-                                    isFinal={false}
-                                />
-                            </div>
-                        </CarouselItem>
-                    ))}
-                        <CarouselItem className="pl-4">
-                        <div className="p-1">
-                            <Certificate 
-                                studentName="Aliyev Vali"
-                                isFinal={true}
-                                date={new Date()}
-                            />
-                        </div>
-                    </CarouselItem>
-                </CarouselContent>
-                <CarouselPrevious className="ml-12 hidden sm:flex" />
-                <CarouselNext className="mr-12 hidden sm:flex" />
-            </Carousel>
+            <CertificateCarousel />
         </ParallaxSection>
       </main>
        <footer className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-muted-foreground border-t">

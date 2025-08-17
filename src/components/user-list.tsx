@@ -30,9 +30,13 @@ export function UserList() {
         const unsubscribe = onSnapshot(q, (querySnapshot) => {
             const usersData: User[] = [];
             querySnapshot.forEach((doc) => {
-                usersData.push({ id: doc.id, ...doc.data() } as User);
+                const data = doc.data();
+                // Filter out admin user
+                if (data.phone !== '771033686') {
+                    usersData.push({ id: doc.id, ...data } as User);
+                }
             });
-            setUsers(usersData.filter(user => user.phone !== '771033686')); // Filter out admin
+            setUsers(usersData);
             setLoading(false);
         }, (error) => {
             console.error("Error fetching users: ", error);
@@ -101,7 +105,7 @@ export function UserList() {
                             <TableCell>{user.phone}</TableCell>
                             <TableCell>
                                 <Badge variant="outline">
-                                    {formatDistanceToNow(user.createdAt.toDate(), { addSuffix: true, locale: uz })}
+                                    {user.createdAt ? formatDistanceToNow(user.createdAt.toDate(), { addSuffix: true, locale: uz }) : 'Noma\'lum'}
                                 </Badge>
                             </TableCell>
                         </TableRow>
