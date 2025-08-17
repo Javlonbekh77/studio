@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2 } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2, PlusCircle } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
@@ -30,6 +30,7 @@ const menuItems = [
     { href: '/achievements', label: 'Yutuqlar', icon: Trophy, admin: false },
     { href: '/profile', label: 'Profil', icon: User, admin: false },
     { href: '/admin', label: 'Admin Paneli', icon: Shield, admin: true },
+    { href: '/kjlsdgjkd', label: 'kjlsdgjkd', icon: PlusCircle, admin: false },
 ];
 
 function DesktopSidebar() {
