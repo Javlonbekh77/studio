@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2, PlusCircle } from 'lucide-react';
+import { LayoutDashboard, Medal, BarChart4, User, LogOut, Feather, Menu, Shield, Trophy, Loader2, PlusCircle, Layers } from 'lucide-react';
 import { useGameState } from '@/hooks/use-game-state';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuth } from '@/hooks/use-auth.tsx';
@@ -29,8 +29,8 @@ const menuItems = [
     { href: '/statistics', label: 'Statistika', icon: BarChart4, admin: false },
     { href: '/achievements', label: 'Yutuqlar', icon: Trophy, admin: false },
     { href: '/profile', label: 'Profil', icon: User, admin: false },
+    { href: '/new', label: 'Yangi Sahifa', icon: Layers, admin: false },
     { href: '/admin', label: 'Admin Paneli', icon: Shield, admin: true },
-    { href: '/profile', label: 'kjlsdgjkd', icon: PlusCircle, admin: false },
 ];
 
 function DesktopSidebar() {
@@ -72,7 +72,7 @@ function DesktopSidebar() {
         {filteredMenuItems.map(item => (
           <Button
             key={item.href + item.label}
-            variant={pathname.startsWith(item.href) && !(item.href === '/profile' && pathname !== '/profile') ? 'secondary' : 'ghost'}
+            variant={pathname.startsWith(item.href) && !['/profile', '/new'].includes(item.href) || pathname === item.href ? 'secondary' : 'ghost'}
             className="w-full justify-start text-base py-6"
             asChild
             onClick={() => {
@@ -128,7 +128,7 @@ function MobileNav() {
     const { isAdmin } = useAuth();
     
     const filteredMenuItems = menuItems.filter(item => !item.admin || isAdmin);
-    const gridColsClass = isAdmin ? 'grid-cols-6' : 'grid-cols-5';
+    const gridColsClass = isAdmin ? 'grid-cols-7' : 'grid-cols-6';
 
 
      const getHref = (href: string) => {
@@ -147,7 +147,7 @@ function MobileNav() {
                         href={getHref(item.href)} 
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
-                            (pathname.startsWith(item.href) && item.href !== '/dashboard' && !(item.href === '/profile' && pathname !== '/profile')) || (pathname === item.href)
+                            (pathname.startsWith(item.href) && !['/profile', '/new', '/dashboard'].includes(item.href) ) || (pathname === item.href)
                             ? "text-primary" 
                             : "text-muted-foreground"
                         )}
