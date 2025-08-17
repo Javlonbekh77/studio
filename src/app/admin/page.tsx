@@ -20,10 +20,10 @@ export default function AdminPage() {
             </header>
 
             <Tabs defaultValue="stats" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3">
                     <TabsTrigger value="stats">Statistika</TabsTrigger>
                     <TabsTrigger value="users">Foydalanuvchilar</TabsTrigger>
-                    <TabsTrigger value="certificates">Sertifikatlar</TabsTrigger>
+                    <TabsTrigger value="certificates" className="hidden sm:inline-flex">Sertifikatlar</TabsTrigger>
                 </TabsList>
                 <TabsContent value="stats">
                     <AdminStats />

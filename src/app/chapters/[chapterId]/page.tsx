@@ -28,11 +28,11 @@ export default function ChapterDetailPage() {
     
     if (!chapter || !isChapterUnlocked(chapter.id)) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-screen text-center">
+            <div className="flex flex-col items-center justify-center min-h-screen text-center p-4">
                 <h1 className="text-2xl font-bold">Bo'lim topilmadi yoki hali ochilmagan</h1>
                 <p className="text-muted-foreground">Siz qidirayotgan bo'lim mavjud emas yoki siz unga hali yetib kelmadingiz.</p>
                 <Button asChild className="mt-4">
-                    <Link href='/dashboard' prefetch>Boshqaruv Paneliga Qaytish</Link>
+                    <Link href='/new?tab=dashboard' prefetch>Boshqaruv Paneliga Qaytish</Link>
                 </Button>
             </div>
         );
@@ -50,8 +50,8 @@ export default function ChapterDetailPage() {
     return (
         <div className="container mx-auto p-4 md:p-8">
             <header className="mb-8">
-                <div className="flex justify-between items-center">
-                     <Button variant="ghost" asChild className="mb-4 -ml-4">
+                <div className="flex justify-between items-center mb-4">
+                     <Button variant="ghost" asChild className="-ml-4">
                         <Link href='/new?tab=dashboard' prefetch>
                            <ArrowLeft className="mr-2 h-4 w-4" />
                             Barcha Bo'limlarga Qaytish

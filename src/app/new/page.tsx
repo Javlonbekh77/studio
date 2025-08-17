@@ -25,7 +25,7 @@ function NewPageComponent() {
         <div className="container mx-auto p-4 md:p-8">
             <Tabs defaultValue={defaultTab} value={defaultTab} className="w-full">
                 <TabsList className="hidden">
-                    <TabsTrigger value="dashboard">Boshqaruv</TabsTrigger>
+                    <TabsTrigger value="dashboard">Asosiy</TabsTrigger>
                     <TabsTrigger value="training">Mashg'ulot</TabsTrigger>
                     <TabsTrigger value="statistics">Statistika</TabsTrigger>
                     <TabsTrigger value="achievements">Yutuqlar</TabsTrigger>

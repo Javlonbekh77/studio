@@ -45,7 +45,7 @@ export default function CertificatePage() {
 
     if (!canView()) {
         return (
-             <Card className="flex flex-col items-center justify-center p-12 text-center bg-card/80 backdrop-blur-sm">
+             <Card className="flex flex-col items-center justify-center p-12 text-center bg-card/80 backdrop-blur-sm max-w-lg mx-auto">
                 <Award className="w-16 h-16 text-muted-foreground mb-4" />
                 <h1 className="text-2xl font-bold">Sertifikat topilmadi</h1>
                 <p className="text-muted-foreground">Siz bu yutuqqa hali erishmagansiz yoki imtihonni yakunlamadingiz.</p>

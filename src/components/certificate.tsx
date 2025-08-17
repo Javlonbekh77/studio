@@ -68,7 +68,7 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
                         {bodyText}
                     </p>
                     {!isFinal && (
-                         <p className="font-cursive text-yellow-600 text-lg sm:text-2xl md:text-3xl tracking-widest my-1 sm:my-2 inline-block break-words max-w-full">
+                         <p className="font-cursive text-lg sm:text-2xl md:text-3xl tracking-widest my-1 sm:my-2 inline-block break-words max-w-full text-yellow-600">
                            {learnedLetters}
                         </p>
                     )}

@@ -99,15 +99,15 @@ export default function ProfilePage() {
                 <div className="md:col-span-1">
                     <Card>
                         <CardHeader className="items-center text-center">
-                            <Avatar className="w-32 h-32 border-4 border-primary text-4xl">
+                            <Avatar className="w-24 h-24 sm:w-32 sm:h-32 border-4 border-primary text-4xl">
                                 <AvatarFallback className="font-bold">
-                                    {avatarFallback || <User className="w-16 h-16" />}
+                                    {avatarFallback || <User className="w-12 h-12 sm:w-16 sm:h-16" />}
                                 </AvatarFallback>
                             </Avatar>
-                            <CardTitle className="text-2xl mt-4">{user.firstName} {user.lastName}</CardTitle>
+                            <CardTitle className="text-xl sm:text-2xl mt-4">{user.firstName} {user.lastName}</CardTitle>
                             <CardDescription>O'quvchi</CardDescription>
                         </CardHeader>
-                        <CardContent className="text-center">
+                        <CardContent className="text-center text-sm sm:text-base">
                              <p className="text-muted-foreground">O'yin statistikasi va yutuqlaringizni "Statistika" va "Yutuqlar" bo'limlarida ko'rishingiz mumkin.</p>
                         </CardContent>
                     </Card>
@@ -128,7 +128,7 @@ export default function ProfilePage() {
                             </CardHeader>
                             <CardContent>
                                 <div className="space-y-4">
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <Label htmlFor="firstName">Ism</Label>
                                             <Input id="firstName" value={formData.firstName} onChange={handleInputChange} disabled={!isEditing || authLoading} />
