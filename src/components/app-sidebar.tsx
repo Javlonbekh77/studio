@@ -35,7 +35,7 @@ const topLevelItems = [
 
 const newPageSubItems = [
     { href: '/new#dashboard', label: 'Boshqaruv' },
-    { href: '/new#dashboard', label: 'Mashg\'ulotlar' },
+    { href: '/new#training', label: 'Mashg\'ulot' },
     { href: '/new#statistics', label: 'Statistika' },
     { href: '/new#achievements', label: 'Yutuqlar' },
     { href: '/new#profile', label: 'Profil' },
@@ -84,7 +84,7 @@ function DesktopSidebar() {
             className="w-full justify-start text-base py-6"
             asChild
           >
-            <Link href={getHref(item.href)} prefetch={false}>
+            <Link href={getHref(item.href)}>
               <item.icon className="mr-3 h-5 w-5" />
               {item.label}
             </Link>
@@ -144,7 +144,7 @@ function DesktopSidebar() {
                 onClick={() => setLoadingAdmin(true)}
                 disabled={loadingAdmin}
             >
-                <Link href={'/admin'} prefetch={false}>
+                <Link href={'/admin'}>
                 {loadingAdmin ? (
                     <Loader2 className="mr-3 h-5 w-5 animate-spin" />
                 ) : (
@@ -212,7 +212,6 @@ function MobileNav() {
                     <Link 
                         key={item.label}
                         href={getHref(item.href)} 
-                        prefetch={false}
                         className={cn(
                             "inline-flex flex-col items-center justify-center px-2 hover:bg-primary/20 group transition-colors",
                             (pathname.startsWith(item.href) && !['/profile', '/new', '/dashboard', '/admin'].includes(item.href) ) || (pathname === item.href)
