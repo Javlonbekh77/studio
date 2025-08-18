@@ -32,7 +32,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="uz" className={`${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
-      <body className="dark:dark-sky-background sky-background">
+      <body className="sky-background dark:dark-sky-background">
          <div className="dark:block hidden">
             <div className="stars"></div>
             <div className="stars2"></div>
