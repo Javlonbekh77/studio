@@ -28,6 +28,7 @@ import LevelLoading from '@/app/levels/[levelId]/loading';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Certificate } from '@/components/certificate';
 import Link from 'next/link';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const CANVAS_SIZE = 500;
 
@@ -93,6 +94,7 @@ export function LevelView({ levelId }: LevelViewProps) {
   const [showConfetti, setShowConfetti] = useState(false);
   const { width, height } = useWindowSize();
   const [showCertificateView, setShowCertificateView] = useState(false);
+  const isMobile = useIsMobile();
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
   const templateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
@@ -375,29 +377,29 @@ export function LevelView({ levelId }: LevelViewProps) {
                         </div>
                     </div>
 
-                    <div className="mt-4 grid grid-cols-3 gap-2">
-                    <Button variant="outline" onClick={handleUndo} disabled={isLoading}>
-                        <Undo2 className="mr-2 h-4 w-4" />
-                        Ortga
-                    </Button>
-                    <Button variant="outline" onClick={() => handleClear()} disabled={isLoading}>
-                        <Eraser className="mr-2 h-4 w-4" />
-                        Tozalash
-                    </Button>
-                    <Button onClick={handleCheck} disabled={isLoading} className="col-span-1">
-                        {isLoading ? (
-                            <>
-                                <span className="animate-spin mr-2">
-                                    <Sparkles className="h-4 w-4" />
-                                </span>
-                                ...
-                            </>
-                        ) : (
-                            <>
-                                <Sparkles className="mr-2 h-4 w-4" />
-                                Tekshirish
-                            </>
-                        )}
+                    <div className="mt-4 grid grid-cols-5 gap-2">
+                        <Button variant="outline" onClick={handleUndo} disabled={isLoading} className="col-span-1" size={isMobile ? 'icon' : 'default'}>
+                            <Undo2 className={isMobile ? "" : "mr-2"}/>
+                             {!isMobile && 'Ortga'}
+                        </Button>
+                        <Button variant="outline" onClick={() => handleClear()} disabled={isLoading} className="col-span-1" size={isMobile ? 'icon' : 'default'}>
+                            <Eraser className={isMobile ? "" : "mr-2"}/>
+                            {!isMobile && 'Tozalash'}
+                        </Button>
+                        <Button onClick={handleCheck} disabled={isLoading} className="col-span-3">
+                            {isLoading ? (
+                                <>
+                                    <span className="animate-spin mr-2">
+                                        <Sparkles className="h-4 w-4" />
+                                    </span>
+                                    ...
+                                </>
+                            ) : (
+                                <>
+                                    <Sparkles className="mr-2 h-4 w-4" />
+                                    Tekshirish
+                                </>
+                            )}
                         </Button>
                     </div>
                 </CardContent>
