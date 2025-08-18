@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
@@ -126,7 +125,10 @@ export function LevelView({ levelId }: LevelViewProps) {
   }, [levelId, currentLevelId, setCurrentLevelId]);
 
   useEffect(() => {
-    if (levelId === currentLevelId) {
+    const isExamFinished = isChapterPassed(currentChapterId);
+    if (isExam && isExamFinished) {
+        setShowCertificateView(true);
+    } else if (levelId === currentLevelId) {
         handleClear(false);
         setAnalysis(null);
         setShowCertificateView(false);
@@ -239,7 +241,7 @@ export function LevelView({ levelId }: LevelViewProps) {
                     }
                 }
                 setIsLoading(false);
-            }, 2000); // 2-second delay for celebration
+            }, 3000); 
 
         } else {
             playSound('error');
@@ -287,9 +289,9 @@ export function LevelView({ levelId }: LevelViewProps) {
                     />
                     <div className="mt-6 flex flex-col sm:flex-row gap-4 justify-center">
                         <Button size="lg" asChild>
-                            <Link href={`/certificate/${currentChapter.id}`} prefetch>
+                            <Link href={`/new?tab=achievements`} prefetch>
                                 <Trophy className="mr-2 h-5 w-5" />
-                                Sertifikatni Ko'rish
+                                Barcha Yutuqlarim
                             </Link>
                         </Button>
                         {nextChapter ? (
@@ -301,7 +303,7 @@ export function LevelView({ levelId }: LevelViewProps) {
                             </Button>
                         ) : (
                              <Button size="lg" variant="default" asChild>
-                                <Link href='/dashboard' prefetch>
+                                <Link href='/new?tab=dashboard' prefetch>
                                     Bosh sahifaga qaytish
                                     <ArrowRight className="ml-2 h-5 w-5" />
                                 </Link>
@@ -433,7 +435,7 @@ export function LevelView({ levelId }: LevelViewProps) {
                         <div className="space-y-3">
                              <p className="text-muted-foreground">Tabriklaymiz! Siz imtihondan o'tdingiz va ushbu yutuqni qo'lga kiritdingiz!</p>
                              <Button asChild>
-                                <Link href={`/certificate/${currentChapter.id}`} prefetch>
+                                <Link href={`/new?tab=achievements`} prefetch>
                                    Sertifikatni Ko'rish
                                 </Link>
                              </Button>

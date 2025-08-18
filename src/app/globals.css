@@ -81,31 +81,58 @@
   }
 }
 
-.background-gradient {
-  background-image: linear-gradient(135deg,
-      rgba(173, 216, 230, 0.4) 0%,
-      /* Light Blue */
-      rgba(230, 230, 250, 0.4) 25%,
-      /* Light Pink */
-      rgba(255, 182, 193, 0.4) 50%,
-      /* Light Blue */
-      rgba(173, 216, 230, 0.4) 75%,
-      /* Lavender */
-      rgba(230, 230, 250, 0.4) 100%
-      /* Lavender */
-    );
-  background-size: 400% 400%;
-  animation: gradient-animation 15s ease infinite;
+.sky-background {
+    background: linear-gradient(to bottom, #87CEEB 0%, #f0f8ff 100%);
+    position: relative;
+    overflow: hidden;
 }
 
-@keyframes gradient-animation {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+.sky-background::before {
+    content: '☁';
+    position: absolute;
+    font-size: 100px;
+    color: white;
+    opacity: 0.7;
+    animation: move-clouds 20s linear infinite;
+    top: 10%;
+    left: -100px;
+}
+
+.sky-background::after {
+    content: '☁';
+    position: absolute;
+    font-size: 60px;
+    color: white;
+    opacity: 0.5;
+    animation: move-clouds 30s linear infinite reverse;
+    top: 30%;
+    left: -60px;
+    animation-delay: 5s;
+}
+
+@keyframes move-clouds {
+    from {
+        transform: translateX(-150px);
+    }
+    to {
+        transform: translateX(100vw);
+    }
+}
+
+.stars-background {
+    background-color: #0c0a1f;
+    background-image: 
+        radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+        radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px),
+        radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 40px),
+        radial-gradient(rgba(255,255,255,.4), rgba(255,255,255,.1) 2px, transparent 30px);
+    background-size: 550px 550px, 350px 350px, 250px 250px, 150px 150px;
+    background-position: 0 0, 40px 60px, 130px 270px, 70px 100px;
+    animation: twinkle 10s infinite;
+}
+
+@keyframes twinkle {
+    0% { background-position: 0 0, 40px 60px, 130px 270px, 70px 100px; }
+    50% { background-position: 100px 200px, 80px 100px, 180px 320px, 120px 150px; }
+    100% { background-position: 0 0, 40px 60px, 130px 270px, 70px 100px; }
 }
