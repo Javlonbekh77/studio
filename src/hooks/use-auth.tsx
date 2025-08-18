@@ -116,7 +116,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 const cachedUser = getUserFromLocalStorage(fbUser.uid);
                 if (cachedUser) {
                     setUser(cachedUser);
-                    setIsAdmin(cachedUser.phone === ADMIN_PHONE);
+                    setIsAdmin(cachedUser.phone.replace(/\s/g, '') === ADMIN_PHONE);
                     setLoading(false); // Stop loading early with cached data
                 }
 
@@ -125,7 +125,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     const freshUserData = await fetchUserData(fbUser);
                     if (freshUserData) {
                         setUser(freshUserData);
-                        setIsAdmin(freshUserData.phone === ADMIN_PHONE);
+                        setIsAdmin(freshUserData.phone.replace(/\s/g, '') === ADMIN_PHONE);
                     } else {
                          // If user doesn't exist in DB, sign out
                          await signOut(auth);
@@ -155,8 +155,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(true);
         setError(null);
         try {
+             const cleanPhone = phone.replace(/\s/g, '');
             // Handle admin login separately
-            if (phone.replace(/[^0-9]/g, '').endsWith(ADMIN_PHONE)) {
+            if (cleanPhone.endsWith(ADMIN_PHONE)) {
                 if (password !== 'admin123') {
                     throw new Error("Telefon raqam yoki parol xato.");
                 }
@@ -230,7 +231,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(true);
         setError(null);
         
-        const email = `${data.phone.replace(/[^0-9]/g, '')}@husnixat.app`;
+        const email = `${data.phone.replace(/[^+\d]/g, '')}@husnixat.app`;
 
         try {
             const q = query(collection(db, "users"), where("phone", "==", data.phone));

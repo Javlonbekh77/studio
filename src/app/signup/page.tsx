@@ -23,6 +23,17 @@ export default function SignupPage() {
     const router = useRouter();
     const { toast } = useToast();
 
+    const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        if (value.startsWith('+998 ')) {
+            setPhone(value);
+        } else if (value === '+998' || value.length < 4) {
+            setPhone('+998 ');
+        } else {
+            setPhone('+998 ' + value.replace(/\+998\s*/, ''));
+        }
+    };
+
     const handleSignup = async (e: React.FormEvent) => {
         e.preventDefault();
         clearError();
@@ -44,7 +55,7 @@ export default function SignupPage() {
                 title: "Muvaffaqiyat!",
                 description: "Hisobingiz yaratildi. Xush kelibsiz!",
             });
-            router.push('/dashboard');
+            router.push('/new?tab=dashboard');
         }
     };
 
@@ -75,7 +86,10 @@ export default function SignupPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Telefon raqam</Label>
-              <Input id="phone" type="tel" placeholder="+998 90 123 45 67" required value={phone} onChange={e => setPhone(e.target.value)} disabled={loading} />
+              <Input id="phone" type="tel" placeholder="90 123 45 67" required value={phone} 
+                onFocus={() => { if (!phone) setPhone('+998 '); }}
+                onChange={handlePhoneChange} 
+                disabled={loading} />
             </div>
              <div className="space-y-2">
               <Label htmlFor="age">Yosh</Label>
