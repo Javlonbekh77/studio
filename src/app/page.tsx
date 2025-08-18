@@ -78,7 +78,7 @@ export default function HomePage() {
       <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex justify-between items-center">
         <Link href={user ? "/new" : "/"} className="flex items-center gap-3">
             <Feather className="w-8 h-8 text-primary" />
-            <span className="text-4xl font-bold font-cursive text-primary">
+            <span className="text-4xl font-bold font-cursive text-primary dark:text-primary">
               HusniXat
             </span>
         </Link>
