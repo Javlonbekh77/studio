@@ -60,7 +60,7 @@ function DesktopSidebar() {
       <div className="p-4 border-b">
          <Link href={user ? "/new?tab=dashboard" : "/"} className="flex items-center gap-2 text-foreground hover:text-primary transition-colors">
             <Feather className="w-8 h-8 text-primary" />
-            <h1 className="text-2xl font-bold font-cursive">HusniXat</h1>
+            <h1 className="text-2xl font-bold font-cursive dark:text-primary">HusniXat</h1>
         </Link>
       </div>
       <nav className="flex-1 p-4 space-y-2">
@@ -155,3 +155,5 @@ export default function AppSidebar() {
 
   return isMobile ? <MobileNav /> : <DesktopSidebar />;
 }
+
+    

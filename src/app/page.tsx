@@ -140,7 +140,7 @@ export default function HomePage() {
                 transition={{ duration: 0.7 }}
                 className="font-extrabold tracking-tight text-foreground"
             >
-                <span className="block font-cursive text-6xl sm:text-8xl md:text-9xl mb-4">
+                <span className="block font-cursive text-6xl sm:text-8xl md:text-9xl mb-4 dark:text-primary">
                   HusniXat
                 </span>
                 <FallingAnimation text="yordamida erkin yozishni o'rganing" as="div" className="text-4xl sm:text-5xl flex flex-wrap justify-center" />
@@ -280,5 +280,7 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
 
     
