@@ -58,7 +58,7 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-4">
                     <div>
                         <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground">
-                             <FallingAnimation text={`Xush kelibsiz, ${user?.firstName}!`} />
+                             <FallingAnimation as="div" text={`Xush kelibsiz, ${user?.firstName}!`} />
                         </h1>
                         <p className="text-muted-foreground mt-2 text-md sm:text-lg">O'rganishda davom eting va yangi bo'limlarni oching!</p>
                     </div>
