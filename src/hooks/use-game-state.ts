@@ -210,37 +210,34 @@ const getOrCreateStore = (user: UserData) => {
     return userStores[user.uid];
 };
 
+const dummyStore = create<GameState>(() => ({
+    user: null,
+    totalScore: 0,
+    taskScores: {},
+    currentChapterId: firstChapter.id,
+    currentLevelId: defaultLevelId,
+    currentTaskIndex: 0,
+    unlockedChapters: [],
+    earnedCertificates: [],
+    completeTask: () => {},
+    getCurrentChapter: () => firstChapter,
+    getCurrentLevel: () => firstLevel,
+    getCurrentTask: () => firstLevel.tasks[0],
+    isChapterUnlocked: () => false,
+    isChapterPassed: () => false,
+    areAllChaptersPassed: () => false,
+    isLevelPassed: () => false,
+    getChapterProgress: () => 0,
+    getBestScoreForTask: () => 0,
+    goToTask: () => {},
+    setCurrentLevelId: () => {},
+    resetProgress: () => {},
+}));
+
 export const useGameState = () => {
     const { user, isAdmin } = useAuth();
     
-    const store = React.useMemo(() => {
-        if (user) return getOrCreateStore(user);
-        // Return a dummy store/state for logged-out users to prevent errors
-        return create(() => ({
-            user: null,
-            totalScore: 0,
-            taskScores: {},
-            currentChapterId: firstChapter.id,
-            currentLevelId: defaultLevelId,
-            currentTaskIndex: 0,
-            unlockedChapters: [],
-            earnedCertificates: [],
-            completeTask: () => {},
-            getCurrentChapter: () => firstChapter,
-            getCurrentLevel: () => firstLevel,
-            getCurrentTask: () => firstLevel.tasks[0],
-            isChapterUnlocked: () => false,
-            isChapterPassed: () => false,
-            areAllChaptersPassed: () => false,
-            isLevelPassed: () => false,
-            getChapterProgress: () => 0,
-            getBestScoreForTask: () => 0,
-            goToTask: () => {},
-            setCurrentLevelId: () => {},
-            resetProgress: () => {},
-        }))();
-    }, [user]);
-
+    const store = user ? getOrCreateStore(user) : dummyStore;
     const state = useStore(store);
 
     const isChapterUnlocked = React.useCallback(
