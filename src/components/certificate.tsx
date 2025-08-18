@@ -1,10 +1,10 @@
 
 'use client';
-import { Card } from "./ui/card";
 import { Feather, Award } from 'lucide-react';
 import { format } from "date-fns";
 import { uz } from "date-fns/locale";
 import { Chapter, chapters } from "@/lib/chapters";
+import { cn } from '@/lib/utils';
 
 interface CertificateProps {
     studentName: string;
@@ -38,7 +38,7 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
 
 
     return (
-        <Card className="w-full max-w-none aspect-[1.414] p-2 sm:p-6 md:p-8 bg-white text-gray-800 border-8 border-yellow-400 relative flex flex-col justify-between items-center shadow-2xl bg-gradient-to-br from-slate-50 to-yellow-50/20">
+        <div className="w-full max-w-none aspect-[1.414] p-2 sm:p-6 md:p-8 bg-white text-gray-800 border-8 border-yellow-400 relative flex flex-col justify-between items-center shadow-2xl bg-gradient-to-br from-slate-50 to-yellow-50/20 rounded-lg">
              {/* Decorative corners */}
             <div className="absolute top-1 left-1 w-8 h-8 sm:w-12 sm:h-12 border-t-2 border-l-2 sm:border-t-4 sm:border-l-4 border-yellow-300"></div>
             <div className="absolute top-1 right-1 w-8 h-8 sm:w-12 sm:h-12 border-t-2 border-r-2 sm:border-t-4 sm:border-r-4 border-yellow-300"></div>
@@ -95,7 +95,7 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
                     </div>
                 </div>
             </div>
-        </Card>
+        </div>
     )
 }
     
