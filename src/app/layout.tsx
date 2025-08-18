@@ -6,6 +6,7 @@ import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AuthProvider } from '@/hooks/use-auth.tsx';
 import { AppProvider } from '@/components/app-provider';
+import { SkyBackground } from '@/components/sky-background';
 
 
 const inter = Inter({
@@ -32,11 +33,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="uz" className={`${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
-      <body className="sky-background dark:dark-sky-background">
+      <body className="dark:dark-sky-background">
          <div className="dark:block hidden">
             <div className="stars"></div>
             <div className="stars2"></div>
             <div className="stars3"></div>
+            <div className="shooting-star"></div>
+            <div className="shooting-star"></div>
             <div className="shooting-star"></div>
             <div className="shooting-star"></div>
             <div className="shooting-star"></div>
@@ -49,6 +52,7 @@ export default function RootLayout({
               enableSystem
               disableTransitionOnChange
             >
+              <SkyBackground />
               {children}
             </ThemeProvider>
           </AppProvider>
