@@ -84,7 +84,6 @@
 .sky-background {
     background: linear-gradient(to bottom, #87CEEB 0%, #f0f8ff 100%);
     position: relative;
-    overflow: hidden;
 }
 
 .sky-background::before {
@@ -96,6 +95,7 @@
     animation: move-clouds 20s linear infinite;
     top: 10%;
     left: -100px;
+    z-index: -1;
 }
 
 .sky-background::after {
@@ -108,6 +108,7 @@
     top: 30%;
     left: -60px;
     animation-delay: 5s;
+    z-index: -1;
 }
 
 @keyframes move-clouds {
