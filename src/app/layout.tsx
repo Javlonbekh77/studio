@@ -32,7 +32,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="uz" className={`${inter.variable} ${dancingScript.variable}`} suppressHydrationWarning>
-      <body className="dark:stars-background sky-background">
+      <body className="dark:dark-sky-background sky-background">
+         <div className="dark:block hidden">
+            <div className="stars"></div>
+            <div className="stars2"></div>
+            <div className="stars3"></div>
+            <div className="shooting-star"></div>
+            <div className="shooting-star"></div>
+            <div className="shooting-star"></div>
+        </div>
         <AuthProvider>
           <AppProvider>
             <ThemeProvider
