@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
@@ -30,56 +31,154 @@ import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 const CANVAS_SIZE = 500;
+const VECTOR_SIZE = 64; // For resampling points
+
+interface Point {
+    x: number;
+    y: number;
+}
 
 interface AnalysisResult {
   score: number;
   feedback: string;
 }
 
-const compareImages = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): AnalysisResult => {
-    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
-    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
-
-    if (!templateCtx || !userCtx) return { score: 0, feedback: "Canvas context xatosi." };
-
-    const templateData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height).data;
-    const userData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
+// Vector-based comparison logic
+const getPointsFromCanvas = (canvas: HTMLCanvasElement): Point[] => {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return [];
     
-    let intersection = 0;
-    let userPixels = 0;
-    let templatePixels = 0;
-
-    for (let i = 0; i < templateData.length; i += 4) {
-        const templateAlpha = templateData[i + 3];
-        const userAlpha = userData[i + 3];
-
-        if (userAlpha > 0) {
-            userPixels++;
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const { data, width, height } = imageData;
+    const points: Point[] = [];
+    
+    // Simple sampling - can be improved
+    for (let y = 0; y < height; y += 4) {
+        for (let x = 0; x < width; x += 4) {
+            const alpha = data[(y * width + x) * 4 + 3];
+            if (alpha > 128) {
+                points.push({ x, y });
+            }
         }
-        if (templateAlpha > 0) {
-            templatePixels++;
-        }
-        if (templateAlpha > 0 && userAlpha > 0) {
-            intersection++;
+    }
+    return points;
+};
+
+const resample = (points: Point[], n: number): Point[] => {
+    if (points.length === 0) return Array(n).fill({ x: 0, y: 0 });
+    const newPoints: Point[] = [points[0]];
+    const I = pathLength(points) / (n - 1);
+    let D = 0;
+
+    for (let i = 1; i < points.length; i++) {
+        const d = distance(points[i - 1], points[i]);
+        if ((D + d) >= I) {
+            const qx = points[i - 1].x + ((I - D) / d) * (points[i].x - points[i - 1].x);
+            const qy = points[i - 1].y + ((I - D) / d) * (points[i].y - points[i - 1].y);
+            const q: Point = { x: qx, y: qy };
+            newPoints.push(q);
+            points.splice(i, 0, q);
+            D = 0;
+        } else {
+            D += d;
         }
     }
     
-    if (userPixels === 0) {
-        return { score: 0, feedback: "Iltimos, avval harfni chizing." };
+    // Ensure we have exactly n points
+    while (newPoints.length < n) {
+        newPoints.push(newPoints[newPoints.length - 1]);
+    }
+    
+    return newPoints.slice(0, n);
+};
+
+const pathLength = (points: Point[]): number => {
+    let d = 0;
+    for (let i = 1; i < points.length; i++) {
+        d += distance(points[i - 1], points[i]);
+    }
+    return d;
+};
+
+const distance = (p1: Point, p2: Point): number => {
+    return Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2));
+};
+
+const normalizeVector = (points: Point[]): number[] => {
+    if (points.length === 0) return [];
+    
+    const resampled = resample(points, VECTOR_SIZE);
+    
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    resampled.forEach(p => {
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+    });
+
+    const centroid = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+    const scale = Math.max(maxX - minX, maxY - minY);
+    
+    if (scale === 0) return Array(VECTOR_SIZE * 2).fill(0);
+
+    const vector: number[] = [];
+    resampled.forEach(p => {
+        vector.push((p.x - centroid.x) / scale);
+        vector.push((p.y - centroid.y) / scale);
+    });
+    
+    return vector;
+};
+
+const cosineSimilarity = (vecA: number[], vecB: number[]): number => {
+    if (vecA.length !== vecB.length || vecA.length === 0) return 0;
+    
+    let dotProduct = 0;
+    let magnitudeA = 0;
+    let magnitudeB = 0;
+    
+    for (let i = 0; i < vecA.length; i++) {
+        dotProduct += vecA[i] * vecB[i];
+        magnitudeA += vecA[i] * vecA[i];
+        magnitudeB += vecB[i] * vecB[i];
+    }
+    
+    magnitudeA = Math.sqrt(magnitudeA);
+    magnitudeB = Math.sqrt(magnitudeB);
+    
+    if (magnitudeA === 0 || magnitudeB === 0) return 0;
+    
+    return dotProduct / (magnitudeA * magnitudeB);
+};
+
+
+const compareDrawings = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): AnalysisResult => {
+    const templatePoints = getPointsFromCanvas(templateCanvas);
+    const userPoints = getPointsFromCanvas(userCanvas);
+
+    if (userPoints.length < 10) {
+        return { score: 0, feedback: "Iltimos, harfni to'liqroq chizing." };
     }
 
-    const accuracy = (intersection / templatePixels);
-    const score = Math.min(100, Math.round(accuracy * 100 * 1.2 + 20));
-
+    const templateVector = normalizeVector(templatePoints);
+    const userVector = normalizeVector(userPoints);
+    
+    const similarity = cosineSimilarity(templateVector, userVector);
+    
+    // Scale similarity [0, 1] to score [0, 100]
+    const score = Math.max(0, Math.min(100, Math.round(similarity * 100)));
+    
     let feedback = '';
     if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
-    else if (score >= 85) feedback = "Ajoyib! Juda chiroyli chiqdi!";
+    else if (score >= 85) feedback = "Ajoyib! Harfning shakli deyarli mukammal!";
     else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
-    else if (score >= 50) feedback = "Yomon emas! Harfning umumiy shakliga va o'lchamiga ko'proq e'tibor bering.";
+    else if (score >= 50) feedback = "Yomon emas! Harfning shakliga ko'proq e'tibor bering.";
     else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
-    
+
     return { score, feedback };
 };
+
 
 interface LevelViewProps {
     levelId: string;
@@ -207,7 +306,7 @@ export function LevelView({ levelId }: LevelViewProps) {
             throw new Error("Canvas element topilmadi.");
         }
         
-        const result = compareImages(templateCanvas, userCanvas);
+        const result = compareDrawings(templateCanvas, userCanvas);
         setAnalysis(result);
         completeTask(result.score);
         
