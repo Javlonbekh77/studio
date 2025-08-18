@@ -98,5 +98,4 @@ export function Certificate({ studentName, chapterTitle, date, isFinal = false }
         </Card>
     )
 }
-
     
