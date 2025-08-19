@@ -43,7 +43,7 @@ export function LevelView({ levelId }: LevelViewProps) {
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(15);
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<EvalResult | null>(null);
+  const [analysis, setAnalysis] = useState<EvalResult & { overallSimilarity?: number } | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const { width, height } = useWindowSize();
   const [showCertificateView, setShowCertificateView] = useState(false);
@@ -84,8 +84,9 @@ export function LevelView({ levelId }: LevelViewProps) {
   }, [levelId, currentLevelId, setCurrentLevelId]);
 
   useEffect(() => {
+    if (!currentChapterId) return;
     const isExamFinished = isChapterPassed(currentChapterId);
-    if (isExam && isExamFinished) {
+     if (isExam && isExamFinished) {
         setShowCertificateView(true);
     } else if (levelId === currentLevelId) {
         handleClear(false);
@@ -173,11 +174,14 @@ export function LevelView({ levelId }: LevelViewProps) {
             strokePoints: strokePoints,
             canvasSize: { w: CANVAS_SIZE, h: CANVAS_SIZE },
         });
+
+        const overallSimilarity = Math.round(result.coverage * 100);
+        const finalScore = Math.round((result.score + overallSimilarity) / 2);
         
-        setAnalysis(result);
-        completeTask(result.score);
+        setAnalysis({ ...result, score: finalScore, overallSimilarity });
+        completeTask(finalScore);
         
-        if (result.score >= LEVEL_PASS_THRESHOLD) {
+        if (finalScore >= LEVEL_PASS_THRESHOLD) {
             playSound('success');
             setShowConfetti(true);
             
@@ -392,6 +396,15 @@ export function LevelView({ levelId }: LevelViewProps) {
                         <span className="text-destructive">Xato: {Math.round(analysis.overflow * 100)}%</span>
                     </div>
                 </Alert>
+                {analysis.overallSimilarity !== undefined && (
+                     <Alert variant="default" className="border-blue-500/50 text-blue-700 [&>svg]:text-blue-700">
+                         <Sparkles className="h-4 w-4" />
+                        <AlertTitle>Umumiy o'xshashlik</AlertTitle>
+                        <AlertDescription>
+                            Chizmangizning andozaga umumiy o'xshashlik darajasi: {analysis.overallSimilarity}%.
+                        </AlertDescription>
+                     </Alert>
+                )}
             </div>
         )}
             
