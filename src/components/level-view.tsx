@@ -32,140 +32,174 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 const CANVAS_SIZE = 500;
 
+
+type CompareOptions = {
+  binThreshold?: number;
+  toleranceRadius?: number;
+  maxShift?: number;
+  weights?: { coverage: number; overflow: number; smoothness: number };
+  strokePoints?: Array<{x:number,y:number}>;
+};
+
 interface AnalysisResult {
   score: number;
+  coverage: number;
+  overflow: number;
+  smoothness: number;
+  shift: {dx:number, dy:number};
   feedback: string;
+};
+
+
+function getBinaryMask(canvas: HTMLCanvasElement, thr = 20): Uint8Array {
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const mask = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    const a = data[i+3];
+    mask[p] = a > thr ? 1 : 0;
+  }
+  return mask;
 }
 
-// Get all non-transparent pixel coordinates from a canvas
-const getPixelCoordinates = (imageData: ImageData): { x: number, y: number }[] => {
-    const coords = [];
-    for (let i = 0; i < imageData.data.length; i += 4) {
-        if (imageData.data[i + 3] > 0) { // Check alpha channel
-            const x = (i / 4) % imageData.width;
-            const y = Math.floor((i / 4) / imageData.width);
-            coords.push({ x, y });
+function dilateMask(mask: Uint8Array, w: number, h: number, r: number): Uint8Array {
+  if (r <= 0) return mask.slice();
+  const out = new Uint8Array(w*h);
+  const r2 = r*r;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let on = 0;
+      if (mask[y*w + x]) { out[y*w + x] = 1; continue; }
+      for (let dy = -r; dy <= r && !on; dy++) {
+        const yy = y + dy; if (yy < 0 || yy >= h) continue;
+        for (let dx = -r; dx <= r; dx++) {
+          if (dx*dx + dy*dy > r2) continue;
+          const xx = x + dx; if (xx < 0 || xx >= w) continue;
+          if (mask[yy*w + xx]) { on = 1; break; }
         }
+      }
+      out[y*w + x] = on;
     }
-    return coords;
-};
+  }
+  return out;
+}
 
-// Calculate the center of mass for a set of coordinates
-const getCenterOfMass = (coords: { x: number, y: number }[]): { x: number, y: number } => {
-    if (coords.length === 0) return { x: 0, y: 0 };
-    const sum = coords.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
-    return {
-        x: sum.x / coords.length,
-        y: sum.y / coords.length
-    };
-};
-
-const compareDrawings = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): AnalysisResult => {
-    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
-    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
-
-    if (!templateCtx || !userCtx) {
-        return { score: 0, feedback: "Tahlil qilish uchun canvas topilmadi." };
+function shiftMask(mask: Uint8Array, w:number, h:number, dx:number, dy:number): Uint8Array {
+  const out = new Uint8Array(w*h);
+  for (let y=0; y<h; y++){
+    const yy = y + dy; if (yy < 0 || yy >= h) continue;
+    for (let x=0; x<w; x++){
+      const xx = x + dx; if (xx < 0 || xx >= w) continue;
+      out[yy*w + xx] = mask[y*w + x];
     }
+  }
+  return out;
+}
 
-    const templateImageData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height);
-    let userImageData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height);
+function sum(mask: Uint8Array): number {
+  let s = 0; for (let i=0;i<mask.length;i++) s += mask[i]; return s;
+}
 
-    const templateCoords = getPixelCoordinates(templateImageData);
-    const userCoords = getPixelCoordinates(userImageData);
+function intersectionArea(a: Uint8Array, b: Uint8Array): number {
+  let s = 0; for (let i=0;i<a.length;i++) s += (a[i] & b[i]);
+  return s;
+}
 
-    if (userCoords.length < 20) {
-        return { score: 0, feedback: "Iltimos, harfni to'liqroq chizing." };
+function coverageMetric(tmpl: Uint8Array, userDil: Uint8Array): number {
+  const A = sum(tmpl); if (A === 0) return 0;
+  return intersectionArea(tmpl, userDil) / A;
+}
+
+function overflowMetric(user: Uint8Array, tmplDil: Uint8Array): number {
+  const U = sum(user); if (U === 0) return 1;
+  let outside = 0;
+  for (let i=0;i<user.length;i++) if (user[i] && !tmplDil[i]) outside++;
+  return outside / U;
+}
+
+function smoothnessMetric(points: Array<{x:number,y:number}>): number {
+  if (!points || points.length < 3) return 1;
+  let sumAng = 0, cnt = 0, len = 0;
+  for (let i=2;i<points.length;i++){
+    const a = points[i-2], b = points[i-1], c = points[i];
+    const v1x = b.x - a.x, v1y = b.y - a.y;
+    const v2x = c.x - b.x, v2y = c.y - b.y;
+    const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+    if (l1 === 0 || l2 === 0) continue;
+    const cos = (v1x*v2x + v1y*v2y) / (l1*l2);
+    const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
+    sumAng += ang; cnt++; len += l2;
+  }
+  if (cnt === 0) return 1;
+  const avgTurn = sumAng / cnt;
+  const norm = Math.max(0, 1 - avgTurn / (Math.PI/2));
+  const lengthFactor = Math.min(1, len / 300);
+  return 0.5*norm + 0.5*lengthFactor;
+}
+
+const compareDrawings = (
+  templateCanvas: HTMLCanvasElement,
+  userCanvas: HTMLCanvasElement,
+  opts: CompareOptions = {}
+): AnalysisResult => {
+  const w = templateCanvas.width, h = templateCanvas.height;
+  const {
+    binThreshold = 20,
+    toleranceRadius = 6,
+    maxShift = 4,
+    weights = { coverage: 0.6, overflow: 0.3, smoothness: 0.1 },
+    strokePoints
+  } = opts;
+  
+  const userMask = getBinaryMask(userCanvas, binThreshold);
+  if (sum(userMask) < 20) {
+      return { score: 0, coverage: 0, overflow: 1, smoothness: 0, shift: {dx:0, dy:0}, feedback: "Iltimos, harfni to'liqroq chizing." };
+  }
+
+  const tmpl = getBinaryMask(templateCanvas, binThreshold);
+
+  const userDil = dilateMask(userMask, w, h, toleranceRadius);
+  const tmplDil = dilateMask(tmpl, w, h, toleranceRadius);
+
+  let best = {dx:0, dy:0, cov:-1};
+  for (let dy = -maxShift; dy <= maxShift; dy++) {
+    for (let dx = -maxShift; dx <= maxShift; dx++) {
+      const cov = coverageMetric(tmpl, shiftMask(userDil, w, h, dx, dy));
+      if (cov > best.cov) best = {dx, dy, cov};
     }
-    if (templateCoords.length === 0) {
-        return { score: 0, feedback: "Andoza topilmadi." };
-    }
-    
-    // --- Center Alignment ---
-    const templateCenter = getCenterOfMass(templateCoords);
-    const userCenter = getCenterOfMass(userCoords);
-    const dx = templateCenter.x - userCenter.x;
-    const dy = templateCenter.y - userCenter.y;
-    
-    // Create a new canvas to draw the translated user image
-    const translatedUserCanvas = document.createElement('canvas');
-    translatedUserCanvas.width = userCanvas.width;
-    translatedUserCanvas.height = userCanvas.height;
-    const translatedUserCtx = translatedUserCanvas.getContext('2d', { willReadFrequently: true });
-    if (!translatedUserCtx) {
-         return { score: 0, feedback: "Vaqtinchalik canvas yaratib bo'lmadi."};
-    }
-    
-    // Draw the user's image shifted to the template's center
-    translatedUserCtx.putImageData(userImageData, dx, dy);
-    const alignedUserImageData = translatedUserCtx.getImageData(0, 0, translatedUserCanvas.width, translatedUserCanvas.height);
-    // --- End Center Alignment ---
+  }
 
+  const userDilShifted = shiftMask(userDil, w, h, best.dx, best.dy);
+  const tmplDilShifted = shiftMask(tmplDil, w, h, -best.dx, -best.dy); 
 
-    let intersection = 0;
-    let union = 0;
-    const tolerance = 5; // Pixel tolerance radius
+  const coverage = coverageMetric(tmpl, userDilShifted);
+  const overflow = overflowMetric(userMask, tmplDilShifted);
+  const smoothness = strokePoints ? smoothnessMetric(strokePoints) : 1;
 
-    const templateData = templateImageData.data;
-    const userData = alignedUserImageData.data;
-    const width = templateCanvas.width;
+  const raw =
+    weights.coverage * coverage +
+    weights.overflow * (1 - overflow) +
+    weights.smoothness * smoothness;
+  
+  const score = Math.max(0, Math.min(100, raw * 100));
 
-    const templatePixelSet = new Set(templateCoords.map(p => `${p.x},${p.y}`));
+  let feedback = '';
+  if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
+  else if (score >= 85) feedback = "Ajoyib! Harfning shakli deyarli mukammal!";
+  else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
+  else if (score >= 50) feedback = "Yomon emas! Andozadan tashqariga chiqmaslikka va shaklni to'liqroq qoplashga harakat qiling.";
+  else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
 
-    // More forgiving comparison
-    for (let y = 0; y < templateCanvas.height; y++) {
-        for (let x = 0; x < templateCanvas.width; x++) {
-            const i = (y * width + x) * 4;
-            const templateHasPixel = templateData[i + 3] > 0;
-            let userHasPixelNearby = false;
-            
-            // Check if user has a pixel in the tolerance window around (x, y)
-            if (userData[i + 3] > 0) {
-                userHasPixelNearby = true;
-            } else {
-                 // Check neighbors if current pixel is empty
-                 for (let ny = -tolerance; ny <= tolerance; ny++) {
-                    for (let nx = -tolerance; nx <= tolerance; nx++) {
-                        const checkX = x + nx;
-                        const checkY = y + ny;
-                        if (checkX >= 0 && checkX < width && checkY >= 0 && checkY < templateCanvas.height) {
-                            const ni = (checkY * width + checkX) * 4;
-                            if (userData[ni + 3] > 0) {
-                                userHasPixelNearby = true;
-                                break;
-                            }
-                        }
-                    }
-                    if (userHasPixelNearby) break;
-                }
-            }
-            
-            if (templateHasPixel && userHasPixelNearby) {
-                intersection++;
-            }
-            if (templateHasPixel || userHasPixelNearby) {
-                union++;
-            }
-        }
-    }
-
-
-    if (union === 0) {
-        return { score: 0, feedback: "Chizma bo'sh." };
-    }
-
-    const similarity = intersection / union;
-    const score = Math.max(0, Math.min(100, Math.round(similarity * 100)));
-
-    let feedback = '';
-    if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
-    else if (score >= 85) feedback = "Ajoyib! Harfning shakli deyarli mukammal!";
-    else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
-    else if (score >= 50) feedback = "Yomon emas! Harfning shakliga ko'proq e'tibor bering.";
-    else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
-
-    return { score, feedback };
-};
+  return {
+    score: score,
+    coverage,
+    overflow,
+    smoothness,
+    shift: {dx: best.dx, dy: best.dy},
+    feedback
+  };
+}
 
 
 interface LevelViewProps {
@@ -294,7 +328,11 @@ export function LevelView({ levelId }: LevelViewProps) {
             throw new Error("Canvas element topilmadi.");
         }
         
-        const result = compareDrawings(templateCanvas, userCanvas);
+        const result = compareDrawings(templateCanvas, userCanvas, {
+            toleranceRadius: Math.round(strokeWidth / 2) + 3,
+            maxShift: 5,
+        });
+        
         setAnalysis(result);
         completeTask(result.score);
         
@@ -504,6 +542,10 @@ export function LevelView({ levelId }: LevelViewProps) {
                     <AlertTitle>Natija ( {Math.round(analysis.score)} / 100 )</AlertTitle>
                     <AlertDescription>
                         {analysis.feedback}
+                         <div className='text-xs mt-2 text-muted-foreground'>
+                            Andozani qoplash: {Math.round(analysis.coverage * 100)}% | 
+                            Tashqariga chiqish: {Math.round(analysis.overflow * 100)}%
+                        </div>
                     </AlertDescription>
                 </Alert>
             </div>
