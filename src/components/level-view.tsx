@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
@@ -282,10 +281,12 @@ export function LevelView({ levelId }: LevelViewProps) {
         const fontSize = isExam ? '150px' : '250px';
         ctx.font = `${fontSize} var(--font-cursive)`;
         ctx.fillStyle = 'black';
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = strokeWidth;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         
-        ctx.fillText(displayContent, width / 2, height / 2);
+        ctx.strokeText(displayContent, width / 2, height / 2);
         resolve();
     });
   };
@@ -459,7 +460,10 @@ export function LevelView({ levelId }: LevelViewProps) {
                             y="50%"
                             dy="0.35em"
                             textAnchor="middle"
-                            className={`fill-gray-200 dark:fill-gray-700 font-cursive ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
+                            className={`font-cursive fill-none stroke-gray-300 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
+                            strokeWidth={strokeWidth}
+                            strokeLinejoin="round"
+                            strokeLinecap="round"
                             >
                             {displayContent}
                         </text>
@@ -554,6 +558,10 @@ export function LevelView({ levelId }: LevelViewProps) {
                             <p>
                                 <span className='font-semibold'>Tashqariga chiqish:</span> {Math.round(analysis.overflow * 100)}%
                                  <em className="ml-1 text-gray-500">(chiziqlaringiz namunadan qanchalik chetga chiqqani)</em>
+                            </p>
+                             <p>
+                                <span className='font-semibold'>Silliqlik:</span> {Math.round(analysis.smoothness * 100)}%
+                                 <em className="ml-1 text-gray-500">(chiziqlaringiz qanchalik tekis va titroqsiz ekanligi)</em>
                             </p>
                         </div>
                     </AlertDescription>
