@@ -32,7 +32,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 const CANVAS_SIZE = 500;
 
-
+// User-provided advanced comparison algorithm
 type CompareOptions = {
   binThreshold?: number;
   toleranceRadius?: number;
@@ -49,7 +49,6 @@ interface AnalysisResult {
   shift: {dx:number, dy:number};
   feedback: string;
 };
-
 
 function getBinaryMask(canvas: HTMLCanvasElement, thr = 20): Uint8Array {
   const w = canvas.width, h = canvas.height;
@@ -323,6 +322,7 @@ export function LevelView({ levelId }: LevelViewProps) {
 
         const userCanvas = canvasRef.current.getCanvasElement();
         const templateCanvas = templateCanvasRef.current;
+        const strokePoints = canvasRef.current.getStrokePoints();
 
         if (!userCanvas || !templateCanvas) {
             throw new Error("Canvas element topilmadi.");
@@ -331,6 +331,7 @@ export function LevelView({ levelId }: LevelViewProps) {
         const result = compareDrawings(templateCanvas, userCanvas, {
             toleranceRadius: Math.round(strokeWidth / 2) + 3,
             maxShift: 5,
+            strokePoints: strokePoints,
         });
         
         setAnalysis(result);
@@ -618,5 +619,3 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
-
-    
