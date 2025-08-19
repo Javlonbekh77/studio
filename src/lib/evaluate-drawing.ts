@@ -1,3 +1,4 @@
+
 // src/lib/evaluate-drawing.ts
 export type Point = { x: number; y: number };
 
@@ -35,7 +36,7 @@ export function evaluateDrawing(
 
   const alphaThr = opts.alphaThreshold ?? 20;
   const tol = Math.max(1, opts.tolerancePx ?? 6);
-  const weights = opts.weights ?? { coverage: 0.6, overflow: 0.15, smoothness: 0.25 };
+  const weights = opts.weights ?? { coverage: 0.7, overflow: 0.2, smoothness: 0.1 };
 
   // --- 1) Binary masklar (1 = siyoh bor, 0 = yo‘q)
   const T = getBinaryMask(templateCanvas, alphaThr); // Uint8Array, size w*h
