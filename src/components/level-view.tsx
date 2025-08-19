@@ -34,172 +34,60 @@ import { toPng } from 'html-to-image';
 
 const CANVAS_SIZE = 500;
 
-type CompareOptions = {
-  binThreshold?: number;
-  toleranceRadius?: number;
-  maxShift?: number;
-  weights?: { coverage: number; overflow: number; smoothness: number };
-  strokePoints?: Array<{x:number,y:number}>;
-};
-
 interface AnalysisResult {
-  score: number;
-  coverage: number;
-  overflow: number;
-  smoothness: number;
-  shift: {dx:number, dy:number};
-  feedback: string;
-};
-
-function getBinaryMask(canvas: HTMLCanvasElement, thr = 20): Uint8Array {
-  const w = canvas.width, h = canvas.height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  const { data } = ctx.getImageData(0, 0, w, h);
-  const mask = new Uint8Array(w * h);
-  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-    const a = data[i+3];
-    mask[p] = a > thr ? 1 : 0;
-  }
-  return mask;
-}
-
-function dilateMask(mask: Uint8Array, w: number, h: number, r: number): Uint8Array {
-  if (r <= 0) return mask.slice();
-  const out = new Uint8Array(w*h);
-  const r2 = r*r;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let on = 0;
-      if (mask[y*w + x]) { out[y*w + x] = 1; continue; }
-      for (let dy = -r; dy <= r && !on; dy++) {
-        const yy = y + dy; if (yy < 0 || yy >= h) continue;
-        for (let dx = -r; dx <= r; dx++) {
-          if (dx*dx + dy*dy > r2) continue;
-          const xx = x + dx; if (xx < 0 || xx >= w) continue;
-          if (mask[yy*w + xx]) { on = 1; break; }
-        }
-      }
-      out[y*w + x] = on;
-    }
-  }
-  return out;
-}
-
-function shiftMask(mask: Uint8Array, w:number, h:number, dx:number, dy:number): Uint8Array {
-  const out = new Uint8Array(w*h);
-  for (let y=0; y<h; y++){
-    const yy = y + dy; if (yy < 0 || yy >= h) continue;
-    for (let x=0; x<w; x++){
-      const xx = x + dx; if (xx < 0 || xx >= w) continue;
-      out[yy*w + xx] = mask[y*w + x];
-    }
-  }
-  return out;
-}
-
-function sum(mask: Uint8Array): number {
-  let s = 0; for (let i=0;i<mask.length;i++) s += mask[i]; return s;
-}
-
-function intersectionArea(a: Uint8Array, b: Uint8Array): number {
-  let s = 0; for (let i=0;i<a.length;i++) s += (a[i] & b[i]);
-  return s;
-}
-
-function coverageMetric(tmpl: Uint8Array, userDil: Uint8Array): number {
-  const A = sum(tmpl); if (A === 0) return 0;
-  return intersectionArea(tmpl, userDil) / A;
-}
-
-function overflowMetric(user: Uint8Array, tmplDil: Uint8Array): number {
-  const U = sum(user); if (U === 0) return 1;
-  let outside = 0;
-  for (let i=0;i<user.length;i++) if (user[i] && !tmplDil[i]) outside++;
-  return outside / U;
-}
-
-function smoothnessMetric(points: Array<{x:number,y:number}>): number {
-  if (!points || points.length < 3) return 1;
-  let sumAng = 0, cnt = 0, len = 0;
-  for (let i=2;i<points.length;i++){
-    const a = points[i-2], b = points[i-1], c = points[i];
-    const v1x = b.x - a.x, v1y = b.y - a.y;
-    const v2x = c.x - b.x, v2y = c.y - b.y;
-    const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
-    if (l1 === 0 || l2 === 0) continue;
-    const cos = (v1x*v2x + v1y*v2y) / (l1*l2);
-    const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
-    sumAng += ang; cnt++; len += l2;
-  }
-  if (cnt === 0) return 1;
-  const avgTurn = sumAng / cnt;
-  const norm = Math.max(0, 1 - avgTurn / (Math.PI/2));
-  const lengthFactor = Math.min(1, len / 300);
-  return 0.5*norm + 0.5*lengthFactor;
+    score: number;
+    feedback: string;
 }
 
 const compareDrawings = (
   templateCanvas: HTMLCanvasElement,
-  userCanvas: HTMLCanvasElement,
-  opts: CompareOptions = {}
+  userCanvas: HTMLCanvasElement
 ): AnalysisResult => {
-  const w = templateCanvas.width, h = templateCanvas.height;
-  const {
-    binThreshold = 20,
-    toleranceRadius = 6,
-    maxShift = 4,
-    weights = { coverage: 0.6, overflow: 0.3, smoothness: 0.1 },
-    strokePoints
-  } = opts;
-  
-  const userMask = getBinaryMask(userCanvas, binThreshold);
-  if (sum(userMask) < 20) {
-      return { score: 0, coverage: 0, overflow: 1, smoothness: 0, shift: {dx:0, dy:0}, feedback: "Iltimos, harfni to'liqroq chizing." };
-  }
+    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
+    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
 
-  const tmpl = getBinaryMask(templateCanvas, binThreshold);
-
-  const userDil = dilateMask(userMask, w, h, toleranceRadius);
-  const tmplDil = dilateMask(tmpl, w, h, toleranceRadius);
-
-  let best = {dx:0, dy:0, cov:-1};
-  for (let dy = -maxShift; dy <= maxShift; dy++) {
-    for (let dx = -maxShift; dx <= maxShift; dx++) {
-      const cov = coverageMetric(tmpl, shiftMask(userDil, w, h, dx, dy));
-      if (cov > best.cov) best = {dx, dy, cov};
+    if (!templateCtx || !userCtx) {
+        return { score: 0, feedback: "Canvas kontekstini olishda xatolik." };
     }
-  }
 
-  const userDilShifted = shiftMask(userDil, w, h, best.dx, best.dy);
-  const tmplDilShifted = shiftMask(tmplDil, w, h, -best.dx, -best.dy); 
+    const templateData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height).data;
+    const userData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
+    
+    let intersection = 0;
+    let union = 0;
+    let userPixels = 0;
 
-  const coverage = coverageMetric(tmpl, userDilShifted);
-  const overflow = overflowMetric(userMask, tmplDilShifted);
-  const smoothness = strokePoints ? smoothnessMetric(strokePoints) : 1;
+    for (let i = 0; i < templateData.length; i += 4) {
+        const templateAlpha = templateData[i + 3] > 0;
+        const userAlpha = userData[i + 3] > 0;
+        
+        if (templateAlpha && userAlpha) {
+            intersection++;
+        }
+        if (templateAlpha || userAlpha) {
+            union++;
+        }
+        if(userAlpha) {
+            userPixels++;
+        }
+    }
 
-  const raw =
-    weights.coverage * coverage +
-    weights.overflow * (1 - overflow) +
-    weights.smoothness * smoothness;
-  
-  const score = Math.max(0, Math.min(100, raw * 100));
+    if (union === 0) {
+        return { score: 0, feedback: "Iltimos, harfni to'liqroq chizing." }; // Avoid division by zero
+    }
+    
+    const jaccardIndex = intersection / union;
+    const score = Math.min(100, Math.max(0, jaccardIndex * 100));
 
-  let feedback = '';
-  if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
-  else if (score >= 85) feedback = "Ajoyib! Harfning shakli deyarli mukammal!";
-  else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
-  else if (score >= 50) feedback = "Yomon emas! Andozadan tashqariga chiqmaslikka va shaklni to'liqroq qoplashga harakat qiling.";
-  else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
-
-  return {
-    score: score,
-    coverage,
-    overflow,
-    smoothness,
-    shift: {dx: best.dx, dy: best.dy},
-    feedback
-  };
-}
+    let feedback = '';
+    if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
+    else if (score >= 85) feedback = "Ajoyib! Harfning shakli deyarli mukammal!";
+    else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
+    else if (score >= 50) feedback = "Yomon emas! Andozadan tashqariga chiqmaslikka va shaklni to'liqroq qoplashga harakat qiling.";
+    else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
+    
+    return { score, feedback };
+};
 
 
 interface LevelViewProps {
@@ -330,17 +218,12 @@ export function LevelView({ levelId }: LevelViewProps) {
     try {
         const templateCanvas = await getTemplateCanvas();
         const userCanvas = canvasRef.current.getCanvasElement();
-        const strokePoints = canvasRef.current.getStrokePoints();
 
         if (!userCanvas) {
             throw new Error("Canvas element topilmadi.");
         }
         
-        const result = compareDrawings(templateCanvas, userCanvas, {
-            toleranceRadius: Math.round(strokeWidth / 2) + 3,
-            maxShift: 5,
-            strokePoints: strokePoints,
-        });
+        const result = compareDrawings(templateCanvas, userCanvas);
         
         setAnalysis(result);
         completeTask(result.score);
@@ -462,20 +345,11 @@ export function LevelView({ levelId }: LevelViewProps) {
                         aria-label="Drawing area"
                     >
                         <div ref={templateContainerRef} className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                             <svg width="100%" height="100%" viewBox="0 0 400 400" className="absolute inset-0 pointer-events-none">
-                                <text
-                                    x="50%"
-                                    y="50%"
-                                    dy="0.35em"
-                                    textAnchor="middle"
-                                    className={`font-cursive fill-none stroke-gray-400 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
-                                    strokeWidth="20"
-                                    strokeLinejoin="round"
-                                    strokeLinecap="round"
-                                >
-                                    {displayContent}
-                                </text>
-                            </svg>
+                            <span 
+                                className={`font-cursive text-gray-300 select-none ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
+                            >
+                                {displayContent}
+                            </span>
                         </div>
                         
                         <DrawingCanvas 
@@ -559,20 +433,6 @@ export function LevelView({ levelId }: LevelViewProps) {
                     <AlertTitle>Natija ( {Math.round(analysis.score)} / 100 )</AlertTitle>
                     <AlertDescription>
                         {analysis.feedback}
-                         <div className='text-xs mt-2 text-muted-foreground space-y-1'>
-                            <p>
-                                <span className='font-semibold'>Andozani qoplash:</span> {Math.round(analysis.coverage * 100)}% 
-                                <em className="ml-1 text-gray-500">(namunaning qanchalik to'g'ri qoplaganingiz)</em>
-                            </p>
-                            <p>
-                                <span className='font-semibold'>Tashqariga chiqish:</span> {Math.round(analysis.overflow * 100)}%
-                                 <em className="ml-1 text-gray-500">(chiziqlaringiz namunadan qanchalik chetga chiqqani)</em>
-                            </p>
-                             <p>
-                                <span className='font-semibold'>Silliqlik:</span> {Math.round(analysis.smoothness * 100)}%
-                                 <em className="ml-1 text-gray-500">(chiziqlaringiz qanchalik tekis va titroqsiz ekanligi)</em>
-                            </p>
-                        </div>
                     </AlertDescription>
                 </Alert>
             </div>
@@ -645,3 +505,5 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
+
+    
