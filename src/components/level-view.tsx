@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
@@ -282,7 +283,7 @@ export function LevelView({ levelId }: LevelViewProps) {
         ctx.font = `${fontSize} var(--font-cursive)`;
         ctx.fillStyle = 'black';
         ctx.strokeStyle = 'black';
-        ctx.lineWidth = strokeWidth;
+        ctx.lineWidth = 20; // Use fixed width for template
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         
@@ -460,8 +461,8 @@ export function LevelView({ levelId }: LevelViewProps) {
                             y="50%"
                             dy="0.35em"
                             textAnchor="middle"
-                            className={`font-cursive fill-none stroke-gray-300 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
-                            strokeWidth={strokeWidth}
+                            className={`font-cursive fill-none stroke-gray-400 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
+                            strokeWidth="20"
                             strokeLinejoin="round"
                             strokeLinecap="round"
                             >
@@ -636,3 +637,5 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
+
+    
