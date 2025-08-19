@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
@@ -71,6 +72,11 @@ export function LevelView({ levelId }: LevelViewProps) {
     setCurrentLevelId,
   } = useGameState();
 
+  const currentChapter = getCurrentChapter();
+  const currentLevel = getCurrentLevel();
+  const currentTask = getCurrentTask();
+  const isExam = currentLevel?.id.includes('word') ?? false;
+
   useEffect(() => {
     if (levelId && levelId !== currentLevelId) {
         setCurrentLevelId(levelId);
@@ -86,18 +92,13 @@ export function LevelView({ levelId }: LevelViewProps) {
         setAnalysis(null);
         setShowCertificateView(false);
     }
-  }, [currentLevelId, currentTaskIndex, levelId]);
-
-  const currentChapter = getCurrentChapter();
-  const currentLevel = getCurrentLevel();
-  const currentTask = getCurrentTask();
+  }, [currentLevelId, currentTaskIndex, levelId, isExam, currentChapterId, isChapterPassed]);
   
   if (!currentChapter || !currentLevel || !currentTask || levelId !== currentLevelId || !user) {
     return <LevelLoading />;
   }
 
   const displayContent = currentTask.content;
-  const isExam = currentLevel.id.includes('word');
   
   const chapterIndex = chapters.findIndex(c => c.id === currentChapterId);
   const nextChapter = (chapterIndex !== -1 && chapterIndex < chapters.length - 1) ? chapters[chapterIndex + 1] : null;
@@ -461,3 +462,5 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
+
+    
