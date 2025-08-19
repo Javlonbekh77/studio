@@ -37,7 +37,29 @@ interface AnalysisResult {
   feedback: string;
 }
 
-// Pixel-based comparison logic using Jaccard Index
+// Get all non-transparent pixel coordinates from a canvas
+const getPixelCoordinates = (imageData: ImageData): { x: number, y: number }[] => {
+    const coords = [];
+    for (let i = 0; i < imageData.data.length; i += 4) {
+        if (imageData.data[i + 3] > 0) { // Check alpha channel
+            const x = (i / 4) % imageData.width;
+            const y = Math.floor((i / 4) / imageData.width);
+            coords.push({ x, y });
+        }
+    }
+    return coords;
+};
+
+// Calculate the center of mass for a set of coordinates
+const getCenterOfMass = (coords: { x: number, y: number }[]): { x: number, y: number } => {
+    if (coords.length === 0) return { x: 0, y: 0 };
+    const sum = coords.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
+    return {
+        x: sum.x / coords.length,
+        y: sum.y / coords.length
+    };
+};
+
 const compareDrawings = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanvasElement): AnalysisResult => {
     const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
     const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
@@ -46,35 +68,90 @@ const compareDrawings = (templateCanvas: HTMLCanvasElement, userCanvas: HTMLCanv
         return { score: 0, feedback: "Tahlil qilish uchun canvas topilmadi." };
     }
 
-    const templateData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height).data;
-    const userData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
+    const templateImageData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height);
+    let userImageData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height);
+
+    const templateCoords = getPixelCoordinates(templateImageData);
+    const userCoords = getPixelCoordinates(userImageData);
+
+    if (userCoords.length < 20) {
+        return { score: 0, feedback: "Iltimos, harfni to'liqroq chizing." };
+    }
+    if (templateCoords.length === 0) {
+        return { score: 0, feedback: "Andoza topilmadi." };
+    }
+    
+    // --- Center Alignment ---
+    const templateCenter = getCenterOfMass(templateCoords);
+    const userCenter = getCenterOfMass(userCoords);
+    const dx = templateCenter.x - userCenter.x;
+    const dy = templateCenter.y - userCenter.y;
+    
+    // Create a new canvas to draw the translated user image
+    const translatedUserCanvas = document.createElement('canvas');
+    translatedUserCanvas.width = userCanvas.width;
+    translatedUserCanvas.height = userCanvas.height;
+    const translatedUserCtx = translatedUserCanvas.getContext('2d', { willReadFrequently: true });
+    if (!translatedUserCtx) {
+         return { score: 0, feedback: "Vaqtinchalik canvas yaratib bo'lmadi."};
+    }
+    
+    // Draw the user's image shifted to the template's center
+    translatedUserCtx.putImageData(userImageData, dx, dy);
+    const alignedUserImageData = translatedUserCtx.getImageData(0, 0, translatedUserCanvas.width, translatedUserCanvas.height);
+    // --- End Center Alignment ---
+
 
     let intersection = 0;
     let union = 0;
-    let userPixels = 0;
+    const tolerance = 5; // Pixel tolerance radius
 
-    for (let i = 0; i < templateData.length; i += 4) {
-        const templateAlpha = templateData[i + 3] > 128;
-        const userAlpha = userData[i + 3] > 128;
+    const templateData = templateImageData.data;
+    const userData = alignedUserImageData.data;
+    const width = templateCanvas.width;
 
-        if (userAlpha) {
-            userPixels++;
-        }
+    const templatePixelSet = new Set(templateCoords.map(p => `${p.x},${p.y}`));
 
-        if (templateAlpha && userAlpha) {
-            intersection++;
-        }
-        if (templateAlpha || userAlpha) {
-            union++;
+    // More forgiving comparison
+    for (let y = 0; y < templateCanvas.height; y++) {
+        for (let x = 0; x < templateCanvas.width; x++) {
+            const i = (y * width + x) * 4;
+            const templateHasPixel = templateData[i + 3] > 0;
+            let userHasPixelNearby = false;
+            
+            // Check if user has a pixel in the tolerance window around (x, y)
+            if (userData[i + 3] > 0) {
+                userHasPixelNearby = true;
+            } else {
+                 // Check neighbors if current pixel is empty
+                 for (let ny = -tolerance; ny <= tolerance; ny++) {
+                    for (let nx = -tolerance; nx <= tolerance; nx++) {
+                        const checkX = x + nx;
+                        const checkY = y + ny;
+                        if (checkX >= 0 && checkX < width && checkY >= 0 && checkY < templateCanvas.height) {
+                            const ni = (checkY * width + checkX) * 4;
+                            if (userData[ni + 3] > 0) {
+                                userHasPixelNearby = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (userHasPixelNearby) break;
+                }
+            }
+            
+            if (templateHasPixel && userHasPixelNearby) {
+                intersection++;
+            }
+            if (templateHasPixel || userHasPixelNearby) {
+                union++;
+            }
         }
     }
-    
-    if (userPixels < 20) { // Reject if drawing is too small
-        return { score: 0, feedback: "Iltimos, harfni to'liqroq chizing." };
-    }
+
 
     if (union === 0) {
-        return { score: 100, feedback: "Mukammal! Bo'shliqqa bo'shliq." }; // Both are empty
+        return { score: 0, feedback: "Chizma bo'sh." };
     }
 
     const similarity = intersection / union;
