@@ -32,7 +32,6 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 const CANVAS_SIZE = 500;
 
-// User-provided advanced comparison algorithm
 type CompareOptions = {
   binThreshold?: number;
   toleranceRadius?: number;
@@ -506,29 +505,35 @@ export function LevelView({ levelId }: LevelViewProps) {
                     </div>
 
                     <div className="mt-4 grid grid-cols-5 gap-2">
-                        <Button variant="outline" onClick={handleUndo} disabled={isLoading} className="col-span-1" size={isMobile ? 'icon' : 'default'}>
-                            <Undo2 className={isMobile ? "" : "mr-2"}/>
-                             {!isMobile && 'Ortga'}
-                        </Button>
-                        <Button variant="outline" onClick={() => handleClear()} disabled={isLoading} className="col-span-1" size={isMobile ? 'icon' : 'default'}>
-                            <Eraser className={isMobile ? "" : "mr-2"}/>
-                            {!isMobile && 'Tozalash'}
-                        </Button>
-                        <Button onClick={handleCheck} disabled={isLoading} className="col-span-3">
-                            {isLoading ? (
-                                <>
-                                    <span className="animate-spin mr-2">
-                                        <Sparkles className="h-4 w-4" />
-                                    </span>
-                                    ...
-                                </>
-                            ) : (
-                                <>
-                                    <Sparkles className="mr-2 h-4 w-4" />
-                                    Tekshirish
-                                </>
-                            )}
-                        </Button>
+                        <motion.div className="col-span-1" whileTap={{ scale: 0.95 }}>
+                            <Button variant="outline" onClick={handleUndo} disabled={isLoading} className="w-full" size={isMobile ? 'icon' : 'default'}>
+                                <Undo2 className={isMobile ? "" : "mr-2"}/>
+                                 {!isMobile && 'Ortga'}
+                            </Button>
+                        </motion.div>
+                        <motion.div className="col-span-1" whileTap={{ scale: 0.95 }}>
+                            <Button variant="outline" onClick={() => handleClear()} disabled={isLoading} className="w-full" size={isMobile ? 'icon' : 'default'}>
+                                <Eraser className={isMobile ? "" : "mr-2"}/>
+                                {!isMobile && 'Tozalash'}
+                            </Button>
+                        </motion.div>
+                        <motion.div className="col-span-3" whileTap={{ scale: 0.95 }}>
+                            <Button onClick={handleCheck} disabled={isLoading} className="w-full">
+                                {isLoading ? (
+                                    <>
+                                        <span className="animate-spin mr-2">
+                                            <Sparkles className="h-4 w-4" />
+                                        </span>
+                                        ...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Sparkles className="mr-2 h-4 w-4" />
+                                        Tekshirish
+                                    </>
+                                )}
+                            </Button>
+                        </motion.div>
                     </div>
                 </CardContent>
             </motion.div>
@@ -543,9 +548,15 @@ export function LevelView({ levelId }: LevelViewProps) {
                     <AlertTitle>Natija ( {Math.round(analysis.score)} / 100 )</AlertTitle>
                     <AlertDescription>
                         {analysis.feedback}
-                         <div className='text-xs mt-2 text-muted-foreground'>
-                            Andozani qoplash: {Math.round(analysis.coverage * 100)}% | 
-                            Tashqariga chiqish: {Math.round(analysis.overflow * 100)}%
+                         <div className='text-xs mt-2 text-muted-foreground space-y-1'>
+                            <p>
+                                <span className='font-semibold'>Andozani qoplash:</span> {Math.round(analysis.coverage * 100)}% 
+                                <em className="ml-1 text-gray-500">(namunaning qanchalik to'g'ri qoplaganingiz)</em>
+                            </p>
+                            <p>
+                                <span className='font-semibold'>Tashqariga chiqish:</span> {Math.round(analysis.overflow * 100)}%
+                                 <em className="ml-1 text-gray-500">(chiziqlaringiz namunadan qanchalik chetga chiqqani)</em>
+                            </p>
                         </div>
                     </AlertDescription>
                 </Alert>
@@ -619,3 +630,5 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
+
+    
