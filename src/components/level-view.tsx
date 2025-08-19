@@ -37,56 +37,102 @@ const CANVAS_SIZE = 500;
 interface AnalysisResult {
     score: number;
     feedback: string;
+    coverage: number;
+    overflow: number;
+    smoothness: number;
 }
 
+// 1. Helper function to calculate angle between three points
+const getAngle = (p1: {x:number, y:number}, p2: {x:number, y:number}, p3: {x:number, y:number}) => {
+    const angle = Math.atan2(p3.y - p2.y, p3.x - p2.x) - Math.atan2(p1.y - p2.y, p1.x - p2.x);
+    return Math.abs(angle * 180 / Math.PI);
+};
+
+// 2. Main comparison function
 const compareDrawings = (
-  templateCanvas: HTMLCanvasElement,
-  userCanvas: HTMLCanvasElement
+    templateCanvas: HTMLCanvasElement,
+    userCanvas: HTMLCanvasElement,
+    strokePoints: { x: number; y: number }[]
 ): AnalysisResult => {
     const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
     const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
 
     if (!templateCtx || !userCtx) {
-        return { score: 0, feedback: "Canvas kontekstini olishda xatolik." };
+        return { score: 0, feedback: "Kechirasiz, texnik xatolik yuz berdi.", coverage: 0, overflow: 0, smoothness: 0 };
     }
 
     const templateData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height).data;
     const userData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
-    
-    let intersection = 0;
-    let union = 0;
+
+    let templatePixels = 0;
     let userPixels = 0;
+    let intersection = 0;
+    let overflowPixels = 0;
 
     for (let i = 0; i < templateData.length; i += 4) {
-        const templateAlpha = templateData[i + 3] > 0;
-        const userAlpha = userData[i + 3] > 0;
-        
-        if (templateAlpha && userAlpha) {
+        const isTemplatePixel = templateData[i + 3] > 0;
+        const isUserPixel = userData[i + 3] > 0;
+
+        if (isTemplatePixel) templatePixels++;
+        if (isUserPixel) userPixels++;
+
+        if (isTemplatePixel && isUserPixel) {
             intersection++;
         }
-        if (templateAlpha || userAlpha) {
-            union++;
+        if (isUserPixel && !isTemplatePixel) {
+            overflowPixels++;
         }
-        if(userAlpha) {
-            userPixels++;
-        }
-    }
-
-    if (union === 0) {
-        return { score: 0, feedback: "Iltimos, harfni to'liqroq chizing." }; // Avoid division by zero
     }
     
-    const jaccardIndex = intersection / union;
-    const score = Math.min(100, Math.max(0, jaccardIndex * 100));
+    if (userPixels === 0) {
+       return { score: 0, feedback: "Iltimos, harfni chizing.", coverage: 0, overflow: 0, smoothness: 0 };
+    }
 
+    // --- Metrics Calculation ---
+    const coverage = templatePixels > 0 ? intersection / templatePixels : 0;
+    const overflow = userPixels > 0 ? overflowPixels / userPixels : 0;
+
+    // Smoothness calculation
+    let totalAngleChange = 0;
+    let sharpTurns = 0;
+    if (strokePoints.length > 2) {
+        for (let i = 1; i < strokePoints.length - 1; i++) {
+            const angle = getAngle(strokePoints[i - 1], strokePoints[i], strokePoints[i + 1]);
+            if (angle > 90) sharpTurns++; // Penalize sharp turns
+            totalAngleChange += Math.min(angle, 180); // Cap angle to avoid extreme values
+        }
+    }
+    const avgAngleChange = strokePoints.length > 2 ? totalAngleChange / (strokePoints.length - 2) : 0;
+    const smoothness = Math.max(0, 1 - (avgAngleChange / 180) - (sharpTurns / strokePoints.length) * 2);
+
+    // --- Final Score Calculation (Weighted Formula) ---
+    // Weights: coverage is most important, then smoothness, then overflow as penalty
+    const score = Math.round(
+      Math.max(0,
+        (coverage * 0.6 + (1 - overflow) * 0.15 + smoothness * 0.25) * 100
+      )
+    );
+
+    // --- Feedback Generation ---
     let feedback = '';
-    if (score >= 95) feedback = "Barakalla! Mukammal o'xshashlik!";
-    else if (score >= 85) feedback = "Ajoyib! Harfning shakli deyarli mukammal!";
-    else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi natija! Harfning umumiy shakli to'g'ri.";
-    else if (score >= 50) feedback = "Yomon emas! Andozadan tashqariga chiqmaslikka va shaklni to'liqroq qoplashga harakat qiling.";
-    else feedback = "O'xshashlik juda past. Namuna bilan solishtirib, qayta urinib ko'ring.";
-    
-    return { score, feedback };
+    if (score >= 95) feedback = "Barakalla! Bu mukammal natija!";
+    else if (score >= 85) feedback = "Ajoyib! Siz deyarli adashmadingiz.";
+    else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi! Kichik kamchiliklar bor, lekin umumiy shakl to'g'ri.";
+    else if (score >= 50) {
+        if (coverage < 0.6) feedback = "Yomon emas, lekin andozaning ko'proq qismini qoplashga harakat qiling.";
+        else if (overflow > 0.3) feedback = "Shakl to'g'ri, lekin andozadan ko'p chiqib ketdingiz.";
+        else feedback = "Yana biroz harakat qilsangiz, o'xshaydi!";
+    } else {
+        feedback = "O'xshashlik juda past. Namunaga diqqat bilan qarab, qayta urinib ko'ring.";
+    }
+
+    return { 
+        score, 
+        feedback,
+        coverage: Math.round(coverage * 100), 
+        overflow: Math.round(overflow * 100), 
+        smoothness: Math.round(smoothness * 100) 
+    };
 };
 
 
@@ -180,7 +226,7 @@ export function LevelView({ levelId }: LevelViewProps) {
             width: CANVAS_SIZE, 
             height: CANVAS_SIZE,
             pixelRatio: 1, 
-            backgroundColor: 'white'
+            backgroundColor: 'white' // Ensure background is consistent
         })
         .then((dataUrl) => {
             const img = new Image();
@@ -218,12 +264,13 @@ export function LevelView({ levelId }: LevelViewProps) {
     try {
         const templateCanvas = await getTemplateCanvas();
         const userCanvas = canvasRef.current.getCanvasElement();
+        const strokePoints = canvasRef.current.getStrokePoints();
 
         if (!userCanvas) {
             throw new Error("Canvas element topilmadi.");
         }
         
-        const result = compareDrawings(templateCanvas, userCanvas);
+        const result = compareDrawings(templateCanvas, userCanvas, strokePoints);
         
         setAnalysis(result);
         completeTask(result.score);
@@ -345,9 +392,7 @@ export function LevelView({ levelId }: LevelViewProps) {
                         aria-label="Drawing area"
                     >
                         <div ref={templateContainerRef} className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                            <span 
-                                className={`font-cursive text-gray-300 select-none ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
-                            >
+                             <span className={`font-cursive text-gray-300 select-none ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}>
                                 {displayContent}
                             </span>
                         </div>
@@ -434,6 +479,11 @@ export function LevelView({ levelId }: LevelViewProps) {
                     <AlertDescription>
                         {analysis.feedback}
                     </AlertDescription>
+                     <div className="text-xs grid grid-cols-3 gap-2 mt-2 pt-2 border-t">
+                        <span>Qoplash: {analysis.coverage}%</span>
+                        <span>Silliqlik: {analysis.smoothness}%</span>
+                        <span className="text-destructive">Xato: {analysis.overflow}%</span>
+                    </div>
                 </Alert>
             </div>
         )}

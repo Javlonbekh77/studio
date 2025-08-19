@@ -40,33 +40,35 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
     const [isDrawing, setIsDrawing] = useState(false);
     const [canvasIsEmpty, setCanvasIsEmpty] = useState(true);
     
-    const history = useRef<ImageData[]>([]);
-    const strokePoints = useRef<Point[]>([]);
-    const lastPoint = useRef<Point | null>(null);
+    // Use a flat array for points and an array to store stroke lengths
+    const allPoints = useRef<Point[]>([]);
+    const strokeLengths = useRef<number[]>([]);
 
     const getContext = () => {
         const canvas = canvasRef.current;
         return canvas?.getContext('2d', { willReadFrequently: true });
     }
 
-    const saveState = () => {
-        const ctx = getContext();
-        if (!ctx || !canvasRef.current) return;
-        history.current.push(ctx.getImageData(0, 0, canvasRef.current.width, canvasRef.current.height));
-    }
-
-    const restoreState = () => {
+    const redrawCanvas = () => {
         const ctx = getContext();
         if (!ctx || !canvasRef.current) return;
         
-        history.current.pop();
+        ctx.clearRect(0, 0, width, height);
 
-        if (history.current.length > 0) {
-            ctx.putImageData(history.current[history.current.length - 1], 0, 0);
-        } else {
-            ctx.clearRect(0, 0, width, height);
-            setCanvasIsEmpty(true);
-            strokePoints.current = [];
+        let pointIndex = 0;
+        for (const length of strokeLengths.current) {
+            if (length > 0) {
+                ctx.beginPath();
+                const startPoint = allPoints.current[pointIndex];
+                ctx.moveTo(startPoint.x, startPoint.y);
+
+                for (let i = 1; i < length; i++) {
+                    const currentPoint = allPoints.current[pointIndex + i];
+                    ctx.lineTo(currentPoint.x, currentPoint.y);
+                }
+                ctx.stroke();
+            }
+            pointIndex += length;
         }
     }
 
@@ -75,19 +77,20 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         if (!ctx) return;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        saveState();
     }, [width, height]);
 
     useEffect(() => {
       const ctx = getContext();
       if (!ctx) return;
       ctx.strokeStyle = strokeColor;
+      redrawCanvas();
     }, [strokeColor]);
 
     useEffect(() => {
         const ctx = getContext();
         if(!ctx) return;
         ctx.lineWidth = strokeWidth;
+        redrawCanvas();
     }, [strokeWidth])
 
     const getCoords = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>): Point | null => {
@@ -124,9 +127,10 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
       if (!ctx) return;
       
       setIsDrawing(true);
-      lastPoint.current = currentPoint;
-      strokePoints.current.push(currentPoint);
       setCanvasIsEmpty(false);
+      
+      strokeLengths.current.push(1); // Start a new stroke
+      allPoints.current.push(currentPoint);
 
       ctx.beginPath();
       ctx.moveTo(currentPoint.x, currentPoint.y);
@@ -135,24 +139,25 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
     const finishDrawing = () => {
       if (!isDrawing) return;
       setIsDrawing(false);
-      lastPoint.current = null;
       getContext()?.closePath();
-      saveState();
     };
 
     const draw = (event: MouseEvent<HTMLCanvasElement> | TouchEvent<HTMLCanvasElement>) => {
       if (!isDrawing) return;
       const currentPoint = getCoords(event);
-      if (!currentPoint || !lastPoint.current) return;
+      if (!currentPoint) return;
 
       const ctx = getContext();
       if (!ctx) return;
       
+      const lastPoint = allPoints.current[allPoints.current.length - 1];
+      ctx.beginPath();
+      ctx.moveTo(lastPoint.x, lastPoint.y);
       ctx.lineTo(currentPoint.x, currentPoint.y);
       ctx.stroke();
       
-      strokePoints.current.push(currentPoint);
-      lastPoint.current = currentPoint;
+      allPoints.current.push(currentPoint);
+      strokeLengths.current[strokeLengths.current.length - 1]++;
     };
 
     useImperativeHandle(ref, () => ({
@@ -161,9 +166,8 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         const context = getContext();
         if (canvas && context) {
           context.clearRect(0, 0, canvas.width, canvas.height);
-          history.current = [];
-          strokePoints.current = [];
-          saveState();
+          allPoints.current = [];
+          strokeLengths.current = [];
           setCanvasIsEmpty(true);
         }
       },
@@ -178,13 +182,20 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
         return canvasIsEmpty;
       },
       undoLastStroke() {
-        restoreState();
+        if (strokeLengths.current.length > 0) {
+            const lastStrokeLength = strokeLengths.current.pop() || 0;
+            allPoints.current.splice(-lastStrokeLength);
+            redrawCanvas();
+        }
+        if (allPoints.current.length === 0) {
+            setCanvasIsEmpty(true);
+        }
       },
       getCanvasElement() {
         return canvasRef.current;
       },
       getStrokePoints() {
-        return strokePoints.current;
+        return allPoints.current;
       }
     }));
 
@@ -208,3 +219,5 @@ export const DrawingCanvas = forwardRef<DrawingCanvasRef, DrawingCanvasProps>(
 );
 
 DrawingCanvas.displayName = 'DrawingCanvas';
+
+    
