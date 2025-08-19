@@ -1,4 +1,3 @@
-
 // src/lib/evaluate-drawing.ts
 export type Point = { x: number; y: number };
 
@@ -36,7 +35,8 @@ export function evaluateDrawing(
 
   const alphaThr = opts.alphaThreshold ?? 20;
   const tol = Math.max(1, opts.tolerancePx ?? 6);
-  const weights = opts.weights ?? { coverage: 0.7, overflow: 0.2, smoothness: 0.1 };
+  // Asosiy e'tibor qoplash va silliqlikka, overflow esa alohida jazo sifatida
+  const weights = opts.weights ?? { coverage: 0.85, overflow: 0, smoothness: 0.15 };
 
   // --- 1) Binary masklar (1 = siyoh bor, 0 = yo‘q)
   const T = getBinaryMask(templateCanvas, alphaThr); // Uint8Array, size w*h
@@ -83,13 +83,13 @@ export function evaluateDrawing(
   const sm = computeSmoothness(opts.strokePoints, opts.canvasSize);
 
   // --- 6) Yakuniy ball
-  const raw =
-    weights.coverage * cov +
-    weights.overflow * (1 - ovf) +
-    weights.smoothness * sm;
+  // Asosiy ball (coverage + smoothness)
+  const baseScore = weights.coverage * cov + weights.smoothness * sm;
+  // Overflow jazo sifatida qo'llaniladi. Agar 50% overflow bo'lsa, ball 50% ga kamayadi.
+  const finalScore = baseScore * (1 - ovf);
 
   return {
-    score: Math.round(clamp01(raw) * 100),
+    score: Math.round(clamp01(finalScore) * 100),
     coverage: cov,
     overflow: ovf,
     smoothness: sm,

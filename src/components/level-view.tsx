@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
@@ -176,7 +175,7 @@ export function LevelView({ levelId }: LevelViewProps) {
         });
 
         const overallSimilarity = Math.round(result.coverage * 100);
-        const finalScore = Math.round((result.score + overallSimilarity) / 2);
+        const finalScore = result.score;
         
         setAnalysis({ ...result, score: finalScore, overallSimilarity });
         completeTask(finalScore);
@@ -475,5 +474,3 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
-
-    
