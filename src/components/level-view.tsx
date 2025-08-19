@@ -29,6 +29,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Certificate } from '@/components/certificate';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { toPng } from 'html-to-image';
+
 
 const CANVAS_SIZE = 500;
 
@@ -215,7 +217,7 @@ export function LevelView({ levelId }: LevelViewProps) {
   const isMobile = useIsMobile();
 
   const canvasRef: RefObject<DrawingCanvasRef> = useRef(null);
-  const templateCanvasRef: RefObject<HTMLCanvasElement> = useRef(null);
+  const templateContainerRef: RefObject<HTMLDivElement> = useRef(null);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -268,30 +270,6 @@ export function LevelView({ levelId }: LevelViewProps) {
   const chapterIndex = chapters.findIndex(c => c.id === currentChapterId);
   const nextChapter = (chapterIndex !== -1 && chapterIndex < chapters.length - 1) ? chapters[chapterIndex + 1] : null;
 
-  const renderTemplateToCanvas = () => {
-    return new Promise<void>((resolve, reject) => {
-        if (!templateCanvasRef.current) return reject(new Error("Template canvas ref not found"));
-
-        const canvas = templateCanvasRef.current;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return reject(new Error("Could not get 2D context"));
-
-        const { width, height } = canvas;
-        ctx.clearRect(0, 0, width, height);
-        
-        const fontSize = isExam ? '150px' : '250px';
-        ctx.font = `${fontSize} var(--font-cursive)`;
-        ctx.fillStyle = 'black';
-        ctx.strokeStyle = 'black';
-        ctx.lineWidth = 20; // Use fixed width for template
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        
-        ctx.strokeText(displayContent, width / 2, height / 2);
-        resolve();
-    });
-  };
-
   const handleClear = (playSoundEffect = true) => {
     if(playSoundEffect) playSound('erase');
     canvasRef.current?.clearCanvas();
@@ -301,6 +279,37 @@ export function LevelView({ levelId }: LevelViewProps) {
   const handleUndo = () => {
     playSound('click');
     canvasRef.current?.undoLastStroke();
+  };
+  
+  const getTemplateCanvas = async (): Promise<HTMLCanvasElement> => {
+      return new Promise((resolve, reject) => {
+        const node = templateContainerRef.current;
+        if (!node) {
+            return reject(new Error('Template container not found'));
+        }
+
+        toPng(node, { 
+            width: CANVAS_SIZE, 
+            height: CANVAS_SIZE,
+            pixelRatio: 1, // Ensure 1:1 mapping
+            backgroundColor: 'white' // Ensure background is solid for consistent results
+        })
+        .then((dataUrl) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = CANVAS_SIZE;
+                canvas.height = CANVAS_SIZE;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return reject(new Error('Could not get context'));
+                ctx.drawImage(img, 0, 0);
+                resolve(canvas);
+            };
+            img.onerror = reject;
+            img.src = dataUrl;
+        })
+        .catch(reject);
+    });
   };
 
   const handleCheck = async () => {
@@ -319,13 +328,11 @@ export function LevelView({ levelId }: LevelViewProps) {
     setAnalysis(null);
 
     try {
-        await renderTemplateToCanvas();
-
+        const templateCanvas = await getTemplateCanvas();
         const userCanvas = canvasRef.current.getCanvasElement();
-        const templateCanvas = templateCanvasRef.current;
         const strokePoints = canvasRef.current.getStrokePoints();
 
-        if (!userCanvas || !templateCanvas) {
+        if (!userCanvas) {
             throw new Error("Canvas element topilmadi.");
         }
         
@@ -451,32 +458,33 @@ export function LevelView({ levelId }: LevelViewProps) {
                 </CardHeader>
                 <CardContent>
                     <div
-                    className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
-                    aria-label="Drawing area"
+                        className="relative w-full aspect-square rounded-lg overflow-hidden bg-white shadow-inner border"
+                        aria-label="Drawing area"
                     >
-                    <canvas ref={templateCanvasRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="absolute inset-0 pointer-events-none opacity-0" />
-                    <svg width="100%" height="100%" className="absolute inset-0 pointer-events-none">
-                        <text
-                            x="50%"
-                            y="50%"
-                            dy="0.35em"
-                            textAnchor="middle"
-                            className={`font-cursive fill-none stroke-gray-400 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
-                            strokeWidth="20"
-                            strokeLinejoin="round"
-                            strokeLinecap="round"
-                            >
-                            {displayContent}
-                        </text>
-                    </svg>
-                    
-                    <DrawingCanvas 
-                        ref={canvasRef} 
-                        width={CANVAS_SIZE} 
-                        height={CANVAS_SIZE}
-                        strokeColor={strokeColor}
-                        strokeWidth={strokeWidth}
-                    />
+                        <div ref={templateContainerRef} className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                             <svg width="100%" height="100%" viewBox="0 0 400 400" className="absolute inset-0 pointer-events-none">
+                                <text
+                                    x="50%"
+                                    y="50%"
+                                    dy="0.35em"
+                                    textAnchor="middle"
+                                    className={`font-cursive fill-none stroke-gray-400 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
+                                    strokeWidth="20"
+                                    strokeLinejoin="round"
+                                    strokeLinecap="round"
+                                >
+                                    {displayContent}
+                                </text>
+                            </svg>
+                        </div>
+                        
+                        <DrawingCanvas 
+                            ref={canvasRef} 
+                            width={CANVAS_SIZE} 
+                            height={CANVAS_SIZE}
+                            strokeColor={strokeColor}
+                            strokeWidth={strokeWidth}
+                        />
                     </div>
 
                     <div className="mt-6 grid grid-cols-2 gap-4 items-center">
@@ -637,3 +645,5 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
+
+    
