@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
@@ -42,7 +43,7 @@ export function LevelView({ levelId }: LevelViewProps) {
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(15);
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<EvalResult & { overallSimilarity?: number } | null>(null);
+  const [analysis, setAnalysis] = useState<EvalResult & { overallSimilarity?: number, finalScore?: number } | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const { width, height } = useWindowSize();
   const [showCertificateView, setShowCertificateView] = useState(false);
@@ -175,9 +176,9 @@ export function LevelView({ levelId }: LevelViewProps) {
         });
 
         const overallSimilarity = Math.round(result.coverage * 100);
-        const finalScore = result.score;
+        const finalScore = Math.round((result.score + overallSimilarity) / 2);
         
-        setAnalysis({ ...result, score: finalScore, overallSimilarity });
+        setAnalysis({ ...result, overallSimilarity, finalScore });
         completeTask(finalScore);
         
         if (finalScore >= LEVEL_PASS_THRESHOLD) {
@@ -378,14 +379,14 @@ export function LevelView({ levelId }: LevelViewProps) {
         
         {analysis && !showCertificateView && (
              <div className="mt-4 space-y-2">
-                <Alert className={analysis.score >= LEVEL_PASS_THRESHOLD ? "border-green-500/50 text-green-700 [&>svg]:text-green-700" : "border-destructive/50"}>
+                <Alert className={analysis.finalScore && analysis.finalScore >= LEVEL_PASS_THRESHOLD ? "border-green-500/50 text-green-700 [&>svg]:text-green-700" : "border-destructive/50"}>
                     <Award className="h-4 w-4" />
-                    <AlertTitle>Natija ( {analysis.score} / 100 )</AlertTitle>
+                    <AlertTitle>Yakuniy Natija: {analysis.finalScore} / 100</AlertTitle>
                     <AlertDescription>
-                        {analysis.score >= 95 ? "Barakalla! Bu mukammal natija!" : 
-                         analysis.score >= 85 ? "Ajoyib! Siz deyarli adashmadingiz." :
-                         analysis.score >= LEVEL_PASS_THRESHOLD ? "Yaxshi! Kichik kamchiliklar bor, lekin umumiy shakl to'g'ri." :
-                         analysis.score >= 50 ? "Yomon emas, lekin andozaning ko'proq qismini qoplashga harakat qiling." :
+                        {analysis.finalScore && analysis.finalScore >= 95 ? "Barakalla! Bu mukammal natija!" : 
+                         analysis.finalScore && analysis.finalScore >= 85 ? "Ajoyib! Siz deyarli adashmadingiz." :
+                         analysis.finalScore && analysis.finalScore >= LEVEL_PASS_THRESHOLD ? "Yaxshi! Kichik kamchiliklar bor, lekin umumiy shakl to'g'ri." :
+                         analysis.finalScore && analysis.finalScore >= 50 ? "Yomon emas, lekin andozaga ko'proq e'tibor bering." :
                          "O'xshashlik juda past. Namunaga diqqat bilan qarab, qayta urinib ko'ring."
                         }
                     </AlertDescription>
@@ -395,15 +396,13 @@ export function LevelView({ levelId }: LevelViewProps) {
                         <span className="text-destructive">Xato: {Math.round(analysis.overflow * 100)}%</span>
                     </div>
                 </Alert>
-                {analysis.overallSimilarity !== undefined && (
-                     <Alert variant="default" className="border-blue-500/50 text-blue-700 [&>svg]:text-blue-700">
-                         <Sparkles className="h-4 w-4" />
-                        <AlertTitle>Umumiy o'xshashlik</AlertTitle>
-                        <AlertDescription>
-                            Chizmangizning andozaga umumiy o'xshashlik darajasi: {analysis.overallSimilarity}%.
-                        </AlertDescription>
-                     </Alert>
-                )}
+                <Alert variant="default" className="border-blue-500/50 text-blue-700 [&>svg]:text-blue-700">
+                    <Sparkles className="h-4 w-4" />
+                    <AlertTitle>Tahlil</AlertTitle>
+                    <AlertDescription>
+                        Analitik baho: {analysis.score}%. Umumiy o'xshashlik: {analysis.overallSimilarity}%.
+                    </AlertDescription>
+                </Alert>
             </div>
         )}
             
@@ -474,3 +473,5 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
+
+    
