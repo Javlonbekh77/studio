@@ -291,8 +291,8 @@ export function LevelView({ levelId }: LevelViewProps) {
         toPng(node, { 
             width: CANVAS_SIZE, 
             height: CANVAS_SIZE,
-            pixelRatio: 1, // Ensure 1:1 mapping
-            backgroundColor: 'white' // Ensure background is solid for consistent results
+            pixelRatio: 1, 
+            backgroundColor: 'white'
         })
         .then((dataUrl) => {
             const img = new Image();
@@ -645,3 +645,5 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
+
+    
