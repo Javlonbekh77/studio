@@ -459,7 +459,7 @@ export function LevelView({ levelId }: LevelViewProps) {
                             y="50%"
                             dy="0.35em"
                             textAnchor="middle"
-                            className={`font-cursive fill-gray-200 dark:fill-gray-700 ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
+                            className={`fill-gray-200 dark:fill-gray-700 font-cursive ${isExam ? 'text-[100px] sm:text-[120px] md:text-[150px]' : 'text-[180px] sm:text-[220px] md:text-[250px]'}`}
                             >
                             {displayContent}
                         </text>
