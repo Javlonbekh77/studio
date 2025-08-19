@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, type RefObject, useEffect } from 'react';
@@ -30,111 +29,10 @@ import { Certificate } from '@/components/certificate';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toPng } from 'html-to-image';
+import { evaluateDrawing, EvalResult } from '@/lib/evaluate-drawing';
 
 
 const CANVAS_SIZE = 500;
-
-interface AnalysisResult {
-    score: number;
-    feedback: string;
-    coverage: number;
-    overflow: number;
-    smoothness: number;
-}
-
-// 1. Helper function to calculate angle between three points
-const getAngle = (p1: {x:number, y:number}, p2: {x:number, y:number}, p3: {x:number, y:number}) => {
-    const angle = Math.atan2(p3.y - p2.y, p3.x - p2.x) - Math.atan2(p1.y - p2.y, p1.x - p2.x);
-    return Math.abs(angle * 180 / Math.PI);
-};
-
-// 2. Main comparison function
-const compareDrawings = (
-    templateCanvas: HTMLCanvasElement,
-    userCanvas: HTMLCanvasElement,
-    strokePoints: { x: number; y: number }[]
-): AnalysisResult => {
-    const templateCtx = templateCanvas.getContext('2d', { willReadFrequently: true });
-    const userCtx = userCanvas.getContext('2d', { willReadFrequently: true });
-
-    if (!templateCtx || !userCtx) {
-        return { score: 0, feedback: "Kechirasiz, texnik xatolik yuz berdi.", coverage: 0, overflow: 0, smoothness: 0 };
-    }
-
-    const templateData = templateCtx.getImageData(0, 0, templateCanvas.width, templateCanvas.height).data;
-    const userData = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
-
-    let templatePixels = 0;
-    let userPixels = 0;
-    let intersection = 0;
-    let overflowPixels = 0;
-
-    for (let i = 0; i < templateData.length; i += 4) {
-        const isTemplatePixel = templateData[i + 3] > 0;
-        const isUserPixel = userData[i + 3] > 0;
-
-        if (isTemplatePixel) templatePixels++;
-        if (isUserPixel) userPixels++;
-
-        if (isTemplatePixel && isUserPixel) {
-            intersection++;
-        }
-        if (isUserPixel && !isTemplatePixel) {
-            overflowPixels++;
-        }
-    }
-    
-    if (userPixels === 0) {
-       return { score: 0, feedback: "Iltimos, harfni chizing.", coverage: 0, overflow: 0, smoothness: 0 };
-    }
-
-    // --- Metrics Calculation ---
-    const coverage = templatePixels > 0 ? intersection / templatePixels : 0;
-    const overflow = userPixels > 0 ? overflowPixels / userPixels : 0;
-
-    // Smoothness calculation
-    let totalAngleChange = 0;
-    let sharpTurns = 0;
-    if (strokePoints.length > 2) {
-        for (let i = 1; i < strokePoints.length - 1; i++) {
-            const angle = getAngle(strokePoints[i - 1], strokePoints[i], strokePoints[i + 1]);
-            if (angle > 90) sharpTurns++; // Penalize sharp turns
-            totalAngleChange += Math.min(angle, 180); // Cap angle to avoid extreme values
-        }
-    }
-    const avgAngleChange = strokePoints.length > 2 ? totalAngleChange / (strokePoints.length - 2) : 0;
-    const smoothness = Math.max(0, 1 - (avgAngleChange / 180) - (sharpTurns / strokePoints.length) * 2);
-
-    // --- Final Score Calculation (Weighted Formula) ---
-    // Weights: coverage is most important, then smoothness, then overflow as penalty
-    const score = Math.round(
-      Math.max(0,
-        (coverage * 0.6 + (1 - overflow) * 0.15 + smoothness * 0.25) * 100
-      )
-    );
-
-    // --- Feedback Generation ---
-    let feedback = '';
-    if (score >= 95) feedback = "Barakalla! Bu mukammal natija!";
-    else if (score >= 85) feedback = "Ajoyib! Siz deyarli adashmadingiz.";
-    else if (score >= LEVEL_PASS_THRESHOLD) feedback = "Yaxshi! Kichik kamchiliklar bor, lekin umumiy shakl to'g'ri.";
-    else if (score >= 50) {
-        if (coverage < 0.6) feedback = "Yomon emas, lekin andozaning ko'proq qismini qoplashga harakat qiling.";
-        else if (overflow > 0.3) feedback = "Shakl to'g'ri, lekin andozadan ko'p chiqib ketdingiz.";
-        else feedback = "Yana biroz harakat qilsangiz, o'xshaydi!";
-    } else {
-        feedback = "O'xshashlik juda past. Namunaga diqqat bilan qarab, qayta urinib ko'ring.";
-    }
-
-    return { 
-        score, 
-        feedback,
-        coverage: Math.round(coverage * 100), 
-        overflow: Math.round(overflow * 100), 
-        smoothness: Math.round(smoothness * 100) 
-    };
-};
-
 
 interface LevelViewProps {
     levelId: string;
@@ -144,7 +42,7 @@ export function LevelView({ levelId }: LevelViewProps) {
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(15);
   const [isLoading, setIsLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [analysis, setAnalysis] = useState<EvalResult | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const { width, height } = useWindowSize();
   const [showCertificateView, setShowCertificateView] = useState(false);
@@ -226,7 +124,6 @@ export function LevelView({ levelId }: LevelViewProps) {
             width: CANVAS_SIZE, 
             height: CANVAS_SIZE,
             pixelRatio: 1, 
-            backgroundColor: 'white' // Ensure background is consistent
         })
         .then((dataUrl) => {
             const img = new Image();
@@ -270,7 +167,11 @@ export function LevelView({ levelId }: LevelViewProps) {
             throw new Error("Canvas element topilmadi.");
         }
         
-        const result = compareDrawings(templateCanvas, userCanvas, strokePoints);
+        const result = evaluateDrawing(templateCanvas, userCanvas, {
+            tolerancePx: Math.round(strokeWidth / 2) + 3,
+            strokePoints: strokePoints,
+            canvasSize: { w: CANVAS_SIZE, h: CANVAS_SIZE },
+        });
         
         setAnalysis(result);
         completeTask(result.score);
@@ -472,17 +373,22 @@ export function LevelView({ levelId }: LevelViewProps) {
         </Card>
         
         {analysis && !showCertificateView && (
-            <div className="mt-4 space-y-2">
+             <div className="mt-4 space-y-2">
                 <Alert className={analysis.score >= LEVEL_PASS_THRESHOLD ? "border-green-500/50 text-green-700 [&>svg]:text-green-700" : "border-destructive/50"}>
                     <Award className="h-4 w-4" />
-                    <AlertTitle>Natija ( {Math.round(analysis.score)} / 100 )</AlertTitle>
+                    <AlertTitle>Natija ( {analysis.score} / 100 )</AlertTitle>
                     <AlertDescription>
-                        {analysis.feedback}
+                        {analysis.score >= 95 ? "Barakalla! Bu mukammal natija!" : 
+                         analysis.score >= 85 ? "Ajoyib! Siz deyarli adashmadingiz." :
+                         analysis.score >= LEVEL_PASS_THRESHOLD ? "Yaxshi! Kichik kamchiliklar bor, lekin umumiy shakl to'g'ri." :
+                         analysis.score >= 50 ? "Yomon emas, lekin andozaning ko'proq qismini qoplashga harakat qiling." :
+                         "O'xshashlik juda past. Namunaga diqqat bilan qarab, qayta urinib ko'ring."
+                        }
                     </AlertDescription>
                      <div className="text-xs grid grid-cols-3 gap-2 mt-2 pt-2 border-t">
-                        <span>Qoplash: {analysis.coverage}%</span>
-                        <span>Silliqlik: {analysis.smoothness}%</span>
-                        <span className="text-destructive">Xato: {analysis.overflow}%</span>
+                        <span>Qoplash: {Math.round(analysis.coverage * 100)}%</span>
+                        <span>Silliqlik: {Math.round(analysis.smoothness * 100)}%</span>
+                        <span className="text-destructive">Xato: {Math.round(analysis.overflow * 100)}%</span>
                     </div>
                 </Alert>
             </div>
@@ -555,5 +461,3 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
-
-    
