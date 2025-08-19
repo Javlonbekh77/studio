@@ -645,5 +645,3 @@ export function LevelView({ levelId }: LevelViewProps) {
     </div>
   );
 }
-
-    
